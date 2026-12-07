@@ -1,0 +1,298 @@
+<title>Radar des duels</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : panneau de live timing classique, pensé pour le pouce
+   IDEA la tour de chrono officielle, sans rien d'inventé : position, pilote, intervalle, secteurs
+   PICTURE la tour elle-même, plein écran ; le duel s'ouvre en panneau du bas
+   COLOUR blanc, encre noire, violet/vert/jaune des secteurs, rouge pour un rapprochement
+   TYPE Barlow Condensed (chiffres) + Inter
+   LAYOUT téléphone : en-tête collant, tour, barre de rejeu en bas ; ordinateur : même colonne centrée */
+:root{color-scheme:light;--bg:#ffffff;--ink:#111418;--mute:#5d6570;--line:#e7e9ec;--panel:#f4f5f7;--hot:#d81f26;--hotbg:#fdecec;--pur:#7b1fd1;--grn:#0a8f37;--yel:#9a6f00;--sc:#f2b705}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.hd{display:flex;align-items:center;gap:10px;padding-block:10px}
+.hd .t{flex:1}
+.hd h1{font:700 22px/1 "Barlow Condensed",sans-serif;margin:0}
+select{font:inherit;font-size:13px;color:var(--mute);background:none;border:0;padding:2px 0;max-width:100%}
+.lap{font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lap small{font-size:16px;color:var(--mute)}
+.status{display:inline-block;margin-top:4px;font:600 12px/1 Inter,sans-serif;padding:4px 8px;border-radius:4px;background:#e7f6ec;color:var(--grn)}
+.status.sc{background:#fff4cc;color:#7a5a00}
+.src{font-size:12px;color:var(--mute);padding-bottom:8px}
+.src.warn{color:var(--hot)}
+table{border-collapse:collapse;width:100%;font:600 16px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+th{font:600 11px/1 Inter,sans-serif;color:var(--mute);text-align:right;padding:10px 4px 6px;white-space:nowrap}
+th:nth-child(2){text-align:left}
+td{padding:10px 4px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}
+tr.r{cursor:pointer}
+tr.r:active td{background:var(--panel)}
+td.p{color:var(--mute);text-align:center;width:2em}
+td.d{text-align:left;font-weight:700;font-size:18px}
+td.d i{display:inline-block;width:4px;height:15px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+td.int small{display:block;font-size:12px;margin-top:3px;color:var(--mute)}
+tr.hot td.p{box-shadow:inset 3px 0 var(--hot)}
+tr.hot td.int,tr.hot td.int small{color:var(--hot)}
+tr.attack td{background:var(--hotbg)}
+.s.pur{color:var(--pur)}.s.grn{color:var(--grn)}.s.yel{color:var(--yel)}.s.na{color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);padding:12px 0 calc(96px + env(safe-area-inset-bottom,0px))}
+.legend b{font-weight:600}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bar .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
+.bar button{font:600 15px Inter,sans-serif;min-width:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+#play{min-width:52px;background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type=range]{flex:1;accent-color:var(--hot);height:44px}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:8}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-radius:16px 16px 0 0;max-height:88svh;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 20px rgba(0,0,0,.12)}
+.sheet .wrap{padding-top:10px}
+.grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sh{display:flex;align-items:flex-start;gap:10px}
+.sh h2{flex:1;font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.sh button{min-width:44px;min-height:44px;border:0;background:var(--panel);border-radius:22px;font-size:18px;cursor:pointer}
+.verdict{font-size:15px;font-weight:600;margin:6px 0 2px}
+.verdict.hot{color:var(--hot)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.fact,.sec{background:var(--panel);border-radius:8px;padding:10px}
+.fact span,.sec span{display:block;font-size:12px;color:var(--mute)}
+.fact b,.sec b{font:700 24px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:var(--mute);margin:14px 0 4px}
+.fig{position:relative;height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.secs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sec.gain b{color:var(--hot)}
+.secnote{font-size:14px;margin:10px 0 0}
+.note{font-size:12px;color:var(--mute);margin-top:14px}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="hd">
+      <div class="t">
+        <h1>Radar des duels</h1>
+        <select id="sess" aria-label="Course"></select>
+      </div>
+      <div style="text-align:right">
+        <div class="lap" id="lapno">T –</div>
+        <span class="status" id="status">Piste dégagée</span>
+      </div>
+    </div>
+    <div class="src" id="src">Chargement…</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <table>
+    <thead><tr><th>Pos</th><th>Pilote</th><th>Intervalle</th><th>S1</th><th>S2</th><th>S3</th></tr></thead>
+    <tbody id="tower"></tbody>
+  </table>
+  <div class="legend"><span><b style="color:var(--pur)">Violet</b> meilleur de la course</span><span><b style="color:var(--grn)">Vert</b> meilleur perso</span><span><b style="color:var(--yel)">Jaune</b> plus lent</span><span><b style="color:var(--hot)">Rouge</b> rattrape la voiture devant</span><span>Toucher une ligne : détail du duel</span></div>
+</main>
+
+<div class="bar"><div class="wrap">
+  <button id="play" aria-label="Lecture">▶</button>
+  <input type="range" id="lap" min="2" max="2" value="2" aria-label="Tour">
+  <button id="speed" aria-label="Vitesse">×1</button>
+</div></div>
+
+<div class="shade" id="shade" hidden></div>
+<section class="sheet" id="sheet" hidden aria-label="Détail du duel">
+  <div class="wrap">
+    <div class="grip"></div>
+    <div class="sh"><h2 id="dTitle">–</h2><button id="close" aria-label="Fermer">✕</button></div>
+    <p class="verdict" id="dVerdict"></p>
+    <div class="facts" id="dFacts"></div>
+    <p class="sub">Écart par tour (s). Zone rouge : moins d'1 s. Pointillé : projection au rythme actuel.</p>
+    <div class="fig" id="fig"></div>
+    <p class="sub">Secteurs, moyenne des 3 derniers tours valides</p>
+    <div class="secs" id="secs"></div>
+    <p class="secnote" id="secnote"></p>
+    <p class="note">Rapprochement : pente des 5 derniers tours valides (stands et safety car exclus). La projection ignore l'air sale et l'usure des pneus. Projet non officiel, sans lien avec la Formule 1. Données : OpenF1.</p>
+  </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=c=>/^#?[0-9a-fA-F]{6}$/.test(c||'')?(c[0]==='#'?c:'#'+c):'#888888';
+const API='https://api.openf1.org/v1/';
+const S={drivers:[],laps:{},maxLap:2,L:2,neutral:{},sel:null,timer:null,duels:[],speed:0};
+const SPEEDS=[[1200,'×1'],[600,'×2'],[250,'×5']];
+
+/* ---------- Démo simulée (repli si l'API est injoignable) ---------- */
+function demo(){
+  let seed=42;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+  const codes=['ARN','BEL','CAS','DUM','ESP','FAU','GRI','HOL','IVO','JAU','KER','LEM','MOR','NAV','OLI','PER','QUI','ROS','SAL','TRE'];
+  const teams=['#e8002d','#3671c6','#ff8000','#27f4d2','#229971','#64c4ff','#b6babd','#6692ff','#52e252','#0093cc'];
+  const N=57,deg={S:.085,M:.05,H:.03},fr=[.31,.37,.32];
+  const D=codes.map((c,i)=>({n:i+1,code:c,col:teams[i>>1],base:90+i*.07+r()*.25,pit:16+Math.floor(r()*14),c1:i%4===1?'S':'M',c2:'H',sk:[r()-.5,r()-.5,r()-.5]}));
+  const sc=[33,34,35,36];const prev={};S.laps={};
+  D.forEach((d,i)=>{prev[d.n]=i*.3;S.laps[d.n]=[]});
+  for(let l=1;l<=N;l++){
+    const ends=D.map(d=>{const st=l<=d.pit?d.c1:d.c2,age=l<=d.pit?l:l-d.pit;
+      let t=d.base+deg[st]*age-.03*l+(r()-.5)*.35+(l===1?6:0)+(l===d.pit?21:0)+(l===d.pit+1?1.5:0);
+      if(sc.includes(l))t=118+r()*2;
+      return {d,end:prev[d.n]+t,st,age,pit:l===d.pit||l===d.pit+1}});
+    if(sc.includes(l)){ends.sort((a,b)=>a.end-b.end);const lead=ends[0].end;ends.forEach((e,k)=>e.end=Math.max(e.end-(sc.indexOf(l)+1)*3,lead+k*.7))}
+    ends.forEach(e=>{const t=e.end-prev[e.d.n];
+      const raw=fr.map((f,k)=>f*90+e.d.sk[k]*.25+(r()-.5)*.12);const sum=raw.reduce((a,b)=>a+b,0);
+      S.laps[e.d.n][l]={t,end:e.end,cmp:e.st,age:e.age,pit:e.pit,s:raw.map(x=>x/sum*t)};prev[e.d.n]=e.end});
+  }
+  S.drivers=D.map(d=>({n:d.n,code:d.code,col:d.col}));S.maxLap=N;
+}
+
+/* ---------- Chargement OpenF1 ---------- */
+const get=u=>fetch(API+u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+async function loadSessions(){
+  const y=new Date().getFullYear(),now=Date.now();
+  let ss=(await get('sessions?year='+y+'&session_name=Race')).filter(s=>Date.parse(s.date_start)<now);
+  if(!ss.length)ss=await get('sessions?year='+(y-1)+'&session_name=Race');
+  ss.sort((a,b)=>a.date_start<b.date_start?1:-1);
+  $('#sess').innerHTML=ss.map(s=>`<option value="${esc(s.session_key)}">${esc(s.circuit_short_name||s.location)} · ${esc((s.date_start||'').slice(0,10))}</option>`).join('');
+  return ss[0]?.session_key;
+}
+async function loadRace(sk){
+  $('#src').className='src';$('#src').textContent='Chargement de la course…';
+  const drivers=await get('drivers?session_key='+sk);
+  const laps=await get('laps?session_key='+sk);
+  const stints=await get('stints?session_key='+sk).catch(()=>[]);
+  const seen=new Set();S.drivers=[];
+  drivers.forEach(d=>{if(seen.has(d.driver_number))return;seen.add(d.driver_number);S.drivers.push({n:d.driver_number,code:d.name_acronym||String(d.driver_number),col:col(d.team_colour)})});
+  S.laps={};let t0=Infinity,max=0;
+  const by={};laps.forEach(l=>(by[l.driver_number]??=[]).push(l));
+  Object.values(by).forEach(a=>a.forEach(l=>{if(l.date_start)t0=Math.min(t0,Date.parse(l.date_start))}));
+  for(const [n,a] of Object.entries(by)){
+    a.sort((x,y)=>x.lap_number-y.lap_number);const out=[];
+    a.forEach((l,i)=>{
+      const nx=a[i+1];let end=null;
+      if(nx&&nx.date_start)end=Date.parse(nx.date_start);
+      else if(l.date_start&&l.lap_duration)end=Date.parse(l.date_start)+l.lap_duration*1000;
+      if(end==null)return;
+      const st=stints.find(s=>s.driver_number==n&&l.lap_number>=s.lap_start&&l.lap_number<=s.lap_end);
+      out[l.lap_number]={t:l.lap_duration,end:(end-t0)/1000,cmp:st?.compound?.[0]||'?',age:st?(st.tyre_age_at_start||0)+l.lap_number-st.lap_start:null,pit:!!(l.is_pit_out_lap||nx?.is_pit_out_lap),s:[l.duration_sector_1,l.duration_sector_2,l.duration_sector_3]};
+      max=Math.max(max,l.lap_number);
+    });
+    S.laps[n]=out;
+  }
+  S.maxLap=max;
+}
+
+/* ---------- Moteur ---------- */
+const median=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length?(b.length%2?b[m]:(b[m-1]+b[m])/2):NaN};
+function computeNeutral(){
+  const meds=[];S.neutral={};
+  for(let l=2;l<=S.maxLap;l++){const ts=S.drivers.map(d=>S.laps[d.n]?.[l]?.t).filter(Boolean);meds[l]=median(ts)}
+  const base=median(meds.filter(Boolean));
+  for(let l=2;l<=S.maxLap;l++)S.neutral[l]=meds[l]>base*1.12;
+}
+const valid=(n,l)=>{const x=S.laps[n]?.[l];return x&&x.t&&!x.pit&&!S.neutral[l]&&l>1};
+function order(L){return S.drivers.filter(d=>S.laps[d.n]?.[L]).sort((a,b)=>S.laps[a.n][L].end-S.laps[b.n][L].end)}
+function gapSeries(a,b,from,to){const p=[];for(let l=Math.max(2,from);l<=to;l++){const x=S.laps[a.n]?.[l],y=S.laps[b.n]?.[l];if(x&&y)p.push({l,g:y.end-x.end,ok:valid(a.n,l)&&valid(b.n,l)})}return p}
+function slope(pts){const n=pts.length;if(n<3)return null;let sx=0,sy=0,sxx=0,sxy=0;pts.forEach(p=>{sx+=p.l;sy+=p.g;sxx+=p.l*p.l;sxy+=p.l*p.g});const den=n*sxx-sx*sx;return den?(n*sxy-sx*sy)/den:null}
+function bests(L){
+  const all=[Infinity,Infinity,Infinity],pers={};
+  S.drivers.forEach(d=>{const p=[Infinity,Infinity,Infinity];
+    for(let l=2;l<=L;l++){const x=S.laps[d.n]?.[l];if(!x)continue;
+      [0,1,2].forEach(k=>{const v=x.s?.[k];if(v){p[k]=Math.min(p[k],v);all[k]=Math.min(all[k],v)}})}
+    pers[d.n]=p});
+  return {all,pers};
+}
+const shade=(v,k,n,B)=>!v?'na':v<=B.all[k]+1e-6?'pur':v<=B.pers[n][k]+1e-6?'grn':'yel';
+function duel(a,b,L){
+  const g=S.laps[b.n][L].end-S.laps[a.n][L].end;
+  const ser=gapSeries(a,b,L-12,L).filter(p=>p.ok).slice(-5);
+  const s=slope(ser),rate=s==null?null:-s,left=S.maxLap-L;
+  let kind='calm',verdict;
+  if(g>60)verdict='Tour de retard';
+  else if(g<=1){kind='attack';verdict=rate>0.05?'Dans la zone d\'attaque, et toujours plus près':'Dans la zone d\'attaque (moins d\'1 s)'}
+  else if(rate==null)verdict='Pas assez de tours valides (stands ou neutralisation)';
+  else if(rate>0.05){const n=Math.ceil((g-1)/rate);
+    if(n<=left){kind='hot';verdict=`Zone d'attaque au tour ${L+n} (dans ${n} tour${n>1?'s':''})`}
+    else verdict=`Se rapproche, mais trop tard : il manquera ${((g-1)-rate*left).toFixed(1)} s`}
+  else if(rate<-0.05)verdict='S\'éloigne';
+  else verdict='Écart stable';
+  return {k:a.n+'-'+b.n,a,b,g,rate,kind,verdict};
+}
+function sectorGain(d,L){
+  const ls=[];for(let l=L;l>1&&ls.length<3;l--)if(valid(d.a.n,l)&&valid(d.b.n,l)&&S.laps[d.a.n][l].s?.every(Boolean)&&S.laps[d.b.n][l].s?.every(Boolean))ls.push(l);
+  if(!ls.length)return null;
+  return [0,1,2].map(k=>ls.reduce((s,l)=>s+S.laps[d.b.n][l].s[k]-S.laps[d.a.n][l].s[k],0)/ls.length);
+}
+
+/* ---------- Rendu ---------- */
+const fmtRate=r=>r==null?'':(r>0?'−':'+')+Math.abs(r).toFixed(2)+' s/t';
+const fmtS=s=>s?s.toFixed(3):'–';
+function render(){
+  const L=S.L;$('#lapno').innerHTML=`T ${L} <small>/ ${S.maxLap}</small>`;$('#lap').value=L;
+  const st=$('#status');if(S.neutral[L]){st.textContent='Neutralisation';st.className='status sc'}else{st.textContent='Piste dégagée';st.className='status'}
+  const o=order(L),B=bests(L);
+  S.duels=o.slice(1).map((b,i)=>duel(o[i],b,L));
+  $('#tower').innerHTML=o.map((d,i)=>{
+    const x=S.laps[d.n][L],du=i?S.duels[i-1]:null,cls=du?(du.kind==='attack'?'hot attack':du.kind==='hot'?'hot':''):'';
+    return `<tr class="r ${cls}" ${du?`data-k="${esc(du.k)}"`:''}>
+      <td class="p">${i+1}</td><td class="d"><i style="background:${col(d.col)}"></i>${esc(d.code)}</td>
+      <td class="int">${i?(du.g>60?'+1T':'+'+du.g.toFixed(3)):'Tête'}${du&&du.rate!=null&&du.g<=60?`<small>${fmtRate(du.rate)}</small>`:''}</td>
+      ${[0,1,2].map(k=>`<td class="s ${shade(x.s?.[k],k,d.n,B)}">${fmtS(x.s?.[k])}</td>`).join('')}</tr>`}).join('')||'<tr><td colspan="6">Aucune donnée à ce tour.</td></tr>';
+  if(!$('#sheet').hidden)renderSheet();
+}
+const fig=$('#fig');
+function renderSheet(){
+  const d=S.duels.find(x=>x.k===S.sel);
+  if(!d){$('#dTitle').textContent='Ce duel n\'existe plus à ce tour';$('#dVerdict').textContent='';$('#dFacts').innerHTML='';$('#secs').innerHTML='';$('#secnote').textContent='';fig.innerHTML='';return}
+  $('#dTitle').textContent=`${d.b.code} sur ${d.a.code}`;
+  const v=$('#dVerdict');v.textContent=d.verdict;v.className='verdict '+(d.kind==='calm'?'':'hot');
+  $('#dFacts').innerHTML=`<div class="fact"><span>Intervalle</span><b>${d.g>60?'+1T':d.g.toFixed(3)+' s'}</b></div><div class="fact"><span>Rapprochement</span><b>${d.rate==null?'–':fmtRate(d.rate)}</b></div>`;
+  const sg=sectorGain(d,S.L);
+  if(sg){
+    $('#secs').innerHTML=sg.map((v,k)=>`<div class="sec ${v<-0.02?'gain':''}"><span>S${k+1}</span><b>${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(3)}</b></div>`).join('');
+    const k=sg.indexOf(Math.min(...sg));
+    $('#secnote').textContent=sg[k]<-0.02?`${d.b.code} gagne surtout dans le secteur ${k+1} (${Math.abs(sg[k]).toFixed(2)} s par tour).`:`${d.b.code} n'est plus rapide dans aucun secteur.`;
+  }else{$('#secs').innerHTML='';$('#secnote').textContent='Pas de tours valides récents pour comparer les secteurs.'}
+  drawChart();
+}
+function drawChart(){
+  const d=S.duels.find(x=>x.k===S.sel),W=fig.clientWidth,H=fig.clientHeight;if(!W||!d)return;
+  const L=S.L,x0=Math.max(2,L-20),ahead=Math.min(S.maxLap,L+8);
+  const pts=gapSeries(d.a,d.b,x0,L).filter(p=>p.g<60);
+  let proj=null;if(d.rate>0.05&&d.g>1&&d.g<60){const n=Math.min(ahead-L,(d.g-1)/d.rate);proj={l:L+n,g:d.g-d.rate*n}}
+  const yMax=Math.max(3,...pts.map(p=>p.g))*1.12,m={l:30,r:10,t:10,b:24};
+  const X=l=>m.l+(l-x0)/Math.max(1,ahead-x0)*(W-m.l-m.r),Y=g=>m.t+(1-Math.max(0,g)/yMax)*(H-m.t-m.b);
+  let s=`<rect x="${m.l}" y="${Y(1)}" width="${W-m.l-m.r}" height="${Y(0)-Y(1)}" fill="var(--hot)" opacity=".12"/>`;
+  const step=yMax>12?5:yMax>6?2:1;
+  for(let g=0;g<yMax;g+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(g)+4}" text-anchor="end">${g}</text>`;
+  for(let l=Math.ceil(x0/5)*5;l<=ahead;l+=5)s+=`<text x="${X(l)}" y="${H-6}" text-anchor="middle">T${l}</text>`;
+  s+=`<line x1="${X(L)}" x2="${X(L)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" stroke-dasharray="2 3"/>`;
+  if(pts.length)s+=`<path d="${pts.map((p,i)=>(i?'L':'M')+X(p.l).toFixed(1)+' '+Y(p.g).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  s+=pts.map(p=>`<circle cx="${X(p.l)}" cy="${Y(p.g)}" r="${p.ok?3:4}" fill="${p.ok?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.5"/>`).join('');
+  if(proj)s+=`<line x1="${X(L)}" y1="${Y(d.g)}" x2="${X(proj.l)}" y2="${Y(proj.g)}" stroke="var(--hot)" stroke-width="2.5" stroke-dasharray="6 5"/><circle cx="${X(proj.l)}" cy="${Y(proj.g)}" r="5" fill="var(--hot)"/>`;
+  fig.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+}
+const ro=new ResizeObserver(drawChart);ro.observe(fig);
+
+/* ---------- Contrôles ---------- */
+function setLap(l){S.L=Math.max(2,Math.min(S.maxLap,l));render()}
+$('#lap').addEventListener('input',e=>{stop();setLap(+e.target.value)});
+function openSheet(k){S.sel=k;$('#sheet').hidden=false;$('#shade').hidden=false;renderSheet()}
+function closeSheet(){$('#sheet').hidden=true;$('#shade').hidden=true}
+$('#tower').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t)openSheet(t.dataset.k)});
+$('#close').addEventListener('click',closeSheet);$('#shade').addEventListener('click',closeSheet);
+function stop(){clearInterval(S.timer);S.timer=null;$('#play').textContent='▶'}
+function start(){if(S.L>=S.maxLap)S.L=2;$('#play').textContent='❚❚';S.timer=setInterval(()=>{if(S.L>=S.maxLap)return stop();setLap(S.L+1)},SPEEDS[S.speed][0])}
+$('#play').addEventListener('click',()=>S.timer?stop():start());
+$('#speed').addEventListener('click',()=>{S.speed=(S.speed+1)%SPEEDS.length;$('#speed').textContent=SPEEDS[S.speed][1];if(S.timer){stop();start()}});
+function ready(){computeNeutral();$('#lap').max=S.maxLap;S.L=Math.min(S.maxLap,Math.max(2,Math.round(S.maxLap*.45)));closeSheet();render()}
+$('#sess').addEventListener('change',async e=>{stop();try{await loadRace(e.target.value);$('#src').textContent='Source : OpenF1, données historiques';ready()}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement de cette course ('+err.message+').'}});
+
+(async()=>{
+  try{const sk=await loadSessions();await loadRace(sk);$('#src').textContent='Source : OpenF1, données historiques'}
+  catch(e){demo();$('#sess').innerHTML='<option>Course simulée (démo)</option>';$('#sess').disabled=true;
+    $('#src').className='src warn';$('#src').textContent='Données simulées : OpenF1 n\'est pas joignable depuis cet aperçu. Hébergée sur GitHub Pages, la page charge les vraies courses.'}
+  ready();
+})();
+}
+</script>
