@@ -1,10 +1,26 @@
 {
-  "titre": "La chronique : Verstappen arrache la victoire à l'avant-dernier tour",
-  "resume": [
-    "Hadjar part de sa première pole, mais Antonelli lui prend la tête au virage 1 et Verstappen, parti 4e, le passe dès le premier tour. Dans la mêlée, Gasly accroche Lindblad, qui abandonne : premier VSC, et 5 s de pénalité pour Gasly.",
-    "Red Bull arrête Verstappen très tôt, à la fin du tour 14, pour des mediums. Antonelli s'arrête au tour suivant, mais Mercedes doit le retenir dans son stand, gêné par Hadjar qui arrive dans la voie des stands : Verstappen prend la tête virtuelle. Ce départ précoce fait basculer la plupart des équipes sur deux arrêts. McLaren, elle, garde Norris et Piastri en piste sur un seul arrêt.",
-    "Norris bloque une roue et s'arrête au tour 32 ; il ressort devant Piastri, qui ne s'arrête qu'au tour 35. Verstappen, Antonelli et Russell font leur second arrêt pour des tendres neufs. Au tour 38, l'abandon de Bortoleto (hydraulique) provoque un second VSC, dont Leclerc profite pour changer de pneus à moindre coût.",
-    "Malgré une direction qu'il dit « en train de lâcher », Verstappen remonte avec ses tendres frais : Russell au tour 41, Antonelli au tour 49. Devant, McLaren rend la tête à Piastri au tour 53, sur consigne. Verstappen revient à moins d'une seconde et passe Piastri au virage 9, à l'avant-dernier tour. Norris, 4e sur la piste, prend 5 s pour avoir quitté la piste en défendant contre Russell et finit 5e. Hadjar, gêné par des soucis d'aérodynamique, termine 8e."
+  "titre": "Abu Dhabi 2026",
+  "blocs": [
+    {"id": "verdict",
+     "texte": "VER gagne la dernière course de la saison en passant PIA à l'avant-dernier tour, grâce à une course en deux arrêts qui lui donne des tendres pour la fin, quand les McLaren finissent en mediums.",
+     "preuve": {"type": "positions", "pilotes": ["VER", "PIA", "ANT", "NOR"], "de": 0, "a_tour": 58}},
+    {"id": "grille",
+     "texte": "HAD signe sa première pole en 1:23,956, 0,117 s devant ANT et 0,204 s devant RUS. VER n'est que 4e, à 0,208 s : il n'a pas réuni ses meilleurs secteurs dans un même tour, et additionnés ils valaient la 2e place.",
+     "preuve": {"type": "qualif", "n": 6}},
+    {"id": "depart",
+     "texte": "ANT prend la tête au virage 1 : HAD, pourtant sur des tendres neufs, tente de résister mais cède. VER, parti 4e, passe RUS puis HAD dans le premier tour et pointe 2e. Derrière, GAS accroche LIN, qui abandonne : un VSC suit, et GAS écope de 5 s de pénalité. LEC abîme son aileron avant dans la mêlée.",
+     "preuve": {"type": "positions", "pilotes": ["ANT", "HAD", "VER", "RUS"], "de": 0, "a_tour": 5}},
+    {"id": "strategie",
+     "texte": "Red Bull arrête VER très tôt, à la fin du tour 14, pour des mediums : il ressort devant ANT, retenu à son stand par HAD qui arrive dans la voie des stands. La plupart des équipes basculent alors sur deux arrêts. McLaren garde ses pilotes en piste sur un seul arrêt : PIA et NOR mènent au milieu de course avec leurs tendres de départ, mais finissent en mediums, quand VER, ANT et RUS montent des tendres neufs entre les tours 32 et 35 pour finir la course. Les pneus de PIA et de VER ont alors le même âge : c'est la gomme qui fait la différence.",
+     "preuve": {"type": "relais", "pilotes": ["VER", "PIA", "ANT", "NOR", "RUS", "HAD"]}},
+    {"id": "tournant",
+     "texte": "Au tour 53, McLaren demande à NOR, en tête depuis son arrêt anticipé, de rendre la place à PIA. Pendant ce temps, VER revient avec ses tendres : il passe ANT au tour 49, se retrouve à moins d'une seconde de PIA à trois tours de la fin, et le passe par l'intérieur au virage 9, au tour 57.",
+     "preuve": {"type": "ecart", "a": "PIA", "b": "VER", "de": 40, "a_tour": 58}},
+    {"id": "gagnants",
+     "texte": "Gagnants : VER, de P4 à P1 malgré une direction qu'il disait « en train de lâcher » ; BEA, parti 14e, qui marque le dernier point, aidé par la pénalité de LAW (5 s pour limites de piste, de P10 à P13). Perdants : HAD, de la pole à P8, ralenti par des soucis d'aérodynamique et dépassé par RUS puis HAM ; NOR, 4e sur la piste mais 5e après 5 s de pénalité pour avoir quitté la piste en défendant contre RUS.",
+     "preuve": {"type": "rythme", "pilotes": ["VER", "HAD"], "de": 16, "a_tour": 34}},
+    {"id": "championnat",
+     "texte": "Le titre pilotes était déjà à ANT, qui finit à 442 points et 10 victoires. VER termine 2e (341 points). La pénalité de NOR décide de la 3e place des constructeurs : Red Bull 485 points, McLaren 484, à un point près."}
   ],
   "sources": [
     {"titre": "Formula1.com", "url": "https://www.formula1.com/en/latest/article/verstappen-storms-to-sensational-victory-over-piastri-in-abu-dhabi-thriller.4tjWMYdxUNZVi4Rh1DttkW"},
