@@ -1,3 +1,7 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Radar des duels</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -94,7 +98,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:v
 </main>
 
 <div class="bar"><div class="wrap">
-  <button id="play" aria-label="Lecture">▶</button>
+  <button id="play" aria-label="Lecture">▶︎</button>
   <input type="range" id="lap" min="2" max="2" value="2" aria-label="Tour">
   <button id="speed" aria-label="Vitesse">×1</button>
 </div></div>
@@ -205,7 +209,9 @@ function bests(L){
 const shade=(v,k,n,B)=>!v?'na':v<=B.all[k]+1e-6?'pur':v<=B.pers[n][k]+1e-6?'grn':'yel';
 function duel(a,b,L){
   const g=S.laps[b.n][L].end-S.laps[a.n][L].end;
-  const ser=gapSeries(a,b,L-12,L).filter(p=>p.ok).slice(-5);
+  /* fenêtre continue : on s'arrête au premier tour invalide (arrêt aux stands, neutralisation), sinon la perte au stand fausse la pente */
+  const all=gapSeries(a,b,L-12,L),ser=[];
+  for(let i=all.length-1;i>=0&&ser.length<5;i--){if(!all[i].ok)break;ser.unshift(all[i])}
   const s=slope(ser),rate=s==null?null:-s,left=S.maxLap-L;
   let kind='calm',verdict;
   if(g>60)verdict='Tour de retard';
@@ -281,7 +287,7 @@ function openSheet(k){S.sel=k;$('#sheet').hidden=false;$('#shade').hidden=false;
 function closeSheet(){$('#sheet').hidden=true;$('#shade').hidden=true}
 $('#tower').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t)openSheet(t.dataset.k)});
 $('#close').addEventListener('click',closeSheet);$('#shade').addEventListener('click',closeSheet);
-function stop(){clearInterval(S.timer);S.timer=null;$('#play').textContent='▶'}
+function stop(){clearInterval(S.timer);S.timer=null;$('#play').textContent='▶︎'}
 function start(){if(S.L>=S.maxLap)S.L=2;$('#play').textContent='❚❚';S.timer=setInterval(()=>{if(S.L>=S.maxLap)return stop();setLap(S.L+1)},SPEEDS[S.speed][0])}
 $('#play').addEventListener('click',()=>S.timer?stop():start());
 $('#speed').addEventListener('click',()=>{S.speed=(S.speed+1)%SPEEDS.length;$('#speed').textContent=SPEEDS[S.speed][1];if(S.timer){stop();start()}});
