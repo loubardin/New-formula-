@@ -59,6 +59,10 @@ ol.feed{list-style:none;margin:0;padding:0 0 calc(90px + env(safe-area-inset-bot
 .rw i{flex:1;border-radius:2px;background:#4a515b;transition:background .15s}
 .rw i.on{background:var(--tc,#fff)}
 .rcard.err .rh span{color:#ff8a8f}
+.rx{margin:8px 0 0;font-size:14px;line-height:1.4;color:#fff}
+.rx q{quotes:"« " " »"}
+.rx .vo{display:block;margin-top:4px;font-size:12px;color:#aab0b8;font-style:italic}
+.rx.wait{color:#aab0b8;font-size:12px}
 .feed li.k b{color:var(--hot)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .bar .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
@@ -311,6 +315,17 @@ const get=async u=>{const r=await fetch(API+u);if(!r.ok)throw new Error('HTTP '+
 const say=t=>{$('#src').className='src';$('#src').textContent=t};
 let SES={},P=null,TM=null,EV=[],T=0,TEND=0,timer=null,speed=0,shown=0;
 const SPEEDS=[[1,'×1'],[2,'×2'],[10,'×10'],[30,'×30']],STEP=5;
+/* adresse du relais de transcription (Cloudflare Worker) ; vide = pas de texte */
+const RADIO_API='';
+const TX={};let txBusy=0;
+function loadTx(){if(!RADIO_API)return;const todo=[...document.querySelectorAll('.rx.wait:not([data-go])')];
+  todo.forEach(el=>{const u=el.dataset.src;if(TX[u]){fillTx(el,TX[u]);return}
+    if(txBusy>=2)return;el.dataset.go=1;txBusy++;
+    fetch(RADIO_API+'?url='+encodeURIComponent(u)).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{txBusy--;TX[u]=j||{err:1};
+      document.querySelectorAll('.rx').forEach(x=>{if(x.dataset.src===u)fillTx(x,TX[u])});loadTx()})})}
+function fillTx(el,j){el.classList.remove('wait');
+  if(!j||j.err||!(j.fr||j.en)){el.textContent='Transcription indisponible.';el.classList.add('wait');return}
+  el.innerHTML=`<q>${esc(j.fr||j.en)}</q>${j.fr&&j.en?`<span class="vo">VO : ${esc(j.en)}</span>`:''}`}
 async function loadSessions(){
   const y=new Date().getFullYear(),now=Date.now();
   let ss=(await get('sessions?year='+y+'&session_name=Race')).filter(s=>Date.parse(s.date_start)<now&&!s.is_cancelled);
@@ -386,11 +401,11 @@ function render(full){
   $('#tower').innerHTML=rows.slice(0,10).map((r,i)=>{const ty=tyre(r.d.n,Math.min(N,r.done+1)),g=r.gap;
     return `<tr><td class="p">${i+1}</td><td class="d"><i style="background:${col(r.d.col)}"></i>${esc(r.d.code)}</td><td class="g">${i?(typeof g==='number'?'+'+fr(g):esc(g??'')):'Tête'}</td><td class="ty">${ty?`<span class="tc ${esc(ty.c)}">${esc(ty.c)}</span>${ty.age} t${ty.neuf&&ty.age<=3?' <span class="neuf">neuf</span>':''}`:''}</td></tr>`}).join('');
   const vis=EV.filter(e=>e.at<=T);
-  if(full){$('#feed').innerHTML=vis.slice().reverse().map(e=>item(e,false)).join('')||'<li class="empty"><span></span><div><p class="note">Lance la lecture.</p></div></li>';shown=vis.length;return}
-  if(vis.length>shown){const nw=vis.slice(shown);shown=vis.length;$('#feed').querySelector('.empty')?.remove();$('#feed').insertAdjacentHTML('afterbegin',nw.reverse().map(e=>item(e,true)).join(''))}
+  if(full){$('#feed').innerHTML=vis.slice().reverse().map(e=>item(e,false)).join('')||'<li class="empty"><span></span><div><p class="note">Lance la lecture.</p></div></li>';shown=vis.length;loadTx();return}
+  if(vis.length>shown){const nw=vis.slice(shown);shown=vis.length;$('#feed').querySelector('.empty')?.remove();$('#feed').insertAdjacentHTML('afterbegin',nw.reverse().map(e=>item(e,true)).join(''));loadTx()}
 }
 const wave=u=>{let h=0;for(const c of u)h=(h*31+c.charCodeAt(0))>>>0;let o='';for(let i=0;i<34;i++){h=h*16807%2147483647;o+=`<i style="height:${30+h%70}%"></i>`}return o};
-const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div class="rcard" style="--tc:${col(e.colr)}"><button class="rp" data-src="${esc(e.radio)}" aria-label="Écouter la radio de ${esc(e.code)}">▶&#xFE0E;</button><div class="rm"><div class="rh"><b>${esc(e.code)} · radio</b><span class="rt">${clock(e.at)}</span></div><div class="rw">${wave(e.radio)}</div></div></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div><b>${esc(e.title)}</b><p>${esc(e.txt)}</p></div></li>`;
+const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div class="rcard" style="--tc:${col(e.colr)}"><button class="rp" data-src="${esc(e.radio)}" aria-label="Écouter la radio de ${esc(e.code)}">▶&#xFE0E;</button><div class="rm"><div class="rh"><b>${esc(e.code)} · radio</b><span class="rt">${clock(e.at)}</span></div><div class="rw">${wave(e.radio)}</div>${RADIO_API?`<p class="rx wait" data-src="${esc(e.radio)}">Transcription…</p>`:''}</div></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div><b>${esc(e.title)}</b><p>${esc(e.txt)}</p></div></li>`;
 function seek(t){T=Math.max(0,Math.min(TEND,t));render(true)}
 function stop(){clearInterval(timer);timer=null;$('#play').innerHTML='▶&#xFE0E;'}
 function start(){if(T>=TEND)seek(0);$('#play').textContent='❚❚';
