@@ -68,10 +68,14 @@ details.more p{margin:8px 0 0}
 .note{font-size:12px;color:var(--mute);padding-block:16px calc(24px + env(safe-area-inset-bottom,0px))}
 .note p{margin:0 0 8px}
 .empty{color:var(--mute)}
+.recit h3{font:700 19px/1.2 "Barlow Condensed",sans-serif;margin:16px 0 4px}
+.recit p{margin:0 0 6px;font-size:15px}
+.recit p.na{color:var(--mute);font-size:14px}
+.home{display:inline-block;margin-top:8px;font-size:13px;color:var(--mute)}
 </style>
 
 <header class="wrap">
-  <h1>Fiche de course</h1>
+  <h1>Récit du week-end</h1>
   <select id="sess" aria-label="Course"></select>
   <div class="src" id="src">Chargement…</div>
 </header>
@@ -80,6 +84,14 @@ details.more p{margin:8px 0 0}
   <section>
     <h2 id="head">–</h2>
     <p class="kick" id="kick"></p>
+    <div class="recit">
+      <h3>Qualifications</h3><div id="rq"></div>
+      <h3>Course</h3><div id="rc"></div>
+      <h3>Des qualifs à la course</h3><div id="rb"></div>
+    </div>
+  </section>
+  <section>
+    <h2>Moments clés</h2>
     <div class="fig" id="fig"></div>
     <ol class="mom" id="mom"></ol>
     <details class="more" id="moreBox" hidden><summary>Autres faits de course</summary><div id="more"></div></details>
@@ -92,7 +104,9 @@ details.more p{margin:8px 0 0}
   <div class="note">
     <p><b>Méthode.</b> Chaque tour de chaque pilote est comparé au tour médian du plateau, puis classé : départ (tour 1, corrigé de la place sur la grille), rythme pur (médiane sur une même fenêtre de tours pour tous, en air libre), pneus (écart au rythme pur en air libre), trafic (à moins de 1,5 s de la voiture devant), arrêts (temps perdu au stand, dont exécution comparée à l'arrêt médian), safety car / VSC (compression des écarts et arrêts à prix réduit).</p>
     <p>Les secondes sont ensuite traduites en places par la valeur de Shapley : on rejoue le classement avec chaque combinaison de causes activées pour tous les pilotes, et on fait la moyenne de l'effet de chaque cause. D'où des demi-places possibles.</p>
-    <p>Non pris en compte : pénalités en temps, dégâts, ordres d'équipe, gestion d'énergie. Projet non officiel, sans lien avec la Formule 1. Données : OpenF1.</p>
+    <p><b>Qualifications.</b> Tour idéal : somme des meilleurs secteurs du pilote sur toute la séance. Un tour annulé n'est cité que s'il aurait changé une place ou une élimination.</p>
+    <p>Chaque phrase du récit est produite par une règle fixe à partir d'un chiffre calculé : rien n'est rédigé librement. Non pris en compte : dégâts, ordres d'équipe, gestion d'énergie. Projet non officiel, sans lien avec la Formule 1. Données : OpenF1.</p>
+    <p><a class="home" href="radar-duels.html">Radar des duels →</a></p>
   </div>
 </main>
 
@@ -340,13 +354,110 @@ function analyse(R){
   ds.forEach(d=>d.place=d.off??d.fin);
   return {ds,N,periods,win,mom,rest,ev,L0,medLane};
 }
+/* ---------- Récit : chaque phrase sort d'une règle et d'un chiffre ---------- */
+const fmtLap=s=>{const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(3).padStart(6,'0').replace('.',',')};
+const nth=n=>n===1?'1er':n+'e';
+function analyseQuali(Q,R){
+  const D={};R.drivers.forEach(d=>D[d.n]=d);
+  const C=n=>D[n]?.code||String(n);
+  const res=(Q?.res||[]).filter(r=>r.pos!=null&&Array.isArray(r.dur)).sort((a,b)=>a.pos-b.pos);
+  if(res.length<3)return null;
+  /* séance atteinte d'après la position : 10 en Q3, puis les 6 suivants éliminés à chaque étape (16 en Q2 à 22 voitures, 15 à 20) */
+  const n3=10,n2=Math.min(res.length,res.length>=22?16:15),reach=r=>r.pos<=n3?2:r.pos<=n2?1:0;
+  const last=r=>{for(let k=reach(r);k>=0;k--)if(r.dur[k]!=null)return k;return -1};
+  const best=r=>Math.min(...r.dur.filter(v=>v!=null));
+  const qpos={};res.forEach(r=>qpos[r.n]=r.pos);
+  const P1=[],P2=[],P3=[],P4=[];
+  // pole
+  const [a,b,c]=res,k=Math.min(...[a,b,c].map(last)),ta=a.dur[k]??best(a),g=r=>r.dur[k]!=null?r.dur[k]-ta:null;
+  let s=`${C(a.n)} signe la pole en ${fmtLap(ta)}`;
+  if(g(b)!=null)s+=`, ${fr(g(b),3)} s devant ${C(b.n)}`;
+  if(g(c)!=null)s+=` et ${fr(g(c),3)} s devant ${C(c.n)}`;
+  P1.push(s+'.');
+  // éliminations serrées
+  const cut=[];
+  for(let q=0;q<2;q++){const lim=q?n3:n2,adv=res.filter(r=>r.pos<=lim&&r.dur[q]!=null),out=res.filter(r=>reach(r)===q&&r.dur[q]!=null);
+    if(!adv.length||!out.length)continue;
+    const slow=adv.reduce((x,y)=>y.dur[q]>x.dur[q]?y:x),fast=out.reduce((x,y)=>y.dur[q]<x.dur[q]?y:x);
+    cut[q]={t:slow.dur[q],n:lim};
+    const gap=fast.dur[q]-slow.dur[q];
+    if(gap<.15)P4.push(`${C(fast.n)} est éliminé en Q${q+1} pour ${fr(gap,3)} s (dernier qualifié : ${C(slow.n)}).`)}
+  // tour idéal
+  const idea=[];
+  res.forEach(r=>{const L=Q.laps?.[r.n]||[];const mins=[0,1,2].map(i=>Math.min(...L.map(l=>l.s?.[i]).filter(v=>v>0)));
+    if(!mins.every(Number.isFinite))return;
+    const ideal=mins[0]+mins[1]+mins[2],lost=best(r)-ideal,lk=last(r);if(lost<.08)return;
+    if(reach(r)===2&&lk===2){const o=res.filter(x=>x!==r&&x.dur[2]!=null),ri=1+o.filter(x=>x.dur[2]<ideal).length,r0=1+o.filter(x=>x.dur[2]<r.dur[2]).length;
+      if(ri<r0)idea.push({gain:r0-ri,txt:`${C(r.n)} a laissé ${fr(lost,3)} s en route : son tour idéal (${fmtLap(ideal)}) valait la P${ri}, pas la P${r0}.`})}
+    else if(reach(r)<2&&lk===reach(r)&&cut[lk]&&ideal<cut[lk].t)idea.push({gain:9,txt:`${C(r.n)}, éliminé en Q${lk+1}, avait dans ses meilleurs secteurs de quoi passer en Q${lk+2} : tour idéal en ${fmtLap(ideal)}, ${fr(cut[lk].t-ideal,3)} s sous la barre.`})});
+  idea.sort((x,y)=>y.gain-x.gain).slice(0,2).forEach(x=>P2.push(x.txt));
+  // tours annulés
+  const flags=(Q.rc||[]).filter(x=>/CHEQUERED FLAG/.test(x.msg)).map(x=>Date.parse(x.date)).sort((x,y)=>x-y);
+  const del=(Q.rc||[]).filter(x=>/DELETED/.test(x.msg));
+  del.forEach(x=>{const m=x.msg.match(/CAR (\d+) \((\w+)\) TIME (\d+):(\d+\.\d+) DELETED - (.*?)(?: LAP \d+.*)?$/);if(!m)return;
+    const n=+m[1],tt=+m[3]*60+ +m[4],seg=Math.min(2,flags.filter(f=>f<Date.parse(x.date)).length),r=res.find(o=>o.n===n);if(!r)return;
+    const own=r.dur[seg];if(own!=null&&tt>=own)return;
+    const field=res.filter(o=>o!==r&&o.dur[seg]!=null),r0=own!=null?1+field.filter(o=>o.dur[seg]<own).length:field.length+1,r1=1+field.filter(o=>o.dur[seg]<tt).length;
+    const why=m[5].toLowerCase().replace('track limits at turn','limites de piste au virage');
+    if(seg===2&&r1<r0)P3.push(`Le tour de ${m[2]} en ${fmtLap(tt)}, annulé en Q3 (${why}), l'aurait placé P${r1} au lieu de P${r0}.`);
+    else if(seg<2&&cut[seg]&&r0>cut[seg].n&&r1<=cut[seg].n)P3.push(`Le tour de ${m[2]} en ${fmtLap(tt)}, annulé en Q${seg+1} (${why}), l'aurait qualifié pour la Q${seg+2}.`)});
+  if(del.length){const by={};del.forEach(x=>{const m=x.msg.match(/CAR \d+ \((\w+)\)/);if(m)by[m[1]]=(by[m[1]]||0)+1});
+    const top=Object.entries(by).sort((x,y)=>y[1]-x[1])[0];
+    P3.push(`${del.length} tour${del.length>1?'s':''} annulé${del.length>1?'s':''} pour limites de piste${top&&top[1]>1?`, dont ${top[1]} pour ${top[0]}`:''}.`)}
+  // coéquipiers
+  const teams={};res.forEach(r=>{const t=D[r.n]?.team;if(t)(teams[t]??=[]).push(r)});
+  let big=null;Object.values(teams).forEach(p=>{if(p.length!==2)return;const [x,y]=p,kk=Math.min(last(x),last(y));if(kk<0)return;
+    const gap=Math.abs(x.dur[kk]-y.dur[kk]);if(!big||gap>big.gap){const f=x.dur[kk]<y.dur[kk]?x:y;big={gap,f,s:f===x?y:x,kk}}});
+  if(big&&big.gap>=.2)P4.push(`Plus gros écart entre coéquipiers : ${C(big.f.n)} devance ${C(big.s.n)} de ${fr(big.gap,3)} s en Q${big.kk+1}.`);
+  return {P:[...P1,...P2,...P3,...P4],qpos};
+}
+const mainCause=d=>{let b=null;K.forEach(c=>{if(Math.abs(d.phi[c])>=.3&&(!b||Math.abs(d.phi[c])>Math.abs(d.phi[b])))b=c});return b};
+function recitRace(A,R){
+  const P=[],fin=A.ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place),w=fin[0],s=fin[1];if(!w)return P;
+  const gap=s?R.result?.[s.n]?.gap:null;
+  P.push(`${w.code} gagne ${w.grid===1?'depuis la pole':`depuis la P${w.grid}`}${s?(typeof gap==='number'?`, ${fr(gap,3)} s devant ${s.code}`:`, devant ${s.code}`):''}.`);
+  const pos=K.filter(c=>w.phi[c]>=.5).sort((a,b)=>w.phi[b]-w.phi[a]).slice(0,2);
+  if(w.grid>1&&pos.length)P.push(`Ses places gagnées viennent surtout de : ${list(pos.map(c=>`${LAB[c].toLowerCase()} (${fmtPl(w.phi[c])})`))}.`);
+  const pole=A.ds.find(d=>d.grid===1);
+  if(pole&&pole!==w){const neg=K.filter(c=>pole.phi[c]<=-.5).sort((a,b)=>pole.phi[a]-pole.phi[b])[0];
+    P.push(pole.dnf?`Le poleman ${pole.code} abandonne ${pole.N>0?`au tour ${pole.N}`:'au premier tour'}.`:`Le poleman ${pole.code} termine P${pole.place}${neg?`, surtout à cause de : ${LAB[neg].toLowerCase()} (${fmtPl(pole.phi[neg])})`:''}.`)}
+  const pr=A.ds.filter(d=>d.paceRank).sort((a,b)=>a.paceRank-b.paceRank);
+  if(pr.length>2)P.push(`Meilleur rythme pur en course : ${pr[0].code}, devant ${pr[1].code} (+${fr(pr[1].paceGap,2)} s/tour) et ${pr[2].code} (+${fr(pr[2].paceGap,2)} s/tour).`);
+  if(A.periods.length)P.push(`${A.periods.length} neutralisation${A.periods.length>1?'s':''} : ${list(A.periods.map(p=>`${p.type==='Neutralisation'?'neutralisation':p.type} ${p.b>p.a?`tours ${p.a} à ${p.b}`:`tour ${p.a}`}`))}.`);
+  const gs=fin.slice().sort((a,b)=>(b.start-b.place)-(a.start-a.place)),up=gs[0],dn=gs[gs.length-1];
+  if(up&&up.start-up.place>=2){const c=mainCause(up);P.push(`Plus belle remontée : ${up.code}, de P${up.grid} à P${up.place}${c?`, surtout grâce à : ${LAB[c].toLowerCase()}`:''}.`)}
+  if(dn&&dn.start-dn.place<=-2&&dn!==pole){const c=mainCause(dn);P.push(`Plus grosse chute : ${dn.code}, de P${dn.grid} à P${dn.place}${c?`, surtout à cause de : ${LAB[c].toLowerCase()}`:''}.`)}
+  return P;
+}
+function recitBridge(A,QI){
+  if(!QI)return [];
+  const xs=A.ds.filter(d=>d.paceRank&&!d.dnf&&QI.qpos[d.n]!=null).map(d=>({d,q:QI.qpos[d.n],p:d.paceRank,diff:QI.qpos[d.n]-d.paceRank}));
+  const f=x=>`${x.d.code} (${nth(x.q)} en qualifs, ${nth(x.p)} rythme de course, arrivé P${x.d.place})`;
+  const up=xs.filter(x=>x.diff>=4).sort((a,b)=>b.diff-a.diff).slice(0,2),dn=xs.filter(x=>x.diff<=-4).sort((a,b)=>a.diff-b.diff).slice(0,2),P=[];
+  if(up.length)P.push(`Plus rapides en course qu'en qualifs : ${list(up.map(f))}.`);
+  if(dn.length)P.push(`À l'inverse, moins rapides en course qu'en qualifs : ${list(dn.map(f))}.`);
+  if(!P.length)P.push(`La hiérarchie des qualifs se retrouve en course : aucun pilote n'a un rythme de course à plus de 3 places de sa qualif.`);
+  return P;
+}
 /*/ENGINE*/
 
 /* ---------- Chargement OpenF1 ---------- */
 const API='https://api.openf1.org/v1/';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const get=async u=>{const r=await fetch(API+u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
-let SES={},R=null,A=null;
+let SES={},R=null,A=null,Q=null,QI=null;
+async function loadQuali(mk){
+  if(!mk)return null;
+  $('#src').textContent='Chargement : qualifications…';
+  const ss=await get('sessions?meeting_key='+mk+'&session_name=Qualifying').catch(()=>[]),q=ss[0];if(!q)return null;
+  await sleep(300);const res=await get('session_result?session_key='+q.session_key).catch(()=>[]);
+  await sleep(300);const laps=await get('laps?session_key='+q.session_key).catch(()=>[]);
+  await sleep(300);const rc=await get('race_control?session_key='+q.session_key).catch(()=>[]);
+  const out={res:res.map(r=>({n:r.driver_number,pos:r.position,dur:Array.isArray(r.duration)?r.duration:[r.duration??null,null,null]})),laps:{},rc:rc.map(x=>({msg:(x.message||'').toUpperCase(),date:x.date}))};
+  laps.forEach(l=>{if(l.is_pit_out_lap)return;(out.laps[l.driver_number]??=[]).push({s:[l.duration_sector_1,l.duration_sector_2,l.duration_sector_3]})});
+  return out;
+}
+async function loadAll(sk){R=await loadRace(sk);await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);$('#src').className='src';$('#src').textContent='Source : OpenF1, données historiques'}
 async function loadSessions(){
   const y=new Date().getFullYear(),now=Date.now();
   let ss=(await get('sessions?year='+y+'&session_name=Race')).filter(s=>Date.parse(s.date_start)<now);
@@ -374,7 +485,7 @@ async function loadRace(sk){
   const result=await get('session_result?session_key='+sk).catch(()=>[]);
   const out={drivers:[],laps:{},pits:[],rc:[],grid:{},stints:{}};
   const seen=new Set();
-  drivers.forEach(d=>{if(seen.has(d.driver_number))return;seen.add(d.driver_number);out.drivers.push({n:d.driver_number,code:d.name_acronym||String(d.driver_number),col:col(d.team_colour)})});
+  drivers.forEach(d=>{if(seen.has(d.driver_number))return;seen.add(d.driver_number);out.drivers.push({n:d.driver_number,code:d.name_acronym||String(d.driver_number),col:col(d.team_colour),team:d.team_name||''})});
   let t0=Infinity;laps.forEach(l=>{if(l.date_start)t0=Math.min(t0,Date.parse(l.date_start))});
   const by={};laps.forEach(l=>(by[l.driver_number]??=[]).push(l));
   for(const [n,a] of Object.entries(by)){a.sort((x,y)=>x.lap_number-y.lap_number);const arr=[];
@@ -388,7 +499,7 @@ async function loadRace(sk){
   pits.forEach(p=>out.pits.push({n:p.driver_number,lap:p.lap_number,lane:p.lane_duration??p.pit_duration??null}));
   rc.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(x=>out.rc.push({lap:x.lap_number,msg:(x.message||'').toUpperCase(),flag:(x.flag||'').toUpperCase()}));
   grid.forEach(g=>{if(g.position!=null)out.grid[g.driver_number]=g.position});
-  if(result.length){out.result={};result.forEach(r=>out.result[r.driver_number]={pos:r.position,dnf:r.dnf,dns:r.dns,dsq:r.dsq})}
+  if(result.length){out.result={};result.forEach(r=>out.result[r.driver_number]={pos:r.position,dnf:r.dnf,dns:r.dns,dsq:r.dsq,gap:r.gap_to_leader})}
   if(!grid.length)out.noGrid=true;
   return out;
 }
@@ -399,10 +510,11 @@ function render(){
   const main=d=>{let b=null;K.forEach(c=>{if(Math.abs(d.phi[c])>=.3&&(!b||Math.abs(d.phi[c])>Math.abs(d.phi[b])))b=c});return b};
   const w=fin[0],gain=fin.slice().sort((a,b)=>(b.start-b.place)-(a.start-a.place)),g=gain[0],l=gain[gain.length-1];
   $('#head').textContent=w?`Victoire de ${w.code}`:'Course';
-  const k=[];
-  if(g&&g.start-g.place>0){const c=main(g);k.push(`Plus belle remontée : ${g.code}, de P${g.grid} à P${g.place}${c?`, surtout grâce à : ${LAB[c].toLowerCase()}`:''}.`)}
-  if(l&&l.start-l.place<0){const c=main(l);k.push(`Plus grosse chute : ${l.code}, de P${l.grid} à P${l.place}${c?`, surtout à cause de : ${LAB[c].toLowerCase()}`:''}.`)}
-  k.push(`${N} tours. Rythme pur comparé sur les tours ${win[0]} à ${win[1]}.`);
+  const k=[`${N} tours. Rythme pur comparé sur les tours ${win[0]} à ${win[1]}.`];
+  const para=(el,P,na)=>{$(el).innerHTML=P.length?P.map(t=>`<p>${esc(t)}</p>`).join(''):`<p class="na">${esc(na)}</p>`};
+  para('#rq',QI?QI.P:[],R.demo?'Pas de qualifs en mode simulé.':'Données de qualifications indisponibles pour ce week-end.');
+  para('#rc',recitRace(A,R),'');
+  para('#rb',recitBridge(A,QI),R.demo?'Pas de qualifs en mode simulé.':'Données de qualifications indisponibles.');
   if(R.noGrid)k.push('Grille indisponible : le départ est estimé.');
   $('#kick').textContent=k.join(' ');
   $('#mom').innerHTML=mom.length?mom.map((e,i)=>`<li><span class="num">${i+1}</span><div><h3><span>${e.b>e.a?`T${e.a}–${e.b}`:`T${e.a}`}</span>${esc(e.title)}</h3><p>${esc(e.text)}</p></div></li>`).join(''):'<li class="empty">Aucun fait marquant détecté.</li>';
@@ -460,11 +572,11 @@ function drawFrise(){
   fig.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
 }
 const ro=new ResizeObserver(drawFrise);ro.observe(fig);
-function run(){try{A=analyse(R);render()}catch(err){$('#src').className='src warn';$('#src').textContent='Analyse impossible pour cette course ('+err.message+').'}}
-$('#sess').addEventListener('change',async e=>{try{R=await loadRace(e.target.value);$('#src').textContent='Source : OpenF1, données historiques';run()}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
+function run(){try{A=analyse(R);try{QI=Q?analyseQuali(Q,R):null}catch(e){QI=null}render()}catch(err){$('#src').className='src warn';$('#src').textContent='Analyse impossible pour cette course ('+err.message+').'}}
+$('#sess').addEventListener('change',async e=>{try{await loadAll(e.target.value);run()}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
 (async()=>{
-  try{const sk=await loadSessions();R=await loadRace(sk);$('#src').textContent='Source : OpenF1, données historiques'}
-  catch(e){R=demo();$('#sess').innerHTML='<option>Abu Dhabi · course simulée</option>';$('#sess').disabled=true;
+  try{const sk=await loadSessions();await loadAll(sk)}
+  catch(e){R=demo();R.demo=true;Q=null;$('#sess').innerHTML='<option>Abu Dhabi · course simulée</option>';$('#sess').disabled=true;
     $('#src').className='src warn';$('#src').textContent='Course simulée : OpenF1 n\'est pas joignable depuis cet aperçu. Hébergée sur GitHub Pages, la fiche charge les vraies courses.'}
   run();
 })();
