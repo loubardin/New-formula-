@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Course en direct</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : le commentateur technique dans la poche, pendant la course
+   IDEA un fil d'explications qui tombe à chaque événement, sous une mini tour de chrono
+   PICTURE la tour (top 10, écarts, pneus) puis le fil, le plus récent en haut
+   COLOUR blanc, encre noire, jaune neutralisation, rouge pour une attaque en cours
+   TYPE Barlow Condensed (chiffres, tours) + Inter
+   LAYOUT téléphone : en-tête collant (tour, statut), tour de chrono, fil ; barre de rejeu en bas */
+:root{color-scheme:light;--bg:#fff;--ink:#111418;--mute:#5d6570;--line:#e7e9ec;--panel:#f4f5f7;--hot:#d81f26;--sc:#f2b705}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:600px;margin:0 auto;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.hd{display:flex;align-items:center;gap:10px;padding-block:10px}
+.hd .t{flex:1}
+h1{font:700 24px/1 "Barlow Condensed",sans-serif;margin:0}
+select{font:inherit;font-size:13px;color:var(--mute);background:none;border:0;padding:2px 0;max-width:100%}
+.lap{font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.lap small{font-size:16px;color:var(--mute)}
+.status{display:inline-block;margin-top:4px;font:600 12px/1 Inter,sans-serif;padding:4px 8px;border-radius:4px;background:#e7f6ec;color:#0a8f37}
+.status.n{background:#fff4cc;color:#7a5a00}
+.src{font-size:12px;color:var(--mute);padding-bottom:8px}
+.src.warn{color:var(--hot)}
+h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:16px 0 6px}
+table{border-collapse:collapse;width:100%;font:600 16px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+td{padding:7px 4px;border-top:1px solid var(--line);white-space:nowrap}
+td.p{color:var(--mute);width:2em;text-align:center}
+td.d{font-weight:700;font-size:18px}
+td.d i{display:inline-block;width:4px;height:14px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+td.g{text-align:right}
+td.ty{text-align:right;font:400 12px Inter,sans-serif;color:var(--mute)}
+.tc{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:3px solid #9aa0a6;font:700 11px Inter,sans-serif;color:var(--ink);margin-right:4px;vertical-align:-5px}
+.tc.S{border-color:#e8002d}.tc.M{border-color:#f2c230}.tc.H{border-color:#b9bdc2}.tc.I{border-color:#3ddc6e}.tc.W{border-color:#2f7cf6}
+.neuf{color:#0a8f37;font-weight:600}
+ol.feed{list-style:none;margin:0;padding:0 0 calc(90px + env(safe-area-inset-bottom,0px))}
+.feed li{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px}
+.feed .l{font:700 17px/1.2 "Barlow Condensed",sans-serif;color:var(--mute)}
+.feed b{display:block;font:700 18px/1.2 "Barlow Condensed",sans-serif}
+.feed p{margin:2px 0 0;font-size:14px}
+.feed li.fresh{animation:in .6s ease}
+@keyframes in{from{background:#fff4cc}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.feed li.fresh{animation:none}}
+.feed .why{color:var(--mute)}
+.feed li.k b{color:var(--hot)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bar .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
+.bar button{font:600 15px Inter,sans-serif;min-width:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+#play{background:var(--ink);color:#fff;border-color:var(--ink);min-width:52px}
+input[type=range]{flex:1;accent-color:var(--hot);height:44px}
+.note{font-size:12px;color:var(--mute);margin:10px 0}
+.note a{color:var(--mute)}
+</style>
+
+<header><div class="wrap">
+  <div class="hd">
+    <div class="t"><h1>Course en direct</h1><select id="sess" aria-label="Course"></select></div>
+    <div><div class="lap" id="lapno">T –</div><span class="status" id="status">Piste dégagée</span></div>
+  </div>
+  <div class="src" id="src">Chargement…</div>
+</div></header>
+
+<main class="wrap">
+  <h2>Top 10</h2>
+  <table><tbody id="tower"></tbody></table>
+  <h2>Le fil, expliqué</h2>
+  <p class="note">Mode rejeu : à chaque tour, la page n'utilise que ce qui s'est déjà passé, comme en direct. Les explications viennent uniquement du chronométrage ; « probable » marque une déduction. <a href="index.html">Récit complet du week-end →</a></p>
+  <ol class="feed" id="feed"></ol>
+</main>
+
+<div class="bar"><div class="wrap">
+  <button id="play" aria-label="Lecture">▶&#xFE0E;</button>
+  <input type="range" id="lap" min="1" max="1" value="1" aria-label="Tour">
+  <button id="speed" aria-label="Vitesse">×1</button>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=c=>/^#?[0-9a-fA-F]{6}$/.test(c||'')?(c[0]==='#'?c:'#'+c):'#888888';
+const fr=(x,d=1)=>x.toFixed(d).replace('.',',');
+const median=a=>{const b=a.filter(Number.isFinite).sort((x,y)=>x-y),m=b.length>>1;return b.length?(b.length%2?b[m]:(b[m-1]+b[m])/2):NaN};
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+const CMP={S:'tendres',M:'mediums',H:'durs',I:'intermédiaires',W:'pluie'};
+const HARD={S:0,M:1,H:2};
+const REASON=[[/LEAVING THE TRACK AND GAINING AN ADVANTAGE/,'avoir quitté la piste et gagné un avantage'],[/TRACK LIMITS/,'limites de piste'],[/CAUSING A COLLISION/,'avoir provoqué une collision'],[/SPEEDING IN THE PIT LANE/,'excès de vitesse dans la voie des stands'],[/UNSAFE RELEASE/,'relâchement dangereux au stand']];
+const reason=s=>{for(const [r,t] of REASON)if(r.test(s))return t;return s.toLowerCase().trim()};
+/*ENGINE*/
+function demo(){
+  let seed=11;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+  const G=[['PIA','ff8000'],['NOR','ff8000'],['VER','3671c6'],['RUS','27f4d2'],['LEC','e8002d'],['ANT','27f4d2'],['HAM','e8002d'],['HAD','3671c6'],['ALB','64c4ff'],['ALO','229971'],['SAI','64c4ff'],['GAS','0093cc'],['LAW','6692ff'],['BEA','b6babd'],['HUL','bb0a30'],['OCO','b6babd'],['STR','229971'],['BOR','bb0a30'],['LIN','6692ff'],['COL','0093cc'],['PER','8a8d8f'],['BOT','8a8d8f']];
+  const TEAM={ff8000:'McLaren','3671c6':'Red Bull','27f4d2':'Mercedes',e8002d:'Ferrari','64c4ff':'Williams','229971':'Aston Martin','0093cc':'Alpine','6692ff':'Racing Bulls',b6babd:'Haas',bb0a30:'Audi','8a8d8f':'Cadillac'};
+  const N=58,SC=new Set([33,34,35,36]),OFF={S:-.7,M:-.25,H:0},DEG={S:.09,M:.055,H:.035};
+  const D=G.map(([code,c],i)=>({n:i+1,code,col:'#'+c,team:TEAM[c],base:85+i*.06+(r()-.5)*.3,plan:[['M',16+Math.floor(r()*8)],['H',N]],ex:(r()-.5)*.8,st:(r()-.5)*.8}));
+  const by=c=>D.find(d=>d.code===c);
+  by('NOR').base-=.25;by('HAM').st=-1.6;by('VER').st=1.3;by('LAW').st=-1;
+  [['ALO',32],['STR',33],['HUL',33],['BOR',32],['OCO',33]].forEach(([c,l])=>by(c).plan=[['H',l],['M',N]]);
+  by('HAM').plan=[['M',14],['H',38],['S',N]];
+  by('RUS').plan=[['M',28],['H',N]];by('RUS').cliff=20;
+  by('LEC').slow=4.8;by('HAD').dnf=41;
+  const R={drivers:D.map(d=>({n:d.n,code:d.code,col:d.col,team:d.team})),laps:{},pits:[],grid:{},stints:{},
+    rc:[{lap:33,msg:'SAFETY CAR DEPLOYED',flag:''},{lap:36,msg:'SAFETY CAR IN THIS LAP',flag:''},{lap:41,msg:'CAR 8 (HAD) STOPPED AT TURN 5',flag:''},{lap:50,msg:'FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 7 (HAM) - LEAVING THE TRACK AND GAINING AN ADVANTAGE',flag:''}]};
+  const prev={};
+  D.forEach((d,i)=>{R.grid[d.n]=i+1;R.laps[d.n]=[];prev[d.n]=i*.22;let from=1;R.stints[d.n]=d.plan.map(([c,to])=>{const s={c,from,to,age0:0};from=to+1;return s})});
+  for(let l=1;l<=N;l++){
+    const alive=D.filter(d=>!(d.dnf&&l>d.dnf)),tent={},tl={},pit={};
+    alive.forEach(d=>{
+      const sts=R.stints[d.n],k=sts.findIndex(s=>l>=s.from&&l<=s.to),s=sts[k],age=l-s.from+1;
+      const inLap=k<sts.length-1&&l===s.to,outLap=k>0&&l===s.from;
+      let t=d.base+OFF[s.c]+DEG[s.c]*age+(d.cliff&&age>d.cliff?.15*(age-d.cliff):0)-.03*l+(r()-.5)*.3;
+      if(l===1)t=d.base+8+d.st+(r()-.5)*.6;
+      if(SC.has(l))t=117+(r()-.5)*.6;
+      if(inLap)t+=SC.has(l)?1:3;
+      if(outLap){const lane=21.6+d.ex+(d.slow&&k===1?d.slow:0)+(r()-.5)*.4;t+=SC.has(l)?lane-12:lane-1;R.pits.push({n:d.n,lap:l-1,lane:+lane.toFixed(2)})}
+      pit[d.n]=inLap||outLap;tl[d.n]=t;tent[d.n]=prev[d.n]+t});
+    const res={};
+    if(SC.has(l)){const o=alive.slice().sort((a,b)=>tent[a.n]-tent[b.n]);o.forEach((d,i)=>{res[d.n]=i?res[o[i-1].n]+Math.max(.7,(tent[d.n]-tent[o[i-1].n])*.4):tent[d.n]})}
+    else{const po=alive.slice().sort((a,b)=>prev[a.n]-prev[b.n]);
+      po.forEach((d,i)=>{let v=tent[d.n];
+        if(i&&l>1){const j=po[i-1],gap=prev[d.n]-prev[j.n];
+          if(!pit[d.n]&&!pit[j.n]&&gap<1.5&&v<res[j.n]+.25&&(tl[j.n]-tl[d.n])<.3&&r()>.2)v=res[j.n]+.3+r()*.4}
+        res[d.n]=v})}
+    alive.forEach(d=>{R.laps[d.n][l]={end:res[d.n],dur:res[d.n]-prev[d.n],out:R.stints[d.n].some((s,k)=>k>0&&s.from===l)};prev[d.n]=res[d.n]});
+  }
+  D.forEach(d=>{if(d.dnf)R.stints[d.n]=R.stints[d.n].filter(s=>s.from<=d.dnf).map(s=>({...s,to:Math.min(s.to,d.dnf)}))});
+  return R;
+}
+
+
+
+/* ---------- Préparation : tout est indexé par tour, mais lu seulement jusqu'au tour en cours ---------- */
+function prep(R){
+  const ds=R.drivers.filter(d=>R.laps[d.n]?.[1]||R.grid?.[d.n]!=null).map(d=>({...d}));
+  const Lp=n=>R.laps[n]||[],byCode={};ds.forEach(d=>byCode[d.code]=d);
+  ds.forEach(d=>{let k=0;while(Lp(d.n)[k+1])k++;d.N=k});
+  const N=Math.max(...ds.map(d=>d.N));
+  const end=(n,l)=>Lp(n)[l]?.end,t=(n,l)=>l===1?end(n,1):end(n,l)-end(n,l-1);
+  const ord=[],pos={};ds.forEach(d=>pos[d.n]=[]);
+  for(let l=1;l<=N;l++){ord[l]=ds.filter(d=>l<=d.N).sort((a,b)=>end(a.n,l)-end(b.n,l));ord[l].forEach((d,i)=>pos[d.n][l]=i+1)}
+  const known=ds.filter(d=>R.grid?.[d.n]!=null).sort((a,b)=>R.grid[a.n]-R.grid[b.n]);
+  known.forEach((d,i)=>d.gr=i+1);ds.filter(d=>d.gr==null).sort((a,b)=>(end(a.n,1)??1e9)-(end(b.n,1)??1e9)).forEach((d,k)=>d.gr=known.length+k+1);
+  const pitSet={},outs={};ds.forEach(d=>{pitSet[d.n]=new Set();outs[d.n]=[];for(let l=2;l<=d.N;l++)if(Lp(d.n)[l].out){outs[d.n].push(l);pitSet[d.n].add(l);pitSet[d.n].add(l-1)}});
+  const tyre=(n,l)=>{const s=(R.stints?.[n]||[]).find(s=>l>=s.from&&l<=(s.to??1e9));return s&&s.c&&s.c!=='?'?{c:s.c,age:(s.age0||0)+l-s.from+1,neuf:(s.age0||0)===0}:null};
+  /* neutralisations : direction de course, sinon tour du plateau anormalement lent */
+  const neutral=[],ntype=[];let cur=null;
+  (R.rc||[]).forEach(x=>{if(x.lap==null)return;const s=x.msg||'';
+    if(/(VIRTUAL SAFETY CAR|VSC) DEPLOYED/.test(s))cur={type:'VSC',a:x.lap};
+    else if(/SAFETY CAR DEPLOYED/.test(s))cur={type:'safety car',a:x.lap};
+    else if(cur&&/(VSC ENDING|VIRTUAL SAFETY CAR ENDING|SAFETY CAR IN THIS LAP)/.test(s)){for(let l=cur.a;l<=x.lap;l++){neutral[l]=true;ntype[l]=cur.type}cur=null}});
+  const m=[];for(let l=2;l<=N;l++)m[l]=median(ds.filter(d=>l<=d.N&&!pitSet[d.n].has(l)).map(d=>t(d.n,l)));
+  const mAll=median(m);for(let l=2;l<=N;l++)if(m[l]>mAll*1.1&&!neutral[l]){neutral[l]=true;ntype[l]='neutralisation'}
+  /* arrêts : tour d'entrée, durée à l'arrêt, heure d'entrée */
+  const stops=[];
+  ds.forEach(d=>outs[d.n].forEach(o=>{const i=o-1,p=(R.pits||[]).filter(p=>p.n==d.n&&Math.abs(p.lap-i)<=1).sort((a,b)=>Math.abs(a.lap-i)-Math.abs(b.lap-i))[0];
+    stops.push({d,i,o,stop:p?.stop??null,lane:p?.lane??null,date:p?.date?Date.parse(p.date):null,neut:!!(neutral[i]||neutral[o])})}));
+  const medStop=median(stops.map(s=>s.stop).filter(v=>v>0));
+  return {R,ds,N,Lp,end,t,ord,pos,byCode,pitSet,tyre,neutral,ntype,stops,medStop,m};
+}
+
+/* ---------- Pourquoi un dépassement, avec les seules données déjà connues ---------- */
+function why(P,A,B,l){
+  const {end,t,Lp,tyre,neutral,pitSet}=P,S=[],ta=tyre(A.n,l),tb=tyre(B.n,l);
+  if(ta&&tb){const parts=[];if(HARD[tb.c]<HARD[ta.c])parts.push(`des ${CMP[tb.c]} contre des ${CMP[ta.c]}`);
+    if(ta.age-tb.age>=6)parts.push(`des pneus plus frais de ${ta.age-tb.age} tours`);
+    else if(tb.c===ta.c&&tb.neuf&&!ta.neuf&&ta.age-tb.age>=0)parts.push('des pneus neufs contre des pneus déjà usés');
+    if(parts.length)S.push(`${B.code} a ${parts.join(' et ')}`)}
+  const k0=Math.max(1,l-4);let ok=true;for(let k=k0+1;k<l;k++)if(neutral[k]||pitSet[A.n].has(k)||pitSet[B.n].has(k))ok=false;
+  const g=k=>{const a=end(A.n,k),b=end(B.n,k);return a!=null&&b!=null?b-a:null},g0=g(k0),g1=g(l-1);
+  if(ok&&g0!=null&&g1!=null&&l-1>k0){const r=(g0-g1)/(l-1-k0);if(r>=.15)S.push(`il reprenait ${fr(r,2)} s par tour (${fr(g0)} s → ${fr(g1)} s)`)}
+  const prev=[];for(let k=l-1;k>=Math.max(2,l-4);k--)if(!neutral[k]&&!pitSet[A.n].has(k))prev.push(t(A.n,k));
+  if(prev.length>=2){const loss=t(A.n,l)-median(prev);if(loss>=.8)S.push(`${A.code} perd ${fr(loss)} s dans ce tour (erreur ou problème, probable)`)}
+  const stB=Lp(B.n)[l]?.st,ref=[];for(let k=l-1;k>=Math.max(2,l-6);k--){const v=Lp(B.n)[k]?.st;if(v>0&&!neutral[k])ref.push(v)}
+  if(stB>0&&ref.length>=3&&stB-median(ref)>=12)S.push(`${B.code} passe à ${stB} km/h au piège à vitesse, ${fr(stB-median(ref),0)} km/h de plus que d'habitude : aspiration ou mode dépassement`);
+  return S;
+}
+
+/* ---------- Les événements du tour l (rien après l n'est lu) ---------- */
+function eventsAt(P,l){
+  const {R,ds,N,end,t,ord,pos,pitSet,tyre,neutral,ntype,stops,medStop,byCode}=P,E=[],o=ord[l]||[];
+  const add=(title,txt,key)=>E.push({l,title,txt,key});
+  if(l===1&&o.length){const L=o[0],pole=ds.find(d=>d.gr===1),tp=tyre(pole?.n,1),tl=tyre(L.n,1);
+    if(L===pole)add(`${L.code} garde la tête`,`Parti en pole, ${L.code} boucle le premier tour en tête.`,true);
+    else add(`${L.code} prend la tête au départ`,`Parti P${L.gr}, ${L.code} est en tête à la fin du premier tour. Le poleman ${pole.code} est P${pos[pole.n][1]??'—'}${tp&&tl&&tp.neuf&&!tl.neuf?`, malgré des ${CMP[tp.c]} neufs contre des pneus déjà usés pour ${L.code}`:''}.`,true);
+    o.slice(0,5).forEach((d,i)=>{if(d!==L&&d.gr-(i+1)>=2)add(`${d.code} : P${d.gr} → P${i+1}`,`${d.code} gagne ${d.gr-i-1} places dans le premier tour.`,false)});
+    ds.filter(d=>d.N===0).forEach(d=>add(`${d.code} ne boucle pas le tour`,`Abandon dès le premier tour (parti P${d.gr}).`,true))}
+  // direction de course : incidents, pénalités, neutralisations
+  (R.rc||[]).filter(x=>x.lap===l).forEach(x=>{const s=x.msg||'';
+    let mm=s.match(/(\d+) SECOND TIME PENALTY FOR CAR \d+ \((\w+)\)(?: - ([A-Z ]+))?/);
+    if(mm&&!/SERVED/.test(s)){add(`Pénalité pour ${mm[2]}`,`${mm[1]} s de pénalité${mm[3]?` pour ${reason(mm[3])}`:''}.`,true);return}
+    mm=s.match(/INCIDENT INVOLVING CARS? (.+?) NOTED - ([A-Z ]+)/);
+    if(mm&&!/TRACK LIMITS/.test(mm[2])){const who=[...mm[1].matchAll(/\((\w+)\)/g)].map(z=>z[1]);add('Incident noté',`La direction de course note un incident impliquant ${list(who)} : ${reason(mm[2])}.`,false);return}
+    if(/(VSC|VIRTUAL SAFETY CAR|SAFETY CAR) DEPLOYED/.test(s)){const gone=ds.filter(d=>d.N>=l-2&&d.N<l&&d.N<N).map(d=>d.code),inc=(R.rc||[]).filter(y=>y.lap>=l-2&&y.lap<=l&&/COLLISION/.test(y.msg)).flatMap(y=>[...y.msg.matchAll(/\((\w+)\)/g)].map(z=>z[1]));
+      add(/VSC|VIRTUAL/.test(s)?'VSC':'Safety car',`Neutralisation déployée.${gone.length?` Cause probable : ${list(gone)} ${gone.length>1?'ont':'a'} cessé de boucler des tours.`:inc.length?` Cause probable : l'accrochage entre ${list([...new Set(inc)])}.`:''} Un arrêt maintenant coûte beaucoup moins de temps.`,true)}});
+  if(neutral[l]&&!neutral[l-1]&&!(R.rc||[]).some(x=>x.lap===l&&/DEPLOYED/.test(x.msg)))add('Neutralisation probable','Tout le plateau ralentit nettement dans ce tour : VSC ou safety car probable.',true);
+  // abandons
+  ds.filter(d=>d.N===l-1&&l>1&&d.N<N).forEach(d=>add(`${d.code} disparaît du chronométrage`,`${d.code} ne boucle pas le tour ${l} : abandon probable (il était P${pos[d.n][l-1]}).`,pos[d.n][l-1]<=10));
+  // arrêts dont le tour de sortie est l
+  const st=stops.filter(s=>s.o===l);
+  st.filter(s=>(pos[s.d.n][l-2]??99)<=10).forEach(s=>{const a=tyre(s.d.n,s.i),b=tyre(s.d.n,s.o),x=[];
+    if(a&&b)x.push(`${CMP[a.c]} usés de ${a.age} tours → ${CMP[b.c]} ${b.neuf?'neufs':`déjà usés (${b.age-1} tours)`}`);
+    if(s.stop)x.push(`${fr(s.stop)} s à l'arrêt${medStop&&s.stop-medStop>=1.2?` (lent : +${fr(s.stop-medStop)} s sur l'arrêt médian)`:''}`);
+    const other=s.date&&stops.find(z=>z!==s&&z.date&&Math.abs(z.date-s.date)<=6000&&z.date>s.date);
+    if(other&&medStop&&s.stop-medStop>=1.2)x.push(`${other.d.code} entre dans la voie des stands ${fr((other.date-s.date)/1000,0)} s derrière lui : gêne probable`);
+    if(s.neut)x.push('sous neutralisation, donc arrêt à moindre coût');
+    add(`${s.d.code} s'arrête (tour ${s.i})`,`${x.join(' ; ')}. Ressort P${pos[s.d.n][l]}.`,(pos[s.d.n][l-2]??99)<=5)});
+  const back=st.filter(s=>(pos[s.d.n][l-2]??99)>10);
+  if(back.length)add('Aussi aux stands',list(back.map(s=>s.d.code))+(back.some(s=>s.neut)?' (sous neutralisation)':'')+'.',false);
+  // undercuts tranchés à ce tour
+  stops.filter(sb=>sb.o===l&&!sb.neut).forEach(sb=>stops.filter(sa=>sa.d!==sb.d&&!sa.neut&&sa.i<sb.i&&sb.i-sa.i<=4).forEach(sa=>{
+    const A=sa.d,B=sb.d,pre=sa.i-1;if(pre<1||(pos[A.n][pre]??99)>8)return;for(let k=pre;k<=l;k++)if(neutral[k])return;
+    const g0=end(B.n,pre)-end(A.n,pre),g1=end(B.n,l)-end(A.n,l);if(Math.abs(g0)>5)return;
+    if(g0<0&&g1>0)add(`Undercut réussi de ${A.code} sur ${B.code}`,`${A.code} s'est arrêté ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} plus tôt : de ${fr(-g0)} s derrière, il est maintenant ${fr(g1)} s devant.`,true);
+    else if(g0>0&&g1<0)add(`Overcut réussi de ${B.code} sur ${A.code}`,`En restant en piste ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} de plus, ${B.code} passe devant ${A.code} : de ${fr(g0)} s derrière à ${fr(-g1)} s devant.`,true)}));
+  // dépassements en piste dans le top 6
+  if(l>1&&!neutral[l]&&!neutral[l-1])for(let i=0;i<Math.min(6,o.length);i++){const B=o[i],pb=pos[B.n][l-1];if(pb==null||pb<=i+1||pitSet[B.n].has(l))continue;
+    o.slice(i+1).forEach(A=>{const pa=pos[A.n][l-1];if(pa==null||pa>=pb||pitSet[A.n].has(l))return;
+      const S=why(P,A,B,l),same=B.team&&B.team===A.team;
+      if(same)add(`${B.code} passe devant ${A.code}`,`Échange chez ${B.team} pour la P${i+1}, sans arrêt aux stands.${S.length?` ${S.join(' ; ')}.`:' Aucun avantage visible dans les temps : consigne d\'équipe probable.'}`,i<3);
+      else add(`${B.code} passe ${A.code}${i===0?' et prend la tête':` pour la P${i+1}`}`,S.length?`Pourquoi : ${S.join(' ; ')}.`:'Aucun écart net dans les temps (pneus, approche, vitesse de pointe).',i<3)})}
+  // duels qui se resserrent (tous les 5 tours, top 5)
+  if(l%5===0&&l<N-1&&!neutral[l])for(let i=1;i<Math.min(5,o.length);i++){const A=o[i-1],B=o[i];let ok=true;for(let k=l-4;k<=l;k++)if(neutral[k]||pitSet[A.n].has(k)||pitSet[B.n].has(k))ok=false;if(!ok)continue;
+    const g0=end(B.n,l-4)-end(A.n,l-4),g1=end(B.n,l)-end(A.n,l),r=(g0-g1)/4;if(r<.2||g1<1)continue;
+    const n=Math.ceil((g1-1)/r),ta=tyre(A.n,l),tb=tyre(B.n,l);
+    add(`${B.code} revient sur ${A.code}`,`${fr(r,2)} s par tour repris sur les 4 derniers tours (écart ${fr(g1)} s)${n<=N-l?` : à moins d'une seconde vers le tour ${l+n}`:` : trop tard au rythme actuel`}.${ta&&tb?` Pneus : ${B.code} ${CMP[tb.c]} de ${tb.age} tours, ${A.code} ${CMP[ta.c]} de ${ta.age} tours.`:''}`,false)}
+  if(l===N&&o[0]){const w=o[0],s=o[1];add(`Victoire de ${w.code}`,`${w.code} franchit la ligne en tête${s?`, ${fr(end(s.n,N)-end(w.n,N),3)} s devant ${s.code}`:''}. Classement officiel à confirmer (pénalités).`,true)}
+  return E;
+}
+/*/ENGINE*/
+
+/* ---------- Chargement ---------- */
+const API='https://api.openf1.org/v1/';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const get=async u=>{const r=await fetch(API+u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+const say=t=>{$('#src').className='src';$('#src').textContent=t};
+let SES={},P=null,L=1,timer=null,speed=0,FEED=[];
+const SPEEDS=[[2500,'×1'],[1200,'×2'],[500,'×5']];
+async function loadSessions(){
+  const y=new Date().getFullYear(),now=Date.now();
+  let ss=(await get('sessions?year='+y+'&session_name=Race')).filter(s=>Date.parse(s.date_start)<now&&!s.is_cancelled);
+  if(!ss.length)ss=await get('sessions?year='+(y-1)+'&session_name=Race');
+  ss.sort((a,b)=>a.date_start<b.date_start?1:-1);ss.forEach(s=>SES[s.session_key]=s);
+  $('#sess').innerHTML=ss.map(s=>`<option value="${esc(s.session_key)}">${esc(s.circuit_short_name||s.location)} · ${esc((s.date_start||'').slice(0,10))}</option>`).join('');
+  return ss[0]?.session_key;
+}
+async function loadRace(sk){
+  say('Chargement : pilotes…');const drivers=await get('drivers?session_key='+sk);await sleep(300);
+  say('Chargement : tours…');const laps=await get('laps?session_key='+sk);await sleep(300);
+  say('Chargement : relais…');const stints=await get('stints?session_key='+sk).catch(()=>[]);await sleep(300);
+  say('Chargement : arrêts…');const pits=await get('pit?session_key='+sk).catch(()=>[]);await sleep(300);
+  say('Chargement : direction de course…');const rc=await get('race_control?session_key='+sk).catch(()=>[]);await sleep(300);
+  say('Chargement : grille…');let grid=await get('starting_grid?session_key='+sk).catch(()=>[]);
+  if(!grid.length){const first=laps.filter(l=>l.lap_number===1&&l.date_start).map(l=>l.date_start).sort()[0];
+    if(first){await sleep(300);const ps=await get('position?session_key='+sk+'&date<'+encodeURIComponent(first)).catch(()=>[]);
+      ps.sort((a,b)=>a.date<b.date?-1:1);const seen=new Set();
+      ps.forEach(p=>{if(!seen.has(p.driver_number)){seen.add(p.driver_number);grid.push({driver_number:p.driver_number,position:p.position})}})}}
+  await sleep(300);say('Chargement : classement officiel…');const result=await get('session_result?session_key='+sk).catch(()=>[]);
+  const out={drivers:[],laps:{},pits:[],rc:[],grid:{},stints:{}},seen=new Set();
+  drivers.forEach(d=>{if(seen.has(d.driver_number))return;seen.add(d.driver_number);out.drivers.push({n:d.driver_number,code:d.name_acronym||String(d.driver_number),col:col(d.team_colour),team:d.team_name||''})});
+  let t0=Infinity;laps.forEach(l=>{if(l.date_start)t0=Math.min(t0,Date.parse(l.date_start))});
+  const by={};laps.forEach(l=>(by[l.driver_number]??=[]).push(l));
+  for(const [n,a] of Object.entries(by)){a.sort((x,y)=>x.lap_number-y.lap_number);const arr=[];
+    a.forEach((l,i)=>{const nx=a[i+1];let e=null;
+      if(nx&&nx.date_start&&nx.lap_number===l.lap_number+1)e=Date.parse(nx.date_start);
+      else if(l.date_start&&l.lap_duration)e=Date.parse(l.date_start)+l.lap_duration*1000;
+      if(e!=null)arr[l.lap_number]={end:(e-t0)/1000,dur:l.lap_duration,out:!!l.is_pit_out_lap,s:[l.duration_sector_1,l.duration_sector_2,l.duration_sector_3],st:l.st_speed}});
+    out.laps[n]=arr}
+  stints.forEach(s=>(out.stints[s.driver_number]??=[]).push({c:(s.compound||'?')[0],from:s.lap_start,to:s.lap_end,age0:s.tyre_age_at_start||0}));
+  Object.values(out.stints).forEach(a=>a.sort((x,y)=>x.from-y.from));
+  pits.forEach(p=>out.pits.push({n:p.driver_number,lap:p.lap_number,lane:p.lane_duration??p.pit_duration??null,stop:p.stop_duration??null,date:p.date}));
+  rc.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(x=>out.rc.push({lap:x.lap_number,msg:(x.message||'').toUpperCase(),flag:(x.flag||'').toUpperCase()}));
+  grid.forEach(g=>{if(g.position!=null)out.grid[g.driver_number]=g.position});
+  if(result.length){out.result={};result.forEach(r=>out.result[r.driver_number]={pos:r.position,dnf:r.dnf,dns:r.dns,dsq:r.dsq,gap:r.gap_to_leader})}
+  return out;
+}
+
+
+/* ---------- Rendu ---------- */
+function tower(){
+  const {ord,end,tyre,neutral,ntype,N}=P,o=ord[L]||[];
+  $('#lapno').innerHTML=`T ${L} <small>/ ${N}</small>`;$('#lap').value=L;
+  const s=$('#status');if(neutral[L]){s.textContent=ntype[L]==='neutralisation'?'Neutralisation':ntype[L];s.className='status n'}else{s.textContent='Piste dégagée';s.className='status'}
+  $('#tower').innerHTML=o.slice(0,10).map((d,i)=>{const ty=tyre(d.n,L);
+    return `<tr><td class="p">${i+1}</td><td class="d"><i style="background:${col(d.col)}"></i>${esc(d.code)}</td><td class="g">${i?'+'+fr(end(d.n,L)-end(o[0].n,L)):'Tête'}</td><td class="ty">${ty?`<span class="tc ${esc(ty.c)}">${esc(ty.c)}</span>${ty.age} t${ty.neuf&&ty.age<=3?' <span class="neuf">neuf</span>':''}`:''}</td></tr>`}).join('');
+}
+function feed(fresh){
+  $('#feed').innerHTML=FEED.slice().reverse().map((e,i)=>`<li class="${e.key?'k':''} ${i<fresh?'fresh':''}"><span class="l">T${e.l}</span><div><b>${esc(e.title)}</b><p>${esc(e.txt)}</p></div></li>`).join('')||'<li><span></span><div><p class="note">Lance la lecture.</p></div></li>';
+}
+function goto(l){
+  l=Math.max(1,Math.min(P.N,l));
+  if(l<L||!FEED.length&&l>=1){FEED=[];for(let k=1;k<=l;k++)FEED.push(...eventsAt(P,k));L=l;tower();feed(0);return}
+  let n=0;for(let k=L+1;k<=l;k++){const e=eventsAt(P,k);FEED.push(...e);n+=e.length}
+  L=l;tower();feed(n);
+}
+function stop(){clearInterval(timer);timer=null;$('#play').innerHTML='▶&#xFE0E;'}
+function start(){if(L>=P.N)goto(1);$('#play').textContent='❚❚';timer=setInterval(()=>{if(L>=P.N)return stop();goto(L+1)},SPEEDS[speed][0])}
+$('#play').addEventListener('click',()=>timer?stop():start());
+$('#speed').addEventListener('click',()=>{speed=(speed+1)%SPEEDS.length;$('#speed').textContent=SPEEDS[speed][1];if(timer){stop();start()}});
+$('#lap').addEventListener('input',e=>{stop();FEED=[];L=1;goto(+e.target.value)});
+function ready(R){P=prep(R);$('#lap').max=P.N;FEED=[];L=1;FEED.push(...eventsAt(P,1));tower();feed(0)}
+$('#sess').addEventListener('change',async e=>{stop();try{ready(await loadRace(e.target.value));say('Source : OpenF1, rejeu des données historiques')}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
+(async()=>{
+  try{const sk=await loadSessions();ready(await loadRace(sk));say('Source : OpenF1, rejeu des données historiques')}
+  catch(e){ready(demo());$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
+    $('#src').className='src warn';$('#src').textContent='Course simulée : OpenF1 n\'est pas joignable depuis cet aperçu. Hébergée sur GitHub Pages, la page rejoue les vraies courses.'}
+})();
+}
+</script>

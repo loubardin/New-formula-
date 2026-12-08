@@ -99,7 +99,7 @@ details.more p{margin:8px 0 0}
   <div class="note">
     <p><b>Méthode.</b> La chronique est rédigée à partir des comptes rendus de presse cités. Tout le reste est calculé depuis le chronométrage OpenF1 par des règles fixes : chaque phrase repose sur un chiffre, rien n'est rédigé librement. Positions lues à chaque passage sur la ligne ; un dépassement n'est retenu que si aucun des deux pilotes ne passe par les stands dans le tour.</p>
     <p>Tour idéal en qualifs : somme des meilleurs secteurs du pilote sur la séance. Un tour annulé n'est cité que s'il aurait changé une place ou une élimination.</p>
-    <p>Projet non officiel, sans lien avec la Formule 1. Données : OpenF1. <a href="radar-duels.html">Radar des duels →</a></p>
+    <p>Projet non officiel, sans lien avec la Formule 1. Données : OpenF1. <a href="direct.html">Course en direct (rejeu) →</a> · <a href="radar-duels.html">Radar des duels →</a></p>
   </div>
 </main>
 
@@ -443,7 +443,7 @@ async function loadRace(sk){
     out.laps[n]=arr}
   stints.forEach(s=>(out.stints[s.driver_number]??=[]).push({c:(s.compound||'?')[0],from:s.lap_start,to:s.lap_end,age0:s.tyre_age_at_start||0}));
   Object.values(out.stints).forEach(a=>a.sort((x,y)=>x.from-y.from));
-  pits.forEach(p=>out.pits.push({n:p.driver_number,lap:p.lap_number,lane:p.lane_duration??p.pit_duration??null}));
+  pits.forEach(p=>out.pits.push({n:p.driver_number,lap:p.lap_number,lane:p.lane_duration??p.pit_duration??null,stop:p.stop_duration??null,date:p.date}));
   rc.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(x=>out.rc.push({lap:x.lap_number,msg:(x.message||'').toUpperCase(),flag:(x.flag||'').toUpperCase()}));
   grid.forEach(g=>{if(g.position!=null)out.grid[g.driver_number]=g.position});
   if(result.length){out.result={};result.forEach(r=>out.result[r.driver_number]={pos:r.position,dnf:r.dnf,dns:r.dns,dsq:r.dsq,gap:r.gap_to_leader})}
