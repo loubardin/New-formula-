@@ -193,7 +193,9 @@ function eventsAt(P,l){
   if(l===1&&o.length){const L=o[0],pole=ds.find(d=>d.gr===1),tp=tyre(pole?.n,1),tl=tyre(L.n,1);
     if(L===pole)add(`${L.code} garde la tête`,`Parti en pole, ${L.code} boucle le premier tour en tête.`,true,end(L.n,1));
     else add(`${L.code} prend la tête au départ`,`Parti P${L.gr}, ${L.code} est en tête à la fin du premier tour. Le poleman ${pole.code} est P${pos[pole.n][1]??'—'}${tp&&tl&&tp.neuf&&!tl.neuf?`, malgré des ${CMP[tp.c]} neufs contre des pneus déjà usés pour ${L.code}`:''}.`,true,end(L.n,1));
-    o.slice(0,5).forEach((d,i)=>{if(d!==L&&d.gr-(i+1)>=2)add(`${d.code} : P${d.gr} → P${i+1}`,`${d.code} gagne ${d.gr-i-1} places dans le premier tour.`,false,end(d.n,1))});
+    o.slice(0,6).forEach((d,i)=>{if(d===L||d.gr<=i+1)return;
+      const beat=ds.filter(x=>x.N>0&&x.gr<d.gr&&(pos[x.n][1]??99)>i+1).sort((u,v)=>u.gr-v.gr).map(x=>x.code);
+      if(beat.length)add(`${d.code} : P${d.gr} → P${i+1}`,`${d.code} passe ${list(beat)} dans le premier tour.`,i<3,end(d.n,1))});
     ds.filter(d=>d!==pole&&d.gr<=6&&pos[d.n][1]&&pos[d.n][1]-d.gr>=2).forEach(d=>add(`${d.code} : P${d.gr} → P${pos[d.n][1]}`,`${d.code} perd ${pos[d.n][1]-d.gr} places dans le premier tour.`,false,end(d.n,1)));
     ds.filter(d=>d.N===0).forEach(d=>add(`${d.code} ne boucle pas le tour`,`Abandon dès le premier tour (parti P${d.gr}).`,true))}
   // direction de course : incidents, pénalités, neutralisations
@@ -228,7 +230,7 @@ function eventsAt(P,l){
     if(g0<0&&g1>0)add(`Undercut réussi de ${A.code} sur ${B.code}`,`${A.code} s'est arrêté ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} plus tôt : de ${fr(-g0)} s derrière, il est maintenant ${fr(g1)} s devant.`,true,end(B.n,l));
     else if(g0>0&&g1<0)add(`Overcut réussi de ${B.code} sur ${A.code}`,`En restant en piste ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} de plus, ${B.code} passe devant ${A.code} : de ${fr(g0)} s derrière à ${fr(-g1)} s devant.`,true,end(B.n,l))}));
   // dépassements en piste dans le top 6
-  if(l>1&&!neutral[l]&&!neutral[l-1])for(let i=0;i<Math.min(6,o.length);i++){const B=o[i],pb=pos[B.n][l-1];if(pb==null||pb<=i+1||pitSet[B.n].has(l))continue;
+  if(l>1&&!neutral[l])for(let i=0;i<Math.min(6,o.length);i++){const B=o[i],pb=pos[B.n][l-1];if(pb==null||pb<=i+1||pitSet[B.n].has(l))continue;
     o.slice(i+1).forEach(A=>{const pa=pos[A.n][l-1];if(pa==null||pa>=pb||pitSet[A.n].has(l))return;
       const S=why(P,A,B,l),same=B.team&&B.team===A.team;
       if(same)add(`${B.code} passe devant ${A.code}`,`Échange chez ${B.team} pour la P${i+1}, sans arrêt aux stands.${S.length?` ${S.join(' ; ')}.`:' Aucun avantage visible dans les temps : consigne d\'équipe probable.'}`,i<3,end(B.n,l));
