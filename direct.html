@@ -85,7 +85,7 @@ input[type=range]{flex:1;accent-color:var(--hot);height:44px}
   <h2>Top 10</h2>
   <table><tbody id="tower"></tbody></table>
   <h2>Le fil, expliqué</h2>
-  <p class="note">Rejeu sur l'horloge réelle de la course, mis à jour toutes les 5 s : la page n'utilise que ce qui s'est déjà passé, comme en direct. Les explications viennent uniquement du chronométrage ; « probable » marque une déduction. <a href="index.html">Récit complet du week-end →</a></p>
+  <p class="note">Rejeu sur l'horloge réelle de la course, mis à jour chaque seconde : la page n'utilise que ce qui s'est déjà passé, comme en direct. Les explications viennent uniquement du chronométrage ; « probable » marque une déduction. <a href="index.html">Récit complet du week-end →</a></p>
   <ol class="feed" id="feed"></ol>
 </main>
 
@@ -314,7 +314,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const get=async u=>{const r=await fetch(API+u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
 const say=t=>{$('#src').className='src';$('#src').textContent=t};
 let SES={},P=null,TM=null,EV=[],T=0,TEND=0,timer=null,speed=0,shown=0;
-const SPEEDS=[[1,'×1'],[2,'×2'],[10,'×10'],[30,'×30']],STEP=5;
+const SPEEDS=[[1,'×1'],[2,'×2'],[10,'×10'],[30,'×30']],STEP=1;
 /* adresse du relais de transcription (Cloudflare Worker) ; vide = pas de texte */
 const RADIO_API='';
 const TX={};let txBusy=0;
@@ -409,7 +409,9 @@ const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class
 function seek(t){T=Math.max(0,Math.min(TEND,t));render(true)}
 function stop(){clearInterval(timer);timer=null;$('#play').innerHTML='▶&#xFE0E;'}
 function start(){if(T>=TEND)seek(0);$('#play').textContent='❚❚';
-  timer=setInterval(()=>{if(T>=TEND)return stop();T=Math.min(TEND,T+STEP);render(false)},STEP*1000/SPEEDS[speed][0])}
+  /* une mise à jour par seconde de course, au plus 10 rafraîchissements d'écran par seconde */
+  const k=SPEEDS[speed][0],tick=Math.max(100,1000/k);
+  timer=setInterval(()=>{if(T>=TEND)return stop();T=Math.min(TEND,T+k*tick/1000);render(false)},tick)}
 $('#play').addEventListener('click',()=>timer?stop():start());
 /* lecteur radio unique : un seul extrait à la fois, l'onde se remplit pendant l'écoute */
 const AU=new Audio();let curBtn=null;
@@ -435,7 +437,7 @@ async function loadAll(sk){const R=await loadRace(sk);await sleep(300);const tm=
   if(mk){say('Chargement : qualifications…');await sleep(300);const qs=await get('sessions?meeting_key='+mk+'&session_name=Qualifying').catch(()=>[]);
     if(qs[0]){await sleep(300);const qr=await get('session_result?session_key='+qs[0].session_key).catch(()=>[]);R.quali={};qr.forEach(r=>R.quali[r.driver_number]=Array.isArray(r.duration)?r.duration:[r.duration??null,null,null])}}
   say('Chargement : radios…');await sleep(300);const rad=await get('team_radio?session_key='+sk).catch(()=>[]);
-  R.radio=rad.map(r=>({n:r.driver_number,at:(Date.parse(r.date)-R.t0)/1000,url:r.recording_url})).filter(r=>/^https:\/\//.test(r.url||''));ready(R,tm);say('Source : OpenF1, rejeu synchronisé sur l\'horloge de course (mise à jour toutes les 5 s)')}
+  R.radio=rad.map(r=>({n:r.driver_number,at:(Date.parse(r.date)-R.t0)/1000,url:r.recording_url})).filter(r=>/^https:\/\//.test(r.url||''));ready(R,tm);say('Source : OpenF1, rejeu synchronisé sur l\'horloge de course (mise à jour chaque seconde)')}
 $('#sess').addEventListener('change',async e=>{stop();try{await loadAll(e.target.value)}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
 (async()=>{
   try{const sk=await loadSessions();await loadAll(sk)}
