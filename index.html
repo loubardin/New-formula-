@@ -208,6 +208,27 @@ function analyse(R){
   /* leaders successifs */
   const lead=[];for(let l=1;l<=N;l++){const L=ord[l]?.[0];if(!L)continue;const s=lead[lead.length-1];if(s&&s.d===L)s.b=l;else lead.push({d:L,a:l,b:l})}
 
+  /* ---------- pourquoi un dépassement : pneus, approche, tour raté, vitesse de pointe ---------- */
+  const tyre=(n,l)=>{const s=(R.stints?.[n]||[]).find(s=>l>=s.from&&l<=(s.to??1e9));return s&&s.c&&s.c!=='?'?{c:s.c,age:(s.age0||0)+l-s.from+1}:null};
+  const tyr=(d,x)=>`${d.code} en ${CMP[x.c]||'pneus ?'} de ${x.age} tour${x.age>1?'s':''}`;
+  const why=(A,B,l)=>{const S=[],ta=tyre(A.n,l),tb=tyre(B.n,l);
+    const g=k=>{const a=end(A.n,k),b=end(B.n,k);return a!=null&&b!=null?b-a:null};
+    const k0=Math.max(1,l-4);let ok=true;for(let k=k0+1;k<l;k++)if(neutral[k]||pitSet[A.n].has(k)||pitSet[B.n].has(k))ok=false;
+    const g0=g(k0),g1=g(l-1);
+    if(ok&&g0!=null&&g1!=null&&l-1>k0){const rate=(g0-g1)/(l-1-k0);if(rate>=.15)S.push(`${B.code} lui reprenait ${fr(rate,2)} s par tour sur les ${l-1-k0} tours précédents (${fr(g0)} s → ${fr(g1)} s)`)}
+    const prev=[];for(let k=l-1;k>=Math.max(2,l-4);k--)if(!neutral[k]&&!pitSet[A.n].has(k))prev.push(k);
+    if(prev.length>=2){const loss=t(A.n,l)-median(prev.map(k=>t(A.n,k)));
+      if(loss>=.8){let sec='';const sl=Lp(A.n)[l]?.s;
+        if(sl&&sl.every(v=>v>0)){const dl=[0,1,2].map(i=>sl[i]-median(prev.map(k=>Lp(A.n)[k]?.s?.[i])));const i=dl.indexOf(Math.max(...dl));if(dl[i]>.4)sec=`, surtout au secteur ${i+1} (+${fr(dl[i])} s)`}
+        S.push(`${A.code} perd ${fr(loss)} s dans ce tour par rapport à ses tours précédents${sec}`)}}
+    const sp=n=>{const v=[];for(let k=l;k>=Math.max(2,l-2);k--){const x=Lp(n)[k]?.st;if(x>0)v.push(x)}return v.length?median(v):null};
+    const sa=sp(A.n),sb=sp(B.n);if(sa&&sb&&sb-sa>=8)S.push(`${B.code} passe ${fr(sb-sa,0)} km/h plus vite au piège à vitesse`);
+    const HARD={S:0,M:1,H:2};
+    if(ta&&tb){const soft=HARD[tb.c]!=null&&HARD[ta.c]!=null&&HARD[tb.c]<HARD[ta.c],fresh=ta.age-tb.age;
+      if(soft||fresh>=8)S.unshift(`${B.code} avait des pneus ${[soft?'plus tendres':'',fresh>=8?`plus frais de ${fresh} tours`:''].filter(Boolean).join(' et ')}`)}
+    const ctx=ta&&tb?` Pneus : ${tyr(B,tb)}, ${tyr(A,ta)}.`:'';
+    return S.length?` Pourquoi : ${S.join(' ; ')}.${ctx}`:` Pas d'écart net dans les temps (approche, tour de ${A.code}, vitesse de pointe).${ctx}`};
+
   /* ---------- faits ---------- */
   const ev=[],add=e=>ev.push(e);
   const gr={};ds.slice().sort((a,b)=>a.grid-b.grid).forEach((d,i)=>gr[d.n]=i+1);
@@ -229,7 +250,7 @@ function analyse(R){
       o.slice(i+1).forEach(A=>{const pa=pos[A.n][l-1];if(pa==null||pa>=pb||pitSet[A.n].has(l))return;
         const place=i+1,same=B.team&&B.team===A.team;
         add({l,a:l,b:l,key:place<=3,title:same?`Échange chez ${B.team}`:place===1?`${B.code} prend la tête`:`${B.code} passe ${A.code}`,
-          txt:same?`${B.code} passe devant son coéquipier ${A.code} pour la P${place}, sans arrêt aux stands : échange de positions entre coéquipiers.`:`${B.code} passe ${A.code} en piste${place===1?' et prend la tête':` pour la P${place}`}.`})})}}
+          txt:same?`${B.code} passe devant son coéquipier ${A.code} pour la P${place}, sans arrêt aux stands : échange de positions entre coéquipiers.`:`${B.code} passe ${A.code} en piste${place===1?' et prend la tête':` pour la P${place}`}.${why(A,B,l)}`})})}}
   // undercuts et overcuts
   const green=stops.filter(s=>!s.neut),seen=new Map();
   green.forEach(sa=>green.forEach(sb=>{
@@ -401,7 +422,7 @@ async function loadRace(sk){
     a.forEach((l,i)=>{const nx=a[i+1];let e=null;
       if(nx&&nx.date_start&&nx.lap_number===l.lap_number+1)e=Date.parse(nx.date_start);
       else if(l.date_start&&l.lap_duration)e=Date.parse(l.date_start)+l.lap_duration*1000;
-      if(e!=null)arr[l.lap_number]={end:(e-t0)/1000,dur:l.lap_duration,out:!!l.is_pit_out_lap}});
+      if(e!=null)arr[l.lap_number]={end:(e-t0)/1000,dur:l.lap_duration,out:!!l.is_pit_out_lap,s:[l.duration_sector_1,l.duration_sector_2,l.duration_sector_3],st:l.st_speed}});
     out.laps[n]=arr}
   stints.forEach(s=>(out.stints[s.driver_number]??=[]).push({c:(s.compound||'?')[0],from:s.lap_start,to:s.lap_end,age0:s.tyre_age_at_start||0}));
   Object.values(out.stints).forEach(a=>a.sort((x,y)=>x.from-y.from));
