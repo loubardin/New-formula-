@@ -48,6 +48,8 @@ ol.feed{list-style:none;margin:0;padding:0 0 calc(90px + env(safe-area-inset-bot
 @keyframes in{from{background:#fff4cc}to{background:transparent}}
 @media(prefers-reduced-motion:reduce){.feed li.fresh{animation:none}}
 .feed .why{color:var(--mute)}
+.feed li.radio b{font-size:16px;color:var(--mute)}
+.feed audio{width:100%;height:36px;margin-top:4px}
 .feed li.k b{color:var(--hot)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .bar .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
@@ -90,7 +92,8 @@ const median=a=>{const b=a.filter(Number.isFinite).sort((x,y)=>x-y),m=b.length>>
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
 const CMP={S:'tendres',M:'mediums',H:'durs',I:'intermédiaires',W:'pluie'};
 const HARD={S:0,M:1,H:2};
-const REASON=[[/LEAVING THE TRACK AND GAINING AN ADVANTAGE/,'avoir quitté la piste et gagné un avantage'],[/TRACK LIMITS/,'limites de piste'],[/CAUSING A COLLISION/,'avoir provoqué une collision'],[/SPEEDING IN THE PIT LANE/,'excès de vitesse dans la voie des stands'],[/UNSAFE RELEASE/,'relâchement dangereux au stand']];
+const REASON=[[/LEAVING THE TRACK AND GAINING AN ADVANTAGE/,'avoir quitté la piste et gagné un avantage'],[/TRACK LIMITS/,'limites de piste'],[/CAUSING A COLLISION/,'avoir provoqué une collision'],[/SPEEDING IN THE PIT LANE/,'excès de vitesse dans la voie des stands'],[/UNSAFE RELEASE/,'relâchement dangereux au stand'],[/FAILING TO FOLLOW RACE DIRECTORS? INSTRUCTIONS/,'non-respect des consignes du directeur de course']];
+const fmtLap=s=>{const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(3).padStart(6,'0').replace('.',',')};
 const reason=s=>{for(const [r,t] of REASON)if(r.test(s))return t;return s.toLowerCase().trim()};
 /*ENGINE*/
 function demo(){
@@ -191,13 +194,17 @@ function eventsAt(P,l){
     if(L===pole)add(`${L.code} garde la tête`,`Parti en pole, ${L.code} boucle le premier tour en tête.`,true,end(L.n,1));
     else add(`${L.code} prend la tête au départ`,`Parti P${L.gr}, ${L.code} est en tête à la fin du premier tour. Le poleman ${pole.code} est P${pos[pole.n][1]??'—'}${tp&&tl&&tp.neuf&&!tl.neuf?`, malgré des ${CMP[tp.c]} neufs contre des pneus déjà usés pour ${L.code}`:''}.`,true,end(L.n,1));
     o.slice(0,5).forEach((d,i)=>{if(d!==L&&d.gr-(i+1)>=2)add(`${d.code} : P${d.gr} → P${i+1}`,`${d.code} gagne ${d.gr-i-1} places dans le premier tour.`,false,end(d.n,1))});
+    ds.filter(d=>d!==pole&&d.gr<=6&&pos[d.n][1]&&pos[d.n][1]-d.gr>=2).forEach(d=>add(`${d.code} : P${d.gr} → P${pos[d.n][1]}`,`${d.code} perd ${pos[d.n][1]-d.gr} places dans le premier tour.`,false,end(d.n,1)));
     ds.filter(d=>d.N===0).forEach(d=>add(`${d.code} ne boucle pas le tour`,`Abandon dès le premier tour (parti P${d.gr}).`,true))}
   // direction de course : incidents, pénalités, neutralisations
   (R.rc||[]).filter(x=>x.lap===l).forEach(x=>{const s=x.msg||'';
     let mm=s.match(/(\d+) SECOND TIME PENALTY FOR CAR \d+ \((\w+)\)(?: - ([A-Z ]+))?/);
     if(mm&&!/SERVED/.test(s)){add(`Pénalité pour ${mm[2]}`,`${mm[1]} s de pénalité${mm[3]?` pour ${reason(mm[3])}`:''}.`,true,x.at);return}
-    mm=s.match(/INCIDENT INVOLVING CARS? (.+?) NOTED - ([A-Z ]+)/);
-    if(mm&&!/TRACK LIMITS/.test(mm[2])){const who=[...mm[1].matchAll(/\((\w+)\)/g)].map(z=>z[1]);add('Incident noté',`La direction de course note un incident impliquant ${list(who)} : ${reason(mm[2])}.`,false,x.at);return}
+    if(/TRACK LIMITS|DELETED|BLUE FLAG/.test(s))return;
+    mm=s.match(/(?:(TURN \d+) )?INCIDENT INVOLVING CARS? (.+?) (NOTED|UNDER INVESTIGATION|WILL BE INVESTIGATED AFTER THE RACE|REVIEWED NO FURTHER INVESTIGATION|NO FURTHER ACTION)(?:[^-–]*[-–] ?([A-Z ]+))?/);
+    if(mm){const who=[...mm[2].matchAll(/\((\w+)\)/g)].map(z=>z[1]),where=mm[1]?` au virage ${mm[1].slice(5)}`:'',w=mm[4]?` (${reason(mm[4])}${/PRACTICE START/.test(s)?', départ d\'essai':''})`:'';
+      const TX={NOTED:['Incident noté',`La direction de course note un incident impliquant ${list(who)}${where}${w}.`],'UNDER INVESTIGATION':['Enquête ouverte',`Les commissaires enquêtent sur ${list(who)}${where}${w}.`],'WILL BE INVESTIGATED AFTER THE RACE':['Enquête après la course',`L'incident impliquant ${list(who)}${where}${w} sera examiné après l'arrivée.`],'REVIEWED NO FURTHER INVESTIGATION':['Sans suite',`Incident ${list(who)}${where} examiné : pas d'enquête.`],'NO FURTHER ACTION':['Sans suite',`Incident ${list(who)}${where} : aucune sanction.`]}[mm[3]];
+      add(TX[0],TX[1],/INVESTIGAT/.test(mm[3])&&who.length>0,x.at);return}
     if(/(VSC|VIRTUAL SAFETY CAR|SAFETY CAR) DEPLOYED/.test(s)){const gone=ds.filter(d=>d.N>=l-2&&d.N<l&&d.N<N).map(d=>d.code),inc=(R.rc||[]).filter(y=>y.lap>=l-2&&y.lap<=l&&/COLLISION/.test(y.msg)).flatMap(y=>[...y.msg.matchAll(/\((\w+)\)/g)].map(z=>z[1]));
       add(/VSC|VIRTUAL/.test(s)?'VSC':'Safety car',`Neutralisation déployée.${gone.length?` Cause probable : ${list(gone)} ${gone.length>1?'ont':'a'} cessé de boucler des tours.`:inc.length?` Cause probable : l'accrochage entre ${list([...new Set(inc)])}.`:''} Un arrêt maintenant coûte beaucoup moins de temps.`,true,x.at)}});
   if(neutral[l]&&!neutral[l-1]&&!(R.rc||[]).some(x=>x.lap===l&&/DEPLOYED/.test(x.msg)))add('Neutralisation probable','Tout le plateau ralentit nettement dans ce tour : VSC ou safety car probable.',true);
@@ -234,6 +241,17 @@ function eventsAt(P,l){
   if(l===N&&o[0]){const w=o[0],s=o[1];add(`Victoire de ${w.code}`,`${w.code} franchit la ligne en tête${s?`, ${fr(end(s.n,N)-end(w.n,N),3)} s devant ${s.code}`:''}. Classement officiel à confirmer (pénalités).`,true,end(w.n,N))}
   return E;
 }
+function lap0(P){const {R,ds,tyre}=P,E=[],g=ds.slice().sort((a,b)=>a.gr-b.gr);
+  const qt=n=>{const r=R.quali?.[n];if(!r)return null;for(let k=2;k>=0;k--)if(r[k]!=null)return r[k];return null};
+  if(g.length>3){const p=g[0],t0=qt(p.n);
+    E.push({l:0,at:0,key:true,title:`Grille : ${p.code} en pole`,txt:`${p.code} part en pole${t0?` (${fmtLap(t0)})`:''}, devant ${list(g.slice(1,4).map(d=>`${d.code}${t0&&qt(d.n)?` (+${fr(qt(d.n)-t0,3)} s)`:''}`))}.`})}
+  const st=g.map(d=>({d,t:tyre(d.n,1)})).filter(x=>x.t);
+  if(st.length){const cnt={};st.forEach(x=>(cnt[x.t.c]??=[]).push(x.d.code));const main=Object.keys(cnt).sort((a,b)=>cnt[b].length-cnt[a].length)[0];
+    const others=Object.keys(cnt).filter(c=>c!==main).map(c=>`${CMP[c]} pour ${list(cnt[c])}`),top=st.filter(x=>x.d.gr<=6),neufs=top.filter(x=>x.t.neuf).map(x=>x.d.code);
+    let txt=`${(CMP[main]||'?').replace(/^./,c=>c.toUpperCase())} pour ${cnt[main].length} pilotes${others.length?` ; ${others.join(' ; ')}`:''}.`;
+    if(neufs.length&&neufs.length<top.length)txt+=` Dans le top 6, ${neufs.length>1?'seuls':'seul'} ${list(neufs)} ${neufs.length>1?'partent':'part'} en pneus neufs.`;
+    E.push({l:0,at:0,key:false,title:'Pneus au départ',txt})}
+  return E}
 /*/ENGINE*/
 
 /* ---------- Chargement ---------- */
@@ -311,25 +329,35 @@ function stateAt(T){
 }
 
 /* ---------- Rendu ---------- */
-function render(){
+function render(full){
   const {rows,lap}=stateAt(T),{N,tyre,neutral,ntype}=P;
   $('#lapno').innerHTML=`T ${lap} <small>/ ${N} · ${clock(T)}</small>`;$('#lap').value=lap;
   const s=$('#status');if(neutral[lap]){s.textContent=ntype[lap]==='neutralisation'?'Neutralisation':ntype[lap];s.className='status n'}else{s.textContent='Piste dégagée';s.className='status'}
   $('#tower').innerHTML=rows.slice(0,10).map((r,i)=>{const ty=tyre(r.d.n,Math.min(N,r.done+1)),g=r.gap;
     return `<tr><td class="p">${i+1}</td><td class="d"><i style="background:${col(r.d.col)}"></i>${esc(r.d.code)}</td><td class="g">${i?(typeof g==='number'?'+'+fr(g):esc(g??'')):'Tête'}</td><td class="ty">${ty?`<span class="tc ${esc(ty.c)}">${esc(ty.c)}</span>${ty.age} t${ty.neuf&&ty.age<=3?' <span class="neuf">neuf</span>':''}`:''}</td></tr>`}).join('');
-  const vis=EV.filter(e=>e.at<=T),fresh=Math.max(0,vis.length-shown);shown=vis.length;
-  $('#feed').innerHTML=vis.slice().reverse().map((e,i)=>`<li class="${e.key?'k':''} ${i<fresh?'fresh':''}"><span class="l">T${e.l}</span><div><b>${esc(e.title)}</b><p>${esc(e.txt)}</p></div></li>`).join('')||'<li><span></span><div><p class="note">Lance la lecture.</p></div></li>';
+  const vis=EV.filter(e=>e.at<=T);
+  if(full){$('#feed').innerHTML=vis.slice().reverse().map(e=>item(e,false)).join('')||'<li class="empty"><span></span><div><p class="note">Lance la lecture.</p></div></li>';shown=vis.length;return}
+  if(vis.length>shown){const nw=vis.slice(shown);shown=vis.length;$('#feed').querySelector('.empty')?.remove();$('#feed').insertAdjacentHTML('afterbegin',nw.reverse().map(e=>item(e,true)).join(''))}
 }
-function seek(t){T=Math.max(0,Math.min(TEND,t));shown=EV.filter(e=>e.at<=T).length;render()}
+const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div><b>${esc(e.title)}</b><audio controls preload="none" src="${esc(e.radio)}"></audio></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div><b>${esc(e.title)}</b><p>${esc(e.txt)}</p></div></li>`;
+function seek(t){T=Math.max(0,Math.min(TEND,t));render(true)}
 function stop(){clearInterval(timer);timer=null;$('#play').innerHTML='▶&#xFE0E;'}
 function start(){if(T>=TEND)seek(0);$('#play').textContent='❚❚';
-  timer=setInterval(()=>{if(T>=TEND)return stop();T=Math.min(TEND,T+STEP);render()},STEP*1000/SPEEDS[speed][0])}
+  timer=setInterval(()=>{if(T>=TEND)return stop();T=Math.min(TEND,T+STEP);render(false)},STEP*1000/SPEEDS[speed][0])}
 $('#play').addEventListener('click',()=>timer?stop():start());
 $('#speed').addEventListener('click',()=>{speed=(speed+1)%SPEEDS.length;$('#speed').textContent=SPEEDS[speed][1];if(timer){stop();start()}});
 $('#lap').addEventListener('input',e=>{const l=+e.target.value,{ord,end}=P;seek(l>1&&ord[l-1]?.[0]?end(ord[l-1][0].n,l-1):0)});
-function ready(R,tm){P=prep(R);TM=tm;$('#lap').max=P.N;EV=[];for(let l=1;l<=P.N;l++)EV.push(...eventsAt(P,l));EV.sort((a,b)=>a.at-b.at);
-  const w=P.ord[P.N]?.[0];TEND=w?P.end(w.n,P.N)+STEP:0;T=0;shown=0;render()}
-async function loadAll(sk){const R=await loadRace(sk);await sleep(300);const tm=await loadTiming(sk,R.t0).catch(()=>null);ready(R,tm);say('Source : OpenF1, rejeu synchronisé sur l\'horloge de course (mise à jour toutes les 5 s)')}
+function ready(R,tm){P=prep(R);TM=tm;$('#lap').max=P.N;EV=lap0(P);for(let l=1;l<=P.N;l++)EV.push(...eventsAt(P,l));
+  const lead=at=>{const o=P.ord;let l=1;while(l<P.N&&o[l]?.[0]&&P.end(o[l][0].n,l)<=at)l++;return l};
+  (R.radio||[]).forEach(r=>{const d=P.ds.find(x=>x.n==r.n);if(d)EV.push({l:lead(Math.max(0,r.at)),at:Math.max(0,r.at),title:`Radio ${d.code}`,radio:r.url})});
+  EV.sort((a,b)=>a.at-b.at);
+  const w=P.ord[P.N]?.[0];TEND=w?P.end(w.n,P.N)+STEP:0;T=0;render(true)}
+async function loadAll(sk){const R=await loadRace(sk);await sleep(300);const tm=await loadTiming(sk,R.t0).catch(()=>null);
+  const mk=SES[sk]?.meeting_key;
+  if(mk){say('Chargement : qualifications…');await sleep(300);const qs=await get('sessions?meeting_key='+mk+'&session_name=Qualifying').catch(()=>[]);
+    if(qs[0]){await sleep(300);const qr=await get('session_result?session_key='+qs[0].session_key).catch(()=>[]);R.quali={};qr.forEach(r=>R.quali[r.driver_number]=Array.isArray(r.duration)?r.duration:[r.duration??null,null,null])}}
+  say('Chargement : radios…');await sleep(300);const rad=await get('team_radio?session_key='+sk).catch(()=>[]);
+  R.radio=rad.map(r=>({n:r.driver_number,at:(Date.parse(r.date)-R.t0)/1000,url:r.recording_url})).filter(r=>/^https:\/\//.test(r.url||''));ready(R,tm);say('Source : OpenF1, rejeu synchronisé sur l\'horloge de course (mise à jour toutes les 5 s)')}
 $('#sess').addEventListener('change',async e=>{stop();try{await loadAll(e.target.value)}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
 (async()=>{
   try{const sk=await loadSessions();await loadAll(sk)}
