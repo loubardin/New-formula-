@@ -70,7 +70,7 @@ input[type=range]{flex:1;accent-color:var(--hot);height:44px}
   <h2>Top 10</h2>
   <table><tbody id="tower"></tbody></table>
   <h2>Le fil, expliqué</h2>
-  <p class="note">Mode rejeu : à chaque tour, la page n'utilise que ce qui s'est déjà passé, comme en direct. Les explications viennent uniquement du chronométrage ; « probable » marque une déduction. <a href="index.html">Récit complet du week-end →</a></p>
+  <p class="note">Rejeu sur l'horloge réelle de la course, mis à jour toutes les 5 s : la page n'utilise que ce qui s'est déjà passé, comme en direct. Les explications viennent uniquement du chronométrage ; « probable » marque une déduction. <a href="index.html">Récit complet du week-end →</a></p>
   <ol class="feed" id="feed"></ol>
 </main>
 
@@ -184,23 +184,25 @@ function why(P,A,B,l){
 /* ---------- Les événements du tour l (rien après l n'est lu) ---------- */
 function eventsAt(P,l){
   const {R,ds,N,end,t,ord,pos,pitSet,tyre,neutral,ntype,stops,medStop,byCode}=P,E=[],o=ord[l]||[];
-  const add=(title,txt,key)=>E.push({l,title,txt,key});
+  /* horodatage : chaque fait apparaît au moment où il se produit (fin de tour du pilote concerné, message de la direction de course) */
+  const defAt=o[0]?end(o[0].n,l):0;
+  const add=(title,txt,key,at)=>E.push({l,title,txt,key,at:Number.isFinite(at)?at:defAt});
   if(l===1&&o.length){const L=o[0],pole=ds.find(d=>d.gr===1),tp=tyre(pole?.n,1),tl=tyre(L.n,1);
-    if(L===pole)add(`${L.code} garde la tête`,`Parti en pole, ${L.code} boucle le premier tour en tête.`,true);
-    else add(`${L.code} prend la tête au départ`,`Parti P${L.gr}, ${L.code} est en tête à la fin du premier tour. Le poleman ${pole.code} est P${pos[pole.n][1]??'—'}${tp&&tl&&tp.neuf&&!tl.neuf?`, malgré des ${CMP[tp.c]} neufs contre des pneus déjà usés pour ${L.code}`:''}.`,true);
-    o.slice(0,5).forEach((d,i)=>{if(d!==L&&d.gr-(i+1)>=2)add(`${d.code} : P${d.gr} → P${i+1}`,`${d.code} gagne ${d.gr-i-1} places dans le premier tour.`,false)});
+    if(L===pole)add(`${L.code} garde la tête`,`Parti en pole, ${L.code} boucle le premier tour en tête.`,true,end(L.n,1));
+    else add(`${L.code} prend la tête au départ`,`Parti P${L.gr}, ${L.code} est en tête à la fin du premier tour. Le poleman ${pole.code} est P${pos[pole.n][1]??'—'}${tp&&tl&&tp.neuf&&!tl.neuf?`, malgré des ${CMP[tp.c]} neufs contre des pneus déjà usés pour ${L.code}`:''}.`,true,end(L.n,1));
+    o.slice(0,5).forEach((d,i)=>{if(d!==L&&d.gr-(i+1)>=2)add(`${d.code} : P${d.gr} → P${i+1}`,`${d.code} gagne ${d.gr-i-1} places dans le premier tour.`,false,end(d.n,1))});
     ds.filter(d=>d.N===0).forEach(d=>add(`${d.code} ne boucle pas le tour`,`Abandon dès le premier tour (parti P${d.gr}).`,true))}
   // direction de course : incidents, pénalités, neutralisations
   (R.rc||[]).filter(x=>x.lap===l).forEach(x=>{const s=x.msg||'';
     let mm=s.match(/(\d+) SECOND TIME PENALTY FOR CAR \d+ \((\w+)\)(?: - ([A-Z ]+))?/);
-    if(mm&&!/SERVED/.test(s)){add(`Pénalité pour ${mm[2]}`,`${mm[1]} s de pénalité${mm[3]?` pour ${reason(mm[3])}`:''}.`,true);return}
+    if(mm&&!/SERVED/.test(s)){add(`Pénalité pour ${mm[2]}`,`${mm[1]} s de pénalité${mm[3]?` pour ${reason(mm[3])}`:''}.`,true,x.at);return}
     mm=s.match(/INCIDENT INVOLVING CARS? (.+?) NOTED - ([A-Z ]+)/);
-    if(mm&&!/TRACK LIMITS/.test(mm[2])){const who=[...mm[1].matchAll(/\((\w+)\)/g)].map(z=>z[1]);add('Incident noté',`La direction de course note un incident impliquant ${list(who)} : ${reason(mm[2])}.`,false);return}
+    if(mm&&!/TRACK LIMITS/.test(mm[2])){const who=[...mm[1].matchAll(/\((\w+)\)/g)].map(z=>z[1]);add('Incident noté',`La direction de course note un incident impliquant ${list(who)} : ${reason(mm[2])}.`,false,x.at);return}
     if(/(VSC|VIRTUAL SAFETY CAR|SAFETY CAR) DEPLOYED/.test(s)){const gone=ds.filter(d=>d.N>=l-2&&d.N<l&&d.N<N).map(d=>d.code),inc=(R.rc||[]).filter(y=>y.lap>=l-2&&y.lap<=l&&/COLLISION/.test(y.msg)).flatMap(y=>[...y.msg.matchAll(/\((\w+)\)/g)].map(z=>z[1]));
-      add(/VSC|VIRTUAL/.test(s)?'VSC':'Safety car',`Neutralisation déployée.${gone.length?` Cause probable : ${list(gone)} ${gone.length>1?'ont':'a'} cessé de boucler des tours.`:inc.length?` Cause probable : l'accrochage entre ${list([...new Set(inc)])}.`:''} Un arrêt maintenant coûte beaucoup moins de temps.`,true)}});
+      add(/VSC|VIRTUAL/.test(s)?'VSC':'Safety car',`Neutralisation déployée.${gone.length?` Cause probable : ${list(gone)} ${gone.length>1?'ont':'a'} cessé de boucler des tours.`:inc.length?` Cause probable : l'accrochage entre ${list([...new Set(inc)])}.`:''} Un arrêt maintenant coûte beaucoup moins de temps.`,true,x.at)}});
   if(neutral[l]&&!neutral[l-1]&&!(R.rc||[]).some(x=>x.lap===l&&/DEPLOYED/.test(x.msg)))add('Neutralisation probable','Tout le plateau ralentit nettement dans ce tour : VSC ou safety car probable.',true);
   // abandons
-  ds.filter(d=>d.N===l-1&&l>1&&d.N<N).forEach(d=>add(`${d.code} disparaît du chronométrage`,`${d.code} ne boucle pas le tour ${l} : abandon probable (il était P${pos[d.n][l-1]}).`,pos[d.n][l-1]<=10));
+  ds.filter(d=>d.N===l-1&&l>1&&d.N<N).forEach(d=>add(`${d.code} disparaît du chronométrage`,`${d.code} ne boucle pas le tour ${l} : abandon probable (il était P${pos[d.n][l-1]}).`,pos[d.n][l-1]<=10,end(d.n,l-1)+(P.m[l]||90)));
   // arrêts dont le tour de sortie est l
   const st=stops.filter(s=>s.o===l);
   st.filter(s=>(pos[s.d.n][l-2]??99)<=10).forEach(s=>{const a=tyre(s.d.n,s.i),b=tyre(s.d.n,s.o),x=[];
@@ -209,27 +211,27 @@ function eventsAt(P,l){
     const other=s.date&&stops.find(z=>z!==s&&z.date&&Math.abs(z.date-s.date)<=6000&&z.date>s.date);
     if(other&&medStop&&s.stop-medStop>=1.2)x.push(`${other.d.code} entre dans la voie des stands ${fr((other.date-s.date)/1000,0)} s derrière lui : gêne probable`);
     if(s.neut)x.push('sous neutralisation, donc arrêt à moindre coût');
-    add(`${s.d.code} s'arrête (tour ${s.i})`,`${x.join(' ; ')}. Ressort P${pos[s.d.n][l]}.`,(pos[s.d.n][l-2]??99)<=5)});
+    add(`${s.d.code} s'arrête (tour ${s.i})`,`${x.join(' ; ')}. Ressort P${pos[s.d.n][l]}.`,(pos[s.d.n][l-2]??99)<=5,end(s.d.n,l))});
   const back=st.filter(s=>(pos[s.d.n][l-2]??99)>10);
   if(back.length)add('Aussi aux stands',list(back.map(s=>s.d.code))+(back.some(s=>s.neut)?' (sous neutralisation)':'')+'.',false);
   // undercuts tranchés à ce tour
   stops.filter(sb=>sb.o===l&&!sb.neut).forEach(sb=>stops.filter(sa=>sa.d!==sb.d&&!sa.neut&&sa.i<sb.i&&sb.i-sa.i<=4).forEach(sa=>{
     const A=sa.d,B=sb.d,pre=sa.i-1;if(pre<1||(pos[A.n][pre]??99)>8)return;for(let k=pre;k<=l;k++)if(neutral[k])return;
     const g0=end(B.n,pre)-end(A.n,pre),g1=end(B.n,l)-end(A.n,l);if(Math.abs(g0)>5)return;
-    if(g0<0&&g1>0)add(`Undercut réussi de ${A.code} sur ${B.code}`,`${A.code} s'est arrêté ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} plus tôt : de ${fr(-g0)} s derrière, il est maintenant ${fr(g1)} s devant.`,true);
-    else if(g0>0&&g1<0)add(`Overcut réussi de ${B.code} sur ${A.code}`,`En restant en piste ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} de plus, ${B.code} passe devant ${A.code} : de ${fr(g0)} s derrière à ${fr(-g1)} s devant.`,true)}));
+    if(g0<0&&g1>0)add(`Undercut réussi de ${A.code} sur ${B.code}`,`${A.code} s'est arrêté ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} plus tôt : de ${fr(-g0)} s derrière, il est maintenant ${fr(g1)} s devant.`,true,end(B.n,l));
+    else if(g0>0&&g1<0)add(`Overcut réussi de ${B.code} sur ${A.code}`,`En restant en piste ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} de plus, ${B.code} passe devant ${A.code} : de ${fr(g0)} s derrière à ${fr(-g1)} s devant.`,true,end(B.n,l))}));
   // dépassements en piste dans le top 6
   if(l>1&&!neutral[l]&&!neutral[l-1])for(let i=0;i<Math.min(6,o.length);i++){const B=o[i],pb=pos[B.n][l-1];if(pb==null||pb<=i+1||pitSet[B.n].has(l))continue;
     o.slice(i+1).forEach(A=>{const pa=pos[A.n][l-1];if(pa==null||pa>=pb||pitSet[A.n].has(l))return;
       const S=why(P,A,B,l),same=B.team&&B.team===A.team;
-      if(same)add(`${B.code} passe devant ${A.code}`,`Échange chez ${B.team} pour la P${i+1}, sans arrêt aux stands.${S.length?` ${S.join(' ; ')}.`:' Aucun avantage visible dans les temps : consigne d\'équipe probable.'}`,i<3);
-      else add(`${B.code} passe ${A.code}${i===0?' et prend la tête':` pour la P${i+1}`}`,S.length?`Pourquoi : ${S.join(' ; ')}.`:'Aucun écart net dans les temps (pneus, approche, vitesse de pointe).',i<3)})}
+      if(same)add(`${B.code} passe devant ${A.code}`,`Échange chez ${B.team} pour la P${i+1}, sans arrêt aux stands.${S.length?` ${S.join(' ; ')}.`:' Aucun avantage visible dans les temps : consigne d\'équipe probable.'}`,i<3,end(B.n,l));
+      else add(`${B.code} passe ${A.code}${i===0?' et prend la tête':` pour la P${i+1}`}`,S.length?`Pourquoi : ${S.join(' ; ')}.`:'Aucun écart net dans les temps (pneus, approche, vitesse de pointe).',i<3,end(B.n,l))})}
   // duels qui se resserrent (tous les 5 tours, top 5)
   if(l%5===0&&l<N-1&&!neutral[l])for(let i=1;i<Math.min(5,o.length);i++){const A=o[i-1],B=o[i];let ok=true;for(let k=l-4;k<=l;k++)if(neutral[k]||pitSet[A.n].has(k)||pitSet[B.n].has(k))ok=false;if(!ok)continue;
     const g0=end(B.n,l-4)-end(A.n,l-4),g1=end(B.n,l)-end(A.n,l),r=(g0-g1)/4;if(r<.2||g1<1)continue;
     const n=Math.ceil((g1-1)/r),ta=tyre(A.n,l),tb=tyre(B.n,l);
     add(`${B.code} revient sur ${A.code}`,`${fr(r,2)} s par tour repris sur les 4 derniers tours (écart ${fr(g1)} s)${n<=N-l?` : à moins d'une seconde vers le tour ${l+n}`:` : trop tard au rythme actuel`}.${ta&&tb?` Pneus : ${B.code} ${CMP[tb.c]} de ${tb.age} tours, ${A.code} ${CMP[ta.c]} de ${ta.age} tours.`:''}`,false)}
-  if(l===N&&o[0]){const w=o[0],s=o[1];add(`Victoire de ${w.code}`,`${w.code} franchit la ligne en tête${s?`, ${fr(end(s.n,N)-end(w.n,N),3)} s devant ${s.code}`:''}. Classement officiel à confirmer (pénalités).`,true)}
+  if(l===N&&o[0]){const w=o[0],s=o[1];add(`Victoire de ${w.code}`,`${w.code} franchit la ligne en tête${s?`, ${fr(end(s.n,N)-end(w.n,N),3)} s devant ${s.code}`:''}. Classement officiel à confirmer (pénalités).`,true,end(w.n,N))}
   return E;
 }
 /*/ENGINE*/
@@ -239,8 +241,8 @@ const API='https://api.openf1.org/v1/';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const get=async u=>{const r=await fetch(API+u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
 const say=t=>{$('#src').className='src';$('#src').textContent=t};
-let SES={},P=null,L=1,timer=null,speed=0,FEED=[];
-const SPEEDS=[[2500,'×1'],[1200,'×2'],[500,'×5']];
+let SES={},P=null,TM=null,EV=[],T=0,TEND=0,timer=null,speed=0,shown=0;
+const SPEEDS=[[1,'×1'],[2,'×2'],[10,'×10'],[30,'×30']],STEP=5;
 async function loadSessions(){
   const y=new Date().getFullYear(),now=Date.now();
   let ss=(await get('sessions?year='+y+'&session_name=Race')).filter(s=>Date.parse(s.date_start)<now&&!s.is_cancelled);
@@ -274,40 +276,64 @@ async function loadRace(sk){
   stints.forEach(s=>(out.stints[s.driver_number]??=[]).push({c:(s.compound||'?')[0],from:s.lap_start,to:s.lap_end,age0:s.tyre_age_at_start||0}));
   Object.values(out.stints).forEach(a=>a.sort((x,y)=>x.from-y.from));
   pits.forEach(p=>out.pits.push({n:p.driver_number,lap:p.lap_number,lane:p.lane_duration??p.pit_duration??null,stop:p.stop_duration??null,date:p.date}));
-  rc.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(x=>out.rc.push({lap:x.lap_number,msg:(x.message||'').toUpperCase(),flag:(x.flag||'').toUpperCase()}));
+  rc.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(x=>out.rc.push({lap:x.lap_number,msg:(x.message||'').toUpperCase(),flag:(x.flag||'').toUpperCase(),at:x.date?(Date.parse(x.date)-t0)/1000:null}));
+  out.t0=t0;
   grid.forEach(g=>{if(g.position!=null)out.grid[g.driver_number]=g.position});
   if(result.length){out.result={};result.forEach(r=>out.result[r.driver_number]={pos:r.position,dnf:r.dnf,dns:r.dns,dsq:r.dsq,gap:r.gap_to_leader})}
   return out;
 }
 
 
+/* ---------- Relevés horodatés : positions et écarts toutes les quelques secondes ---------- */
+async function loadTiming(sk,t0){
+  say('Chargement : positions…');const ps=await get('position?session_key='+sk).catch(()=>[]);await sleep(300);
+  say('Chargement : écarts…');const iv=await get('intervals?session_key='+sk).catch(()=>[]);
+  const toS=d=>(Date.parse(d)-t0)/1000,Pz={},Iz={};
+  ps.forEach(p=>(Pz[p.driver_number]??=[]).push([toS(p.date),p.position]));
+  iv.forEach(x=>(Iz[x.driver_number]??=[]).push([toS(x.date),x.gap_to_leader]));
+  [Pz,Iz].forEach(o=>Object.values(o).forEach(a=>a.sort((x,y)=>x[0]-y[0])));
+  return {P:Pz,I:Iz};
+}
+const lastAt=(a,T)=>{if(!a||!a.length||a[0][0]>T)return null;let lo=0,hi=a.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(a[mid][0]<=T)lo=mid;else hi=mid-1}return a[lo]};
+const clock=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+
+/* ---------- État de la course à l'instant T (rien après T n'est lu) ---------- */
+function stateAt(T){
+  const {ds,end,N,tyre,m}=P,mean=median(m.filter(Number.isFinite))||90;
+  const rows=ds.map(d=>{let k=0;while(k<d.N&&end(d.n,k+1)<=T)k++;return {d,done:k}})
+    .filter(r=>!(r.done===r.d.N&&r.d.N<N&&T>end(r.d.n,r.d.N)+mean)&&!(r.d.N===0&&T>mean));
+  rows.forEach(r=>{const p=lastAt(TM?.P[r.d.n],T);r.pos=p?p[1]:null;const g=lastAt(TM?.I[r.d.n],T);r.gap=g?g[1]:null});
+  if(rows.every(r=>r.pos!=null))rows.sort((a,b)=>a.pos-b.pos);
+  else rows.sort((a,b)=>(b.done-a.done)||((end(a.d.n,a.done)??0)-(end(b.d.n,b.done)??0)));
+  const lead=rows[0],lap=Math.min(N,(lead?.done||0)+1);
+  rows.forEach((r,i)=>{if(r.gap==null&&i&&r.done>0){const k=Math.min(r.done,lead.done);r.gap=r.done<lead.done-0?(lead.done-r.done>=1&&end(r.d.n,r.done)>end(lead.d.n,r.done)+mean?`+${lead.done-r.done} T`:end(r.d.n,k)-end(lead.d.n,k)):end(r.d.n,k)-end(lead.d.n,k)}});
+  return {rows,lap};
+}
+
 /* ---------- Rendu ---------- */
-function tower(){
-  const {ord,end,tyre,neutral,ntype,N}=P,o=ord[L]||[];
-  $('#lapno').innerHTML=`T ${L} <small>/ ${N}</small>`;$('#lap').value=L;
-  const s=$('#status');if(neutral[L]){s.textContent=ntype[L]==='neutralisation'?'Neutralisation':ntype[L];s.className='status n'}else{s.textContent='Piste dégagée';s.className='status'}
-  $('#tower').innerHTML=o.slice(0,10).map((d,i)=>{const ty=tyre(d.n,L);
-    return `<tr><td class="p">${i+1}</td><td class="d"><i style="background:${col(d.col)}"></i>${esc(d.code)}</td><td class="g">${i?'+'+fr(end(d.n,L)-end(o[0].n,L)):'Tête'}</td><td class="ty">${ty?`<span class="tc ${esc(ty.c)}">${esc(ty.c)}</span>${ty.age} t${ty.neuf&&ty.age<=3?' <span class="neuf">neuf</span>':''}`:''}</td></tr>`}).join('');
+function render(){
+  const {rows,lap}=stateAt(T),{N,tyre,neutral,ntype}=P;
+  $('#lapno').innerHTML=`T ${lap} <small>/ ${N} · ${clock(T)}</small>`;$('#lap').value=lap;
+  const s=$('#status');if(neutral[lap]){s.textContent=ntype[lap]==='neutralisation'?'Neutralisation':ntype[lap];s.className='status n'}else{s.textContent='Piste dégagée';s.className='status'}
+  $('#tower').innerHTML=rows.slice(0,10).map((r,i)=>{const ty=tyre(r.d.n,Math.min(N,r.done+1)),g=r.gap;
+    return `<tr><td class="p">${i+1}</td><td class="d"><i style="background:${col(r.d.col)}"></i>${esc(r.d.code)}</td><td class="g">${i?(typeof g==='number'?'+'+fr(g):esc(g??'')):'Tête'}</td><td class="ty">${ty?`<span class="tc ${esc(ty.c)}">${esc(ty.c)}</span>${ty.age} t${ty.neuf&&ty.age<=3?' <span class="neuf">neuf</span>':''}`:''}</td></tr>`}).join('');
+  const vis=EV.filter(e=>e.at<=T),fresh=Math.max(0,vis.length-shown);shown=vis.length;
+  $('#feed').innerHTML=vis.slice().reverse().map((e,i)=>`<li class="${e.key?'k':''} ${i<fresh?'fresh':''}"><span class="l">T${e.l}</span><div><b>${esc(e.title)}</b><p>${esc(e.txt)}</p></div></li>`).join('')||'<li><span></span><div><p class="note">Lance la lecture.</p></div></li>';
 }
-function feed(fresh){
-  $('#feed').innerHTML=FEED.slice().reverse().map((e,i)=>`<li class="${e.key?'k':''} ${i<fresh?'fresh':''}"><span class="l">T${e.l}</span><div><b>${esc(e.title)}</b><p>${esc(e.txt)}</p></div></li>`).join('')||'<li><span></span><div><p class="note">Lance la lecture.</p></div></li>';
-}
-function goto(l){
-  l=Math.max(1,Math.min(P.N,l));
-  if(l<L||!FEED.length&&l>=1){FEED=[];for(let k=1;k<=l;k++)FEED.push(...eventsAt(P,k));L=l;tower();feed(0);return}
-  let n=0;for(let k=L+1;k<=l;k++){const e=eventsAt(P,k);FEED.push(...e);n+=e.length}
-  L=l;tower();feed(n);
-}
+function seek(t){T=Math.max(0,Math.min(TEND,t));shown=EV.filter(e=>e.at<=T).length;render()}
 function stop(){clearInterval(timer);timer=null;$('#play').innerHTML='▶&#xFE0E;'}
-function start(){if(L>=P.N)goto(1);$('#play').textContent='❚❚';timer=setInterval(()=>{if(L>=P.N)return stop();goto(L+1)},SPEEDS[speed][0])}
+function start(){if(T>=TEND)seek(0);$('#play').textContent='❚❚';
+  timer=setInterval(()=>{if(T>=TEND)return stop();T=Math.min(TEND,T+STEP);render()},STEP*1000/SPEEDS[speed][0])}
 $('#play').addEventListener('click',()=>timer?stop():start());
 $('#speed').addEventListener('click',()=>{speed=(speed+1)%SPEEDS.length;$('#speed').textContent=SPEEDS[speed][1];if(timer){stop();start()}});
-$('#lap').addEventListener('input',e=>{stop();FEED=[];L=1;goto(+e.target.value)});
-function ready(R){P=prep(R);$('#lap').max=P.N;FEED=[];L=1;FEED.push(...eventsAt(P,1));tower();feed(0)}
-$('#sess').addEventListener('change',async e=>{stop();try{ready(await loadRace(e.target.value));say('Source : OpenF1, rejeu des données historiques')}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
+$('#lap').addEventListener('input',e=>{const l=+e.target.value,{ord,end}=P;seek(l>1&&ord[l-1]?.[0]?end(ord[l-1][0].n,l-1):0)});
+function ready(R,tm){P=prep(R);TM=tm;$('#lap').max=P.N;EV=[];for(let l=1;l<=P.N;l++)EV.push(...eventsAt(P,l));EV.sort((a,b)=>a.at-b.at);
+  const w=P.ord[P.N]?.[0];TEND=w?P.end(w.n,P.N)+STEP:0;T=0;shown=0;render()}
+async function loadAll(sk){const R=await loadRace(sk);await sleep(300);const tm=await loadTiming(sk,R.t0).catch(()=>null);ready(R,tm);say('Source : OpenF1, rejeu synchronisé sur l\'horloge de course (mise à jour toutes les 5 s)')}
+$('#sess').addEventListener('change',async e=>{stop();try{await loadAll(e.target.value)}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
 (async()=>{
-  try{const sk=await loadSessions();ready(await loadRace(sk));say('Source : OpenF1, rejeu des données historiques')}
-  catch(e){ready(demo());$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
+  try{const sk=await loadSessions();await loadAll(sk)}
+  catch(e){ready(demo(),null);$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
     $('#src').className='src warn';$('#src').textContent='Course simulée : OpenF1 n\'est pas joignable depuis cet aperçu. Hébergée sur GitHub Pages, la page rejoue les vraies courses.'}
 })();
 }
