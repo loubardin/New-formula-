@@ -175,6 +175,9 @@ function analyse(R){
   const m=[];
   for(let l=2;l<=N;l++)m[l]=median(ds.filter(d=>l<=d.N&&!pitSet[d.n].has(l)).map(d=>t(d.n,l)));
   const mAll=median(m);for(let l=2;l<=N;l++)if(!Number.isFinite(m[l]))m[l]=mAll;
+  /* départ retardé : tours derrière la voiture de sécurité comptés comme tours 1, 2… avant le vrai départ */
+  const m1=median(ds.map(d=>t(d.n,1))),startMsg=(R.rc||[]).some(x=>/FORMATION LAP|STARTING PROCEDURE|START ABORTED|ABORTED START|DELAYED START/.test(x.msg||''));
+  let S=1;{const lim=startMsg?1.3:1.6,slow=l=>(l===1?m1:m[l])>mAll*lim;while(S<N-5&&slow(S))S++}
   /* ordre et écart à la voiture devant, fin de chaque tour */
   const ord=[],pos={},gapA={};
   ds.forEach(d=>{pos[d.n]=[];gapA[d.n]=[]});
@@ -191,6 +194,7 @@ function analyse(R){
   periods.sort((a,b)=>a.a-b.a);
   for(let i=1;i<periods.length;i++){const p=periods[i-1],q=periods[i];
     if(q.a<=p.b+1){if(q.type!==p.type){p.label=`${p.label||pnameRaw(p)} puis ${pnameRaw(q)}`;if(q.type==='SC'||q.type==='RED')p.type=q.type}p.b=Math.max(p.b,q.b);periods.splice(i--,1)}}
+  if(S>1)periods.unshift({type:'SC',a:1,b:S-1,pre:true,label:'voiture de sécurité avant le départ'});
   periods.forEach(p=>{for(let l=p.a;l<=p.b;l++)neutral[l]=true});
   const official=(R.rc||[]).length>0;
   let h=null;
@@ -229,7 +233,7 @@ function analyse(R){
   /* meilleur tour (hors neutralisation) */
   let fl=null;ds.forEach(d=>{for(let l=2;l<=d.N;l++){if(neutral[l]||pitSet[d.n].has(l))continue;const v=Lp(d.n)[l].dur??t(d.n,l);if(v>0&&(!fl||v<fl.v))fl={d,l,v}}});
   /* leaders successifs */
-  const lead=[];for(let l=1;l<=N;l++){const L=ord[l]?.[0];if(!L)continue;const s=lead[lead.length-1];if(s&&s.d===L)s.b=l;else lead.push({d:L,a:l,b:l})}
+  const lead=[];for(let l=S;l<=N;l++){const L=ord[l]?.[0];if(!L)continue;const s=lead[lead.length-1];if(s&&s.d===L)s.b=l;else lead.push({d:L,a:l,b:l})}
 
   /* ---------- pourquoi un dépassement : pneus, approche, tour raté, vitesse de pointe ---------- */
   const tyre=(n,l)=>{const s=(R.stints?.[n]||[]).find(s=>l>=s.from&&l<=(s.to??1e9));return s&&s.c&&s.c!=='?'?{c:s.c,age:(s.age0||0)+l-s.from+1}:null};
@@ -257,16 +261,17 @@ function analyse(R){
   const gr={};ds.slice().sort((a,b)=>a.grid-b.grid).forEach((d,i)=>gr[d.n]=i+1);
   const pole=ds.find(d=>gr[d.n]===1);
   // départ
-  {const o1=ord[1]||[],L1=o1[0],parts=[];
-    if(L1&&pole){parts.push(L1===pole?`${pole.code} garde la tête depuis la pole.`:`${L1.code}, parti P${gr[L1.n]}, prend la tête au premier tour.`);
+  {const o1=ord[S]||[],L1=o1[0],parts=[];
+    if(L1&&pole){parts.push(L1===pole?`${pole.code} garde la tête depuis la pole.`:`${L1.code}, parti P${gr[L1.n]}, prend la tête ${S>1?'dès le départ':'au premier tour'}.`);
       o1.slice(0,3).forEach((d,i)=>{if(d!==L1&&gr[d.n]-(i+1)>=2)parts.push(`${d.code} passe de P${gr[d.n]} à P${i+1}.`)});
-      if(L1!==pole)parts.push(pole.N>0?`Le poleman ${pole.code} est P${pos[pole.n][1]} à la fin du tour.`:`Le poleman ${pole.code} ne boucle pas le premier tour.`)}
-    if(parts.length)add({l:1,a:1,b:1,key:true,title:'Départ',txt:parts.join(' ')});
-    const mv=ds.filter(d=>d.N>0&&pos[d.n][1]>3).map(d=>({d,v:gr[d.n]-pos[d.n][1]})).sort((a,b)=>b.v-a.v);
+      if(L1!==pole)parts.push(pole.N>=S?`Le poleman ${pole.code} est P${pos[pole.n][S]} à la fin du tour.`:`Le poleman ${pole.code} ne boucle pas le premier tour.`)}
+    if(S>1)parts.unshift(`Départ donné au tour ${S}, après ${S-1} tour${S>2?'s':''} derrière la voiture de sécurité.`);
+    if(parts.length)add({l:S,a:S,b:S,key:true,title:'Départ',txt:parts.join(' ')});
+    const mv=ds.filter(d=>d.N>=S&&pos[d.n][S]>3).map(d=>({d,v:gr[d.n]-pos[d.n][S]})).sort((a,b)=>b.v-a.v);
     const up=mv[0],dn=mv[mv.length-1],more=[];
-    if(up&&up.v>=3)more.push(`${up.d.code} gagne ${up.v} places (P${gr[up.d.n]} → P${pos[up.d.n][1]}).`);
-    if(dn&&dn.v<=-3)more.push(`${dn.d.code} en perd ${-dn.v} (P${gr[dn.d.n]} → P${pos[dn.d.n][1]}).`);
-    if(more.length)add({l:1,a:1,b:1,key:false,title:'Départ, plus loin',txt:more.join(' ')})}
+    if(up&&up.v>=3)more.push(`${up.d.code} gagne ${up.v} places (P${gr[up.d.n]} → P${pos[up.d.n][S]}).`);
+    if(dn&&dn.v<=-3)more.push(`${dn.d.code} en perd ${-dn.v} (P${gr[dn.d.n]} → P${pos[dn.d.n][S]}).`);
+    if(more.length)add({l:S,a:S,b:S,key:false,title:'Départ, plus loin',txt:more.join(' ')})}
   // dépassements en piste et échanges entre coéquipiers
   for(let l=2;l<=N;l++){if(neutral[l]||neutral[l-1])continue;const o=ord[l];
     for(let i=0;i<Math.min(5,o.length);i++){const B=o[i],pb=pos[B.n][l-1];if(pb==null||pb<=i+1||pitSet[B.n].has(l))continue;
@@ -290,7 +295,9 @@ function analyse(R){
   seen.forEach(e=>add(e));
   // neutralisations
   const usedDnf=new Set();
-  periods.forEach(p=>{const parts=[],why=ds.filter(d=>d.dnf&&!usedDnf.has(d)&&(d.N===0?p.a<=2:d.N>=p.a-2&&d.N<=p.a+1));why.forEach(d=>usedDnf.add(d));
+  periods.filter(p=>p.pre).forEach(p=>{const st=stops.filter(s=>s.i<S),who=[...new Set(st.map(s=>s.d.code))];
+    add({l:1,a:1,b:p.b,key:true,title:'Avant le départ',txt:`${p.b>1?`Les tours 1 à ${p.b} se font`:'Le tour 1 se fait'} derrière la voiture de sécurité ; le vrai départ est donné au tour ${S}.${who.length?` ${list(who)} ${who.length>1?'passent':'passe'} par les stands pendant ces tours.`:''}`})});
+  periods.filter(p=>!p.pre).forEach(p=>{const parts=[],why=ds.filter(d=>d.dnf&&!usedDnf.has(d)&&(d.N===0?p.a<=2:d.N>=p.a-2&&d.N<=p.a+1));why.forEach(d=>usedDnf.add(d));
     if(why.length)parts.push(`Après l'abandon de ${list(why.map(d=>d.code))}.`);
     const st=stops.filter(s=>s.neut&&s.o>=p.a&&s.i<=p.b+1);
     const who=[...new Set(st.map(s=>s.d.code))];
@@ -331,7 +338,7 @@ function analyse(R){
   // arrêts lents
   stops.forEach(s=>{if(slowStop(s))add({l:s.i,a:s.i,b:s.o,key:false,title:`Arrêt lent pour ${s.d.code}`,txt:`Tour ${s.i} : ${fr(s.lane)} s dans la voie des stands, ${fr(s.lane-medLane)} s de plus que l'arrêt médian.`})});
   const key=ev.filter(e=>e.key).sort((a,b)=>a.l-b.l||(a.title==='Départ'?-1:1)),rest=ev.filter(e=>!e.key).sort((a,b)=>a.l-b.l);
-  return {ds,N,periods,pname,lead,fl,stops,key,rest,byCode,gr,end,pos,pitSet,neutral,Lp,t};
+  return {S,ds,N,periods,pname,lead,fl,stops,key,rest,byCode,gr,end,pos,pitSet,neutral,Lp,t};
 }
 
 /* ---------- Qualifications ---------- */
@@ -482,7 +489,7 @@ function autoBloc(id){
     case 'verdict':return rr[0]?{texte:rr[0],preuve:w&&s2?{type:'ecart',a:w.code,b:s2.code,de:1,a_tour:A.N}:null}:null;
     case 'grille':{if(QI)return {texte:QI.P.slice(0,2).join(' '),preuve:{type:'qualif',n:6}};
       return top.length?{texte:`Sur la grille : ${list(top.map((c,i)=>`P${i+1} ${c}`))}. Résultats des qualifications indisponibles.`,preuve:{type:'positions',pilotes:top,de:0,a_tour:5}}:null}
-    case 'depart':return st?{texte:st.txt,preuve:{type:'positions',pilotes:top,de:0,a_tour:5}}:null;
+    case 'depart':return st?{texte:st.txt,preuve:{type:'positions',pilotes:top,de:0,a_tour:A.S+4}}:null;
     case 'strategie':{const b=br.find(x=>x.startsWith('Stratégies')),c=br.find(x=>x.startsWith('Dans le top 10'));return b?{texte:[b,c].filter(Boolean).join(' '),preuve:{type:'relais'}}:null}
     case 'tournant':{const ld=A.lead,last=ld[ld.length-1],x=rr.find(s=>s.startsWith('Coup décisif'));
       if(!last)return null;
