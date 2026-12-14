@@ -14,27 +14,24 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
 body{display:flex;flex-direction:column;height:100dvh}
-#pages{flex:1;position:relative;min-height:0}
-.pg{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
-.pg[hidden]{display:none!important}
-.pg>.wrap{padding-block:10px 16px}
-#pg-direct{display:flex;flex-direction:column;overflow:hidden;max-width:652px;margin:0 auto;padding:0 max(8px,env(safe-area-inset-left,0px)) 0 max(8px,env(safe-area-inset-right,0px))}
-.pchart{position:relative;flex:1 1 auto;min-height:180px}
-.pchart>svg{position:absolute;inset:0;width:100%;height:100%}
-.pchart svg text{font:10px Inter,sans-serif;fill:var(--mute)}
-.pchart svg text.c{font:700 11px "Barlow Condensed",sans-serif}
-.pchart svg text.n{font:700 11px "Barlow Condensed",sans-serif;fill:#fff}
-ol.last{flex:none;list-style:none;margin:0;padding:6px 8px 8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
-.last li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;cursor:pointer}
-.last .nm{width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 12px "Barlow Condensed",sans-serif;margin-top:1px}
-.last .lt{font:700 16px/1.2 "Barlow Condensed",sans-serif}
-.last .lt span{color:var(--mute);margin-right:6px;font-weight:600}
-.last p{margin:1px 0 0;font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.last li.open p{-webkit-line-clamp:unset;display:block}
-.last li.na{display:block;color:var(--mute);font-size:13px}
+#pages{flex:1;min-height:0;display:flex;flex-direction:column}
+.view{flex:0 0 48%;position:relative;min-height:190px;border-bottom:1px solid var(--line)}
+.vchart{position:absolute;inset:0;max-width:652px;margin:0 auto}
+.vchart>svg{position:absolute;inset:0;width:100%;height:100%}
+.vchart svg text{font:10px Inter,sans-serif;fill:var(--mute)}
+.vchart svg text.c{font:700 11px "Barlow Condensed",sans-serif}
+.vchart svg text.n{font:700 11px "Barlow Condensed",sans-serif;fill:#fff}
+.vchart[hidden],.vpane[hidden]{display:none!important}
+.vpane{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.vpane>.wrap{padding-block:6px 12px}
+.filhd{flex:none;display:flex;align-items:center;justify-content:space-between;padding-block:6px 2px}
+.filhd b{font:700 18px "Barlow Condensed",sans-serif}
+.tgl.sm{margin:0;min-height:30px;font-size:12px;padding:0 10px}
+ol.feed{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px}
+.feed .nm{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ink);color:#fff;font:700 11px "Barlow Condensed",sans-serif;margin-right:6px;vertical-align:2px}
 nav.sub{flex:none;border-bottom:1px solid var(--line)}
 nav.sub .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-nav.sub button{appearance:none;border:0;background:none;font:700 16px/1 "Barlow Condensed",sans-serif;color:var(--mute);min-height:38px;border-bottom:3px solid transparent;cursor:pointer}
+nav.sub button{appearance:none;border:0;background:none;font:700 15px/1 "Barlow Condensed",sans-serif;color:var(--mute);min-height:38px;border-bottom:3px solid transparent;cursor:pointer}
 nav.sub button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .wrap{max-width:620px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header.hdr{flex:none;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
@@ -90,16 +87,22 @@ table.tw{border-collapse:collapse;width:100%;font:600 16px/1 "Barlow Condensed",
 .tw td.d{text-align:left;font-weight:700;font-size:18px}
 .tw td.d i{display:inline-block;width:4px;height:15px;border-radius:2px;margin-right:6px;vertical-align:-2px}
 .tw td.int small{display:block;font-size:12px;margin-top:3px;color:var(--mute)}
-.tw tr.hot td.p{box-shadow:inset 3px 0 var(--hot)}
-.tw tr.hot td.int,.tw tr.hot td.int small{color:var(--hot)}
-.tw tr.attack td{background:var(--hotbg)}
+.tw tbody tr{position:relative;will-change:transform}
+.tw tr.moved td{animation:moved 1.2s ease-out}
+@keyframes moved{from{background:#dff5e6}to{background:transparent}}
+.tw td.int.gain,.tw td.int.gain small{color:var(--grn)}
+.tw td.int.gain{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.tw tr.attack td{background:#ecf8f0}
+.tw tr.attack td.p{box-shadow:inset 3px 0 var(--grn)}
+@media(prefers-reduced-motion:reduce){.tw td.int.gain,.tw tr.moved td{animation:none}.tw tbody tr{transition:none!important}}
 .tw td.s{font-size:15px}
 .s.pur{color:var(--pur)}.s.grn{color:var(--grn)}.s.yel{color:var(--yel)}.s.na{color:var(--mute)}
 .tc{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:3px solid #9aa0a6;font:700 10px Inter,sans-serif;color:var(--ink);margin-left:5px;vertical-align:1px}
 .tc.S{border-color:#e8002d}.tc.M{border-color:#f2c230}.tc.H{border-color:#b9bdc2}.tc.I{border-color:#3ddc6e}.tc.W{border-color:#2f7cf6}
 @media(max-width:380px){.tw td.s,.tw th.s{font-size:13px}.tw th.s3,.tw td.s3{display:none}}
 /* fil */
-ol.feed{list-style:none;margin:0;padding:0}
+ol.feed{list-style:none;margin:0}
 .feed li{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px}
 .feed .l{font:700 17px/1.2 "Barlow Condensed",sans-serif;color:var(--mute)}
 .feed b{display:block;font:700 18px/1.2 "Barlow Condensed",sans-serif}
@@ -204,28 +207,24 @@ ul.wl li{margin-bottom:6px}
   <div class="hd"><select id="sess" aria-label="Course"></select><span class="status" id="status">–</span></div>
   <div class="src" id="src">Chargement…</div>
 </div></header>
-<nav class="sub"><div class="wrap" role="tablist" aria-label="Pages">
-  <button role="tab" data-p="direct" aria-selected="true">Direct</button><button role="tab" data-p="class">Classement</button><button role="tab" data-p="recit">Récit</button><button role="tab" data-p="fil">Fil</button>
+<nav class="sub"><div class="wrap" role="tablist" aria-label="Vue">
+  <button role="tab" data-v="gap" aria-selected="true" aria-label="Écart au premier">Écart</button><button role="tab" data-v="pos">Positions</button><button role="tab" data-v="class">Classement</button><button role="tab" data-v="recit">Récit</button>
 </div></nav>
 <main id="pages">
-  <section class="pg" id="pg-direct">
-    <div class="pchart" id="pchart"></div>
-    <ol class="last" id="last"></ol>
+  <section class="view" id="view">
+    <div class="vchart" id="vchart"><div class="ttip" id="vtip"></div></div>
+    <div class="vpane" id="v-class" hidden><div class="wrap">
+      <table class="tw"><thead><tr><th class="l">Pos</th><th class="l">Pilote</th><th>Écart</th><th class="s">S1</th><th class="s">S2</th><th class="s s3">S3</th></tr></thead><tbody id="tower"></tbody></table>
+      <button type="button" class="tgl" id="more10" hidden></button>
+      <p class="pcap">Écart avec la voiture devant ; dessous, ce qu'il reprend (−) ou perd (+) par tour. <b style="color:var(--grn)">Vert</b> : il revient sur la voiture devant. Secteurs : <b style="color:var(--pur)">violet</b> meilleur de la course. Toucher une ligne : détail du duel.</p>
+    </div></div>
+    <div class="vpane" id="v-recit" hidden><div class="wrap">
+      <p class="kick" id="kick"></p>
+      <div id="blocs"></div>
+    </div></div>
   </section>
-  <section class="pg" id="pg-class" hidden><div class="wrap">
-    <table class="tw"><thead><tr><th class="l">Pos</th><th class="l">Pilote</th><th>Écart</th><th class="s">S1</th><th class="s">S2</th><th class="s s3">S3</th></tr></thead><tbody id="tower"></tbody></table>
-    <button type="button" class="tgl" id="more10" hidden></button>
-    <p class="pcap">Écart avec la voiture devant ; dessous, ce qu'il reprend (−) ou perd (+) par tour. Secteurs : <b style="color:var(--pur)">violet</b> meilleur de la course, <b style="color:var(--grn)">vert</b> meilleur perso. Toucher une ligne : détail du duel.</p>
-  </div></section>
-  <section class="pg" id="pg-recit" hidden><div class="wrap">
-    <p class="kick" id="kick"></p>
-    <div id="blocs"></div>
-  </div></section>
-  <section class="pg" id="pg-fil" hidden><div class="wrap">
-    <ol class="feed" id="feed"></ol>
-    <button type="button" class="tgl" id="feedAll"></button>
-    <p class="pcap">Calculé par des règles fixes depuis les données OpenF1 ; rien n'est rédigé à la main. « Probable » marque une déduction. Projet non officiel, sans lien avec la Formule 1.</p>
-  </div></section>
+  <div class="filhd wrap"><b>Le fil</b><button type="button" class="tgl sm" id="feedAll"></button></div>
+  <ol class="feed wrap" id="feed"></ol>
 </main>
 
 <div class="bar"><div class="wrap">
@@ -1118,36 +1117,56 @@ function momText(m){
 
 function renderStory(){if(!A){BI=[];MOM=[];FM=[];return}BI=bilan(A);MOM=moments(A,BI);FM=faits(A)}
 
-/* ---------- Direct : positions tour par tour, derniers faits marquants pointés sur le graphique ---------- */
-let LIVEKEY=null,PAGE='direct';
+/* ---------- Vue du haut : écart au 1er, positions, classement ou récit ; les 3 derniers faits du fil numérotés sur le graphique ---------- */
+let LIVEKEY=null,VIEW='gap',GT=null;
 const lastFacts=()=>EV.filter(e=>e.at<=T&&e.key&&!e.radio).slice(-3).reverse();
 const whoOf=t=>{for(const m of String(t).matchAll(/\b([A-Z]{3})\b/g))if(P.byCode[m[1]])return P.byCode[m[1]];return null};
 function drawLive(rows,lap,force){
   if(!P)return;const fin=T>=TEND,done=fin?P.N:Math.max(0,...rows.map(r=>r.done)),L=lastFacts();
-  const key=done+'|'+L.map(e=>e.at+e.title).join('|')+'|'+PAGE;if(!force&&key===LIVEKEY)return;LIVEKEY=key;
-  $('#last').innerHTML=L.length?L.map((e,i)=>`<li><span class="nm">${i+1}</span><div><div class="lt"><span>${e.l?'T'+e.l+' · '+clock(e.at):'Grille'}</span>${esc(e.title)}</div><p>${gl(esc(e.txt))}</p></div></li>`).join(''):'<li class="na">Les faits marquants apparaîtront ici pendant la course.</li>';
-  if(PAGE!=='direct')return;
-  const box=$('#pchart');box.querySelector('svg')?.remove();const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
-  const ds=P.ds,nD=ds.length,N=P.N,m={l:24,r:34,t:10,b:18};
-  const X=l=>m.l+(l-1)/Math.max(1,N-1)*(W-m.l-m.r),Y=p=>m.t+(p-1)/Math.max(1,nD-1)*(H-m.t-m.b);
-  let s='';
-  for(let l=1,a=null;l<=done+1;l++){const on=l<=done&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){s+=`<rect x="${X(a)-2}" y="${m.t-4}" width="${Math.max(4,X(l-1)-X(a)+4)}" height="${H-m.t-m.b+8}" fill="var(--sc)" opacity=".3"/>`;a=null}}
-  [1,5,10,15,20].filter(p=>p<=nD).forEach(p=>s+=`<text x="${m.l-5}" y="${Y(p)+3}" text-anchor="end">P${p}</text><line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/>`);
-  const xt=[...new Set([1,Math.round(N/2),N])];xt.forEach((l,i)=>s+=`<text x="${X(l)}" y="${H-4}" text-anchor="${i===0?'start':i===xt.length-1?'end':'middle'}">T${l}</text>`);
-  if(!fin&&done>=1)s+=`<line x1="${X(done)}" x2="${X(done)}" y1="${m.t-4}" y2="${H-m.b+2}" stroke="var(--hot)" stroke-width="1.5"/>`;
-  const used=new Set();
-  ds.forEach(d=>{const c=col(d.col),dash=used.has(c);used.add(c);const pts=[];for(let l=1;l<=Math.min(done,d.N);l++){const p=P.pos[d.n][l];if(p!=null)pts.push([l,p])}
-    if(pts.length>1)s+=`<path d="${pts.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round" opacity=".9"${dash?' stroke-dasharray="4 3"':''}/>`;
-    const q=pts[pts.length-1];if(!q)return;const out=d.N<done&&d.N<N;
-    s+=out?`<text x="${X(q[0])+3}" y="${Y(q[1])+3}" fill="var(--mute)">✕</text>`:`<text class="c" x="${X(q[0])+4}" y="${Y(q[1])+4}" fill="${c}">${esc(d.code)}</text>`});
-  L.slice().reverse().forEach(e=>{const i=L.indexOf(e),d=whoOf(e.title),l=Math.max(1,Math.min(done,e.l||1)),p=d?P.pos[d.n][Math.min(l,d.N)]:1;if(p==null)return;
-    const cx=X(l)-(l>=done?10:0),cy=Y(p);s+=`<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
-  box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Positions des pilotes tour par tour">${s}</svg>`)}
-new ResizeObserver(()=>{if(P)drawLive(stateAt(T).rows,stateAt(T).lap,true)}).observe($('#pchart'));
-$('#last').addEventListener('click',e=>{if(e.target.closest('.gl'))return;const li=e.target.closest('li');if(li)li.classList.toggle('open')});
-document.querySelectorAll('nav.sub button').forEach(b=>b.addEventListener('click',()=>{PAGE=b.dataset.p;
+  const key=done+'|'+L.map(e=>e.at+e.title).join('|')+'|'+VIEW;if(!force&&key===LIVEKEY)return;LIVEKEY=key;
+  if(VIEW!=='gap'&&VIEW!=='pos')return;
+  const box=$('#vchart');box.querySelector('svg')?.remove();GT=null;$('#vtip').style.display='none';const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+  const ds=P.ds,N=P.N,used=new Set(),styl=d=>{const c=col(d.col),dash=used.has(c);used.add(c);return {c,dash}};
+  const lead=l=>P.ord[l]?.[0],gap=(d,l)=>{const Ld=lead(l);if(!Ld||P.end(d.n,l)==null)return null;return P.end(d.n,l)-P.end(Ld.n,l)};
+  let s='',X,Y,m;
+  const bands=()=>{for(let l=1,a=null;l<=done+1;l++){const on=l<=done&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){s+=`<rect x="${X(a)-2}" y="${m.t-4}" width="${Math.max(4,X(l-1)-X(a)+4)}" height="${H-m.t-m.b+8}" fill="var(--sc)" opacity=".3"/>`;a=null}}};
+  const xt=()=>{const t=[...new Set([1,Math.round(N/2),N])];t.forEach((l,i)=>s+=`<text x="${X(l)}" y="${H-4}" text-anchor="${i===0?'start':i===t.length-1?'end':'middle'}">T${l}</text>`);if(!fin&&done>=1)s+=`<line x1="${X(done)}" x2="${X(done)}" y1="${m.t-4}" y2="${H-m.b+2}" stroke="var(--hot)" stroke-width="1.5"/>`};
+  const path=(pts,st,w)=>pts.length>1?`<path d="${pts.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('')}" fill="none" stroke="${st.c}" stroke-width="${w}" stroke-linejoin="round"${st.dash?' stroke-dasharray="5 3"':''}/>`:'';
+  let markY=null;
+  if(VIEW==='pos'){
+    const nD=ds.length;m={l:24,r:34,t:10,b:18};X=l=>m.l+(l-1)/Math.max(1,N-1)*(W-m.l-m.r);Y=p=>m.t+(p-1)/Math.max(1,nD-1)*(H-m.t-m.b);
+    bands();[1,5,10,15,20].filter(p=>p<=nD).forEach(p=>s+=`<text x="${m.l-5}" y="${Y(p)+3}" text-anchor="end">P${p}</text><line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/>`);xt();
+    ds.forEach(d=>{const st=styl(d),pts=[];for(let l=1;l<=Math.min(done,d.N);l++){const p=P.pos[d.n][l];if(p!=null)pts.push([l,p])}s+=path(pts,st,1.6);
+      const q=pts[pts.length-1];if(!q)return;s+=d.N<done&&d.N<N?`<text x="${X(q[0])+3}" y="${Y(q[1])+3}">✕</text>`:`<text class="c" x="${X(q[0])+4}" y="${Y(q[1])+4}" fill="${st.c}">${esc(d.code)}</text>`});
+    markY=(d,l)=>d?P.pos[d.n][Math.min(l,d.N)]:1}
+  else{
+    const top=(rows.length?rows:P.ord[done]?.map(d=>({d}))||[]).slice(0,5).map(r=>r.d);
+    const ser=top.map(d=>{const pts=[];for(let l=1;l<=Math.min(done,d.N);l++){const g=gap(d,l);if(g!=null)pts.push([l,g])}return {d,st:styl(d),pts}});
+    const ymax=Math.max(5,Math.min(60,Math.max(0,...ser.flatMap(x=>x.pts.map(p=>p[1])))));
+    m={l:34,r:36,t:10,b:18};X=l=>m.l+(l-1)/Math.max(1,N-1)*(W-m.l-m.r);Y=g=>m.t+Math.min(g,ymax)/ymax*(H-m.t-m.b);
+    bands();const step=ymax>40?10:ymax>15?5:2;for(let v=0;v<=ymax;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-5}" y="${Y(v)+3}" text-anchor="end">${v} s</text>`;xt();
+    ser.forEach(x=>s+=path(x.pts,x.st,2));
+    const labs=ser.filter(x=>x.pts.length).map(x=>{const p=x.pts[x.pts.length-1];return {x,X:X(p[0]),y:Y(p[1])}}).sort((a,b)=>a.y-b.y);
+    for(let i=1;i<labs.length;i++)labs[i].y=Math.max(labs[i].y,labs[i-1].y+12);
+    labs.forEach(l=>s+=`<text class="c" x="${l.X+4}" y="${l.y+4}" fill="${l.x.st.c}">${esc(l.x.d.code)}</text>`);
+    markY=(d,l)=>d&&top.includes(d)?(gap(d,Math.min(l,d.N))??0):0;
+    GT={X,m,W,N,done,top,gap}}
+  L.slice().reverse().forEach(e=>{const i=L.indexOf(e),d=whoOf(e.title),l=Math.max(1,Math.min(done,e.l||1)),v=markY(d,l);if(v==null)return;
+    const cx=X(l)-(l>=done?10:0),cy=Y(v);s+=`<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
+  s+=`<line id="vxh" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" visibility="hidden"/>`;
+  box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${VIEW==='gap'?'Écart au premier des cinq premiers':'Positions des pilotes'}, tour par tour">${s}</svg>`)}
+{const box=$('#vchart'),tip=$('#vtip');
+  const mv=e=>{if(!GT)return;const {X,m,W,N,done,top,gap}=GT,r=box.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    const l=Math.max(1,Math.min(done,Math.round(1+(x-m.l)/Math.max(1,W-m.l-m.r)*(N-1)))),xh=box.querySelector('#vxh');if(!xh)return;
+    xh.setAttribute('x1',X(l));xh.setAttribute('x2',X(l));xh.setAttribute('visibility','visible');
+    const rs=top.map(d=>({d,g:gap(d,l)})).filter(o=>o.g!=null).sort((a,b)=>a.g-b.g);
+    tip.innerHTML=`<b>Tour ${l}</b><br>`+rs.map(o=>`${esc(o.d.code)} ${o.g<0.05?'en tête':'+'+fr(o.g)+' s'}`).join('<br>');tip.style.display='block';tip.style.left=Math.min(W-tip.offsetWidth,Math.max(0,X(l)+8))+'px'};
+  box.addEventListener('pointermove',mv);box.addEventListener('pointerdown',mv);box.addEventListener('pointerleave',()=>{tip.style.display='none';box.querySelector('#vxh')?.setAttribute('visibility','hidden')})}
+new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
+document.querySelectorAll('nav.sub button').forEach(b=>b.addEventListener('click',()=>{VIEW=b.dataset.v;
   document.querySelectorAll('nav.sub button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  document.querySelectorAll('.pg').forEach(p=>p.hidden=p.id!=='pg-'+PAGE);if(P)drawLive(stateAt(T).rows,stateAt(T).lap,true)}));
+  $('#vchart').hidden=!(VIEW==='gap'||VIEW==='pos');$('#v-class').hidden=VIEW!=='class';$('#v-recit').hidden=VIEW!=='recit';
+  if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}));
 
 /* ---------- À surveiller (non affiché) ---------- */
 function renderWatch(rows,lap){
@@ -1203,18 +1222,24 @@ const fmtS=s=>s?s.toFixed(3).replace('.',','):'–';
 /* ---------- Rendu ---------- */
 function renderTower(rows){
   const maxDone=Math.max(0,...rows.map(r=>r.done)),B=bests(maxDone);DU={};
-  $('#tower').innerHTML=rows.map((r,i)=>{const pv=rows[i-1],ty=P.tyre(r.d.n,Math.min(P.N,r.done+1));let iv='Tête',du=null;
+  const tb=$('#tower'),vis=!$('#v-class').hidden,before={},oldPos={};
+  if(vis)tb.querySelectorAll('tr[data-n]').forEach(tr=>{before[tr.dataset.n]=tr.getBoundingClientRect().top;oldPos[tr.dataset.n]=+tr.dataset.p});
+  const ph=-(performance.now()%1600)/1000;
+  tb.innerHTML=rows.map((r,i)=>{const pv=rows[i-1],ty=P.tyre(r.d.n,Math.min(P.N,r.done+1));let iv='Tête',du=null;
     if(i){const g=r.gap,h=pv.gap;iv=typeof g==='number'&&typeof h==='number'?'+'+fr(Math.max(0,g-h),3):typeof g==='number'?'+'+fr(g,3):esc(g??'');
       const L=Math.min(r.done,pv.done);if(L>=2&&P.end(r.d.n,L)!=null&&P.end(pv.d.n,L)!=null){du=duel(pv.d,r.d,L);DU[du.k]=du}}
-    const cls=du?(du.kind==='attack'?'hot attack':du.kind==='hot'?'hot':''):'',x=P.Lp(r.d.n)[r.done];
-    return `<tr class="r ${cls}${i>=10?' x10':''}" ${du?`data-k="${esc(du.k)}"`:''}><td class="p">${i+1}</td><td class="d"><i style="background:${col(r.d.col)}"></i>${esc(r.d.code)}${ty?`<span class="tc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')} de ${ty.age} tours">${esc(ty.c)}</span>`:''}</td>
-      <td class="int">${iv}${du&&du.rate!=null&&du.g<=60?`<small>${fmtRate(du.rate)}</small>`:''}</td>
+    const gain=du&&du.g>0&&du.g<=60&&du.rate>0.05,cls=du&&du.kind==='attack'&&du.g>0?'attack':'',x=P.Lp(r.d.n)[r.done];
+    return `<tr class="r ${cls}${i>=10?' x10':''}" data-n="${r.d.n}" data-p="${i+1}" ${du?`data-k="${esc(du.k)}"`:''}><td class="p">${i+1}</td><td class="d"><i style="background:${col(r.d.col)}"></i>${esc(r.d.code)}${ty?`<span class="tc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')} de ${ty.age} tours">${esc(ty.c)}</span>`:''}</td>
+      <td class="int${gain?' gain':''}"${gain?` style="animation-delay:${ph}s"`:''}>${iv}${du&&du.rate!=null&&du.g<=60?`<small>${fmtRate(du.rate)}</small>`:''}</td>
       ${[0,1,2].map(k=>`<td class="s${k===2?' s3':''} ${x?shadeS(x.s?.[k],k,r.d.n,B):'na'}">${fmtS(x?.s?.[k])}</td>`).join('')}</tr>`}).join('')||'<tr><td colspan="6" class="na">En attente du départ.</td></tr>';
+  if(vis)tb.querySelectorAll('tr[data-n]').forEach(tr=>{const b=before[tr.dataset.n];if(b==null)return;const dy=b-tr.getBoundingClientRect().top;
+    if(oldPos[tr.dataset.n]>+tr.dataset.p)tr.classList.add('moved');
+    if(Math.abs(dy)>1){tr.style.transition='none';tr.style.transform=`translateY(${dy}px)`;requestAnimationFrame(()=>{tr.style.transition='transform .45s ease';tr.style.transform=''})}});
   $('#more10').hidden=rows.length<=10;$('#more10').textContent=SHOW10?'Masquer les pilotes au-delà du top 10':`Afficher les ${rows.length-10} autres pilotes`;$('#tower').classList.toggle('all',SHOW10);
   if(!$('#sheet').hidden)renderSheet();
 }
 const wave=u=>{let h=0;for(const c of u)h=(h*31+c.charCodeAt(0))>>>0;let o='';for(let i=0;i<34;i++){h=h*16807%2147483647;o+=`<i style="height:${30+h%70}%"></i>`}return o};
-const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}<small>${clock(e.at)}</small></span><div class="rcard" style="--tc:${col(e.colr)}"><button class="rp" data-src="${esc(e.radio)}" aria-label="Écouter la radio de ${esc(e.code)}">▶&#xFE0E;</button><div class="rm"><div class="rh"><b>${esc(e.code)} · radio</b><span class="rt">${clock(e.at)}</span></div><div class="rw">${wave(e.radio)}</div>${RTX[e.radio]?`<p class="rx" lang="en">“${esc(RTX[e.radio])}”</p>`:RTX._loaded?'<p class="rx wait">Transcription pas encore disponible.</p>':''}</div></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">${e.l?'T'+e.l:'Grille'}${e.l?`<small>${clock(e.at)}</small>`:''}</span><div><b>${esc(e.title)}</b><p>${gl(esc(e.txt))}</p></div></li>`;
+const item=(e,fresh,nm)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}<small>${clock(e.at)}</small></span><div class="rcard" style="--tc:${col(e.colr)}"><button class="rp" data-src="${esc(e.radio)}" aria-label="Écouter la radio de ${esc(e.code)}">▶&#xFE0E;</button><div class="rm"><div class="rh"><b>${esc(e.code)} · radio</b><span class="rt">${clock(e.at)}</span></div><div class="rw">${wave(e.radio)}</div>${RTX[e.radio]?`<p class="rx" lang="en">“${esc(RTX[e.radio])}”</p>`:RTX._loaded?'<p class="rx wait">Transcription pas encore disponible.</p>':''}</div></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">${e.l?'T'+e.l:'Grille'}${e.l?`<small>${clock(e.at)}</small>`:''}</span><div><b>${nm?`<span class="nm">${nm}</span>`:''}${esc(e.title)}</b><p>${gl(esc(e.txt))}</p></div></li>`;
 function render(full){
   const {rows,lap}=stateAt(T),{N,neutral,ntype}=P;ROWS=rows;
   const fin=T>=TEND;
@@ -1224,10 +1249,11 @@ function render(full){
   else if(neutral[lap]){s.textContent=ntype[lap]==='neutralisation'?'Neutralisation':cap(ntype[lap]);s.className='status n'}
   else{s.textContent='Piste dégagée';s.className='status'}
   renderTower(rows);drawLive(rows,lap);
-  const vis=EV.filter(e=>e.at<=T&&(FEEDALL||e.key));
-  $('#feedAll').textContent=FEEDALL?'Seulement les faits importants':`Afficher tout le fil (${EV.filter(e=>e.at<=T).length} faits)`;
-  if(full){$('#feed').innerHTML=vis.slice().reverse().map(e=>item(e,false)).join('')||'<li><span></span><div><p class="na">Lance la lecture.</p></div></li>';shown=vis.length}
-  else if(vis.length>shown){const nw=vis.slice(shown);shown=vis.length;$('#feed').insertAdjacentHTML('afterbegin',nw.reverse().map(e=>item(e,true)).join(''))}
+  const vis=EV.filter(e=>e.at<=T&&(FEEDALL||e.key)),LF=lastFacts();
+  $('#feedAll').textContent=FEEDALL?'Importants seulement':`Tout (${EV.filter(e=>e.at<=T).length})`;
+  if(full||vis.length!==shown){const fresh=!full&&vis.length>shown?new Set(vis.slice(shown)):new Set();shown=vis.length;
+    $('#feed').innerHTML=vis.slice().reverse().map(e=>item(e,fresh.has(e),LF.indexOf(e)+1||0)).join('')||'<li><span></span><div><p class="na">Lance la lecture : les événements arrivent ici, le plus récent en haut.</p></div></li>';
+    if(fresh.size)$('#feed').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
   const key=fin?'fin':Math.max(0,...rows.map(r=>r.done));
   if(key!==lastKey){lastKey=key;liveRecit()}
 }
