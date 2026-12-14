@@ -99,7 +99,7 @@ details.more p{margin:8px 0 0}
   <div class="note">
     <p><b>Méthode.</b> La chronique est rédigée à partir des comptes rendus de presse cités. Tout le reste est calculé depuis le chronométrage OpenF1 par des règles fixes : chaque phrase repose sur un chiffre, rien n'est rédigé librement. Positions lues à chaque passage sur la ligne ; un dépassement n'est retenu que si aucun des deux pilotes ne passe par les stands dans le tour.</p>
     <p>Tour idéal en qualifs : somme des meilleurs secteurs du pilote sur la séance. Un tour annulé n'est cité que s'il aurait changé une place ou une élimination.</p>
-    <p>Projet non officiel, sans lien avec la Formule 1. Données : OpenF1. <a href="direct.html">Course en direct (rejeu) →</a> · <a href="radar-duels.html">Radar des duels →</a></p>
+    <p>Projet non officiel, sans lien avec la Formule 1. Données : OpenF1. <a href="saison.html">La saison en chiffres →</a> · <a href="direct.html">Course en direct (rejeu) →</a> · <a href="radar-duels.html">Radar des duels →</a></p>
   </div>
 </main>
 
@@ -417,6 +417,8 @@ async function loadSessions(){
   ss.sort((a,b)=>a.date_start<b.date_start?1:-1);
   ss.forEach(s=>SES[s.session_key]=s);
   $('#sess').innerHTML=ss.map(s=>`<option value="${esc(s.session_key)}">${esc(s.circuit_short_name||s.location)} · ${esc((s.date_start||'').slice(0,10))}</option>`).join('');
+  const want=new URLSearchParams(location.search).get('course');
+  if(want&&SES[want]){$('#sess').value=want;return want}
   return ss[0]?.session_key;
 }
 async function loadRace(sk){
