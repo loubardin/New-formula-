@@ -94,6 +94,8 @@ ol.feed{list-style:none;margin:0;padding:0}
 .rw i{flex:1;border-radius:2px;background:#4a515b;transition:background .15s}
 .rw i.on{background:var(--tc,#fff)}
 .rcard.err .rh span{color:#ff8a8f}
+.rx{margin:8px 0 0;font-size:14px;line-height:1.4;color:#fff}
+.rx.wait{color:#aab0b8;font-size:12px}
 /* graphique de course et moments */
 .trace{position:relative;height:260px;margin:8px 0 12px}
 .trace>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -713,7 +715,7 @@ const get=async u=>{let err;for(let k=0;k<5;k++){
   catch(e){err=e;if(/^HTTP 4/.test(e.message)&&!/429/.test(e.message))throw e}}
   throw err};
 const say=t=>{$('#src').className='src';$('#src').textContent=t};
-let SHOW10=false,FEEDALL=false,SES={},SK=null,RF=null,R=null,A=null,Q=null,QI=null,CHM=null,P=null,TM=null,EV=[],T=0,TEND=0,timer=null,speed=0,shown=0,lastKey=null,SEL=null,DU={},ROWS=[];
+let RTX={},SHOW10=false,FEEDALL=false,SES={},SK=null,RF=null,R=null,A=null,Q=null,QI=null,CHM=null,P=null,TM=null,EV=[],T=0,TEND=0,timer=null,speed=0,shown=0,lastKey=null,SEL=null,DU={},ROWS=[];
 const SPEEDS=[[1,'×1'],[2,'×2'],[10,'×10'],[30,'×30']],STEP=1;
 async function loadSessions(){
   const y=new Date().getFullYear(),now=Date.now();
@@ -1203,7 +1205,7 @@ function renderTower(rows){
   if(!$('#sheet').hidden)renderSheet();
 }
 const wave=u=>{let h=0;for(const c of u)h=(h*31+c.charCodeAt(0))>>>0;let o='';for(let i=0;i<34;i++){h=h*16807%2147483647;o+=`<i style="height:${30+h%70}%"></i>`}return o};
-const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div class="rcard" style="--tc:${col(e.colr)}"><button class="rp" data-src="${esc(e.radio)}" aria-label="Écouter la radio de ${esc(e.code)}">▶&#xFE0E;</button><div class="rm"><div class="rh"><b>${esc(e.code)} · radio</b><span class="rt">${clock(e.at)}</span></div><div class="rw">${wave(e.radio)}</div></div></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">${e.l?'T'+e.l:'Grille'}</span><div><b>${esc(e.title)}</b><p>${gl(esc(e.txt))}</p></div></li>`;
+const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div class="rcard" style="--tc:${col(e.colr)}"><button class="rp" data-src="${esc(e.radio)}" aria-label="Écouter la radio de ${esc(e.code)}">▶&#xFE0E;</button><div class="rm"><div class="rh"><b>${esc(e.code)} · radio</b><span class="rt">${clock(e.at)}</span></div><div class="rw">${wave(e.radio)}</div>${RTX[e.radio]?`<p class="rx" lang="en">“${esc(RTX[e.radio])}”</p>`:RTX._loaded?'<p class="rx wait">Transcription pas encore disponible.</p>':''}</div></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">${e.l?'T'+e.l:'Grille'}</span><div><b>${esc(e.title)}</b><p>${gl(esc(e.txt))}</p></div></li>`;
 function render(full){
   const {rows,lap}=stateAt(T),{N,neutral,ntype}=P;ROWS=rows;
   const fin=T>=TEND;
@@ -1282,13 +1284,14 @@ $('#feed').addEventListener('click',e=>{const b=e.target.closest('.rp');if(!b)re
 function ready(rf,tm){RF=rf;P=prep(rf);TM=tm;$('#lap').max=P.N;const sp=tm?streamPasses(P,tm):null;P.stream=!!sp;
   EV=lap0(P);if(sp)EV.push(...sp);for(let l=1;l<=P.N;l++)EV.push(...eventsAt(P,l));
   const lead=at=>{const o=P.ord;let l=1;while(l<P.N&&o[l]?.[0]&&P.end(o[l][0].n,l)<=at)l++;return l};
-  (rf.radio||[]).forEach(r=>{const d=P.ds.find(x=>x.n==r.n);if(d)EV.push({l:lead(Math.max(0,r.at)),at:Math.max(0,r.at),title:`Radio ${d.code}`,code:d.code,colr:d.col,radio:r.url})});
+  (rf.radio||[]).forEach(r=>{const d=P.ds.find(x=>x.n==r.n);if(!d)return;const l=lead(Math.max(0,r.at));EV.push({l,at:Math.max(0,r.at),title:`Radio ${d.code}`,code:d.code,colr:d.col,radio:r.url,key:(P.pos[d.n]?.[Math.max(1,l-1)]??99)<=5&&!!RTX[r.url]})});
   EV.sort((a,b)=>a.at-b.at);
   const w=P.ord[P.N]?.[0];TEND=w?P.end(w.n,P.N)+STEP:0;T=TEND;lastKey=null;closeSheet();render(true)}
 async function loadAll(sk){SK=sk;const rf=await loadRace(sk);await sleep(300);const tm=await loadTiming(sk,rf.t0).catch(()=>null);
   await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);
   if(Q){rf.quali={};Q.res.forEach(r=>rf.quali[r.n]=r.dur)}
   say('Chargement : radios…');await sleep(300);const rad=await get('team_radio?session_key='+sk).catch(()=>[]);
+  RTX=await fetch('radios/'+sk+'.json').then(r=>r.ok?r.json():{}).catch(()=>({}));RTX._loaded=Object.keys(RTX).length>0;
   rf.radio=rad.map(r=>({n:r.driver_number,at:(Date.parse(r.date)-rf.t0)/1000,url:r.recording_url})).filter(r=>/^https:\/\//.test(r.url||''));
   await sleep(300);say('Chargement : championnat…');CHM=await loadChamp(sk).catch(()=>null);
   ready(rf,tm);say('Source : OpenF1. Position par défaut : l\'arrivée ; ▶ rejoue la course à la seconde.')}
