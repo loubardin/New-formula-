@@ -1048,10 +1048,18 @@ function faits(A){
   const byC=c=>A.byCode[c],who=t=>{const m=String(t).match(/\b([A-Z]{3})\b/);return m?byC(m[1]):null},F=[];
   A.key.forEach(e=>F.push({l:e.l,title:e.title,txt:e.txt,d:who(e.title)}));
   const ps=(R.pits||[]).filter(p=>p.stop>0),med=median(ps.map(p=>p.stop));
-  if(Number.isFinite(med))ps.forEach(p=>{const d=A.ds.find(x=>x.n===p.n);if(!d||d.dnf||(d.place??99)>10)return;const ex=p.stop-med;if(ex<1)return;
+  if(Number.isFinite(med))ps.forEach(p=>{const d=A.ds.find(x=>x.n===p.n);if(!d||d.dnf||(d.place??99)>10)return;if(p.stop-med<1)return;
+    /* pénalité en temps purgée pendant cet arrêt : infligée avant, sans autre arrêt entre-temps */
+    const tp=p.date?(Date.parse(p.date)-R.t0)/1000:null,rx=new RegExp(`(\\d+) SECOND TIME PENALTY FOR CAR \\d+ \\(${d.code}\\)(?: - (.*))?`);
+    const pen=tp==null?null:(R.rc||[]).filter(x=>x.at!=null&&x.at<tp&&!/SERVED/.test(x.msg)&&rx.test(x.msg)).pop();
+    const prevStop=pen&&ps.some(q=>q!==p&&q.n===p.n&&q.date&&(Date.parse(q.date)-R.t0)/1000>pen.at&&(Date.parse(q.date)-R.t0)/1000<tp);
+    let ps_=0,pwhy='';if(pen&&!prevStop){const mm=pen.msg.match(rx);ps_=+mm[1];pwhy=mm[2]?reason(mm[2].replace(/\s*\(\d+:\d+:\d+\)\s*$/,'')):''}
+    const ex=p.stop-ps_-med;
+    if(ps_&&ex<1){F.push({l:p.lap,d,title:`${d.code} purge sa pénalité`,txt:`${fr(p.stop)} s à l'arrêt, dont ${ps_} s de pénalité${pwhy?` (${pwhy})`:''} : l'arrêt lui-même a duré ${fr(p.stop-ps_)} s, proche de la normale de cette course (${fr(med)} s).`});return}
+    if(ex<1)return;
     const t=p.date?Date.parse(p.date):null,o=t?ps.find(q=>q!==p&&q.date&&Date.parse(q.date)>t&&Date.parse(q.date)-t<=6000):null,od=o&&A.ds.find(x=>x.n===o.n);
     const u=A.key.concat(A.rest).find(e=>/^(Undercut|Overcut) de [A-Z]{3} sur /.test(e.title)&&e.title.endsWith(' '+d.code)&&Math.abs(e.l-p.lap)<=3);
-    F.push({l:p.lap,d,title:`Arrêt long pour ${d.code}`,txt:`${fr(p.stop)} s à l'arrêt, contre ${fr(med)} s pour un arrêt normal dans cette course (+${fr(ex)} s).${od?` ${od.code} entre dans la voie des stands ${fr((Date.parse(o.date)-t)/1000,0)} s derrière lui : gêne probable.`:''}${u?` Conséquence : ${u.title.charAt(0).toLowerCase()+u.title.slice(1)}.`:''}`})});
+    F.push({l:p.lap,d,title:`Arrêt long pour ${d.code}`,txt:`${fr(p.stop)} s à l'arrêt${ps_?`, dont ${ps_} s de pénalité purgée${pwhy?` (${pwhy})`:''}`:''}, contre ${fr(med)} s pour un arrêt normal dans cette course (+${fr(ex)} s${ps_?' hors pénalité':''}).${od?` ${od.code} entre dans la voie des stands ${fr((Date.parse(o.date)-t)/1000,0)} s derrière lui : gêne probable.`:''}${u?` Conséquence : ${u.title.charAt(0).toLowerCase()+u.title.slice(1)}.`:''}`})});
   return F.sort((a,b)=>a.l-b.l);
 }
 const CATW={depart:'au départ',stands:'aux stands',neutra:'grâce à une neutralisation',piste:'en piste',abandons:'sur abandon',penal:'sur pénalité'};
