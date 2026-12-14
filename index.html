@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* Une seule page : barre d'onglets fixe, chaque onglet garde son état (rejeu, course choisie, défilement). */
+/* Une seule page : la course par défaut ; la saison s'ouvre depuis sa pastille (#saison). Chaque vue garde son état. */
 :root{color-scheme:light;--bg:#ffffff;--ink:#111418;--mute:#5d6570;--line:#e7e9ec;--hot:#d81f26}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
@@ -20,28 +20,24 @@ main{flex:1;position:relative;min-height:0}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
 iframe[hidden]{display:none}
 </style>
-<nav><div class="tabs" role="tablist" aria-label="Sections">
-  <button role="tab" data-t="course">Course</button>
-  <button role="tab" data-t="saison">Saison</button>
-</div></nav>
+
 <main id="main"></main>
 <script>
 {
 const SRC={course:'course.html',saison:'saison.html'};
 const TITLE={course:'Course',saison:'Saison'};
 const course=new URLSearchParams(location.search).get('course');
-const frames={},main=document.getElementById('main'),btns=[...document.querySelectorAll('.tabs button')];
+const frames={},main=document.getElementById('main');
 function show(t){
   if(!SRC[t])t='course';
   if(!frames[t]){const f=document.createElement('iframe');f.title=TITLE[t];
     f.src=SRC[t]+(t==='course'&&course?'?course='+encodeURIComponent(course):'');
     main.appendChild(f);frames[t]=f}
   Object.entries(frames).forEach(([k,f])=>f.hidden=k!==t);
-  btns.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  
   document.title=TITLE[t]+' · New Formula';
   try{history.replaceState(null,'',location.pathname+location.search+'#'+t)}catch(e){}
 }
-btns.forEach(b=>b.addEventListener('click',()=>show(b.dataset.t)));
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1)||'course');
 }
