@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Récit du week-end</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : débriefing d'après-course, lu en 2 minutes sur téléphone
+   IDEA la chronique du journaliste, confirmée par la feuille de chronométrage
+   PICTURE la frise de la course : neutralisations et faits clés numérotés
+   COLOUR blanc, encre noire, jaune VSC / safety car
+   TYPE Barlow Condensed (titres, tours) + Inter
+   LAYOUT une colonne : chronique, qualifs, course, fil chronologique, des qualifs à l'arrivée */
+:root{color-scheme:light;--bg:#ffffff;--ink:#111418;--mute:#5d6570;--line:#e7e9ec;--panel:#f4f5f7;--warn:#d81f26;--sc:#f2b705}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:620px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:12px;border-bottom:1px solid var(--line)}
+h1{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
+select{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:8px;max-width:100%;min-height:40px}
+.src{font-size:12px;color:var(--mute);margin-top:6px}
+.src.warn{color:var(--warn)}
+section{padding-block:18px;border-bottom:1px solid var(--line)}
+h2{font:700 26px/1.12 "Barlow Condensed",sans-serif;margin:0 0 6px}
+h3{font:700 19px/1.2 "Barlow Condensed",sans-serif;margin:16px 0 4px}
+.kick{font-size:14px;color:var(--mute);margin:0 0 6px}
+.recit p{margin:0 0 6px;font-size:15px}
+.na{color:var(--mute);font-size:14px}
+.chron{background:var(--panel);border-radius:10px;padding:14px 14px 8px;margin-top:10px}
+.chron h3{margin-top:0}
+.chron p{margin:0 0 8px}
+.chron .srcs{font-size:12px;color:var(--mute)}
+.chron .srcs a{color:var(--mute)}
+.fig{position:relative;height:104px;margin:10px 0 14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:11px Inter,sans-serif;fill:var(--mute)}
+svg text.n{font:700 13px "Barlow Condensed",sans-serif;fill:#fff}
+ol.mom{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.mom li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
+.num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 14px "Barlow Condensed",sans-serif}
+.mom h4{font:700 19px/1.2 "Barlow Condensed",sans-serif;margin:1px 0 2px}
+.mom h4 span{color:var(--mute);margin-right:6px}
+.mom p{margin:0;font-size:14px}
+details.more{margin-top:16px;font-size:14px}
+details.more summary{cursor:pointer;color:var(--mute);min-height:32px}
+details.more p{margin:8px 0 0}
+.lapb{font:700 15px "Barlow Condensed",sans-serif;color:var(--mute);margin-right:6px;white-space:nowrap}
+.bloc{padding:14px 0;border-top:1px solid var(--line)}
+.bloc:first-child{border-top:0;padding-top:4px}
+.bloc h3{margin:0 0 4px;display:flex;gap:8px;align-items:baseline}
+.bloc h3 span{font-size:15px;color:var(--mute)}
+.bloc p{margin:0 0 6px;font-size:15px}
+.bloc .auto{font-size:12px;color:var(--mute)}
+.proof{margin-top:4px;font-size:14px}
+.proof summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:36px;display:flex;align-items:center}
+.pbox{background:var(--panel);border-radius:10px;padding:10px 12px;margin-top:4px}
+.pfig{position:relative;height:190px}
+.pfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.pcap{font-size:12px;color:var(--mute);margin:6px 0 0}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-bottom:6px}
+.leg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
+.rows{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:14px}
+.rows b{font:700 17px "Barlow Condensed",sans-serif}
+.rows .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{display:flex;height:16px;border-radius:3px;overflow:hidden;background:var(--line)}
+.st span{height:100%;border-right:2px solid var(--panel)}
+.st .S{background:#e8002d}.st .M{background:#f2c230}.st .H{background:#b9bdc2}.st .I{background:#3ddc6e}.st .W{background:#2f7cf6}.st .x{background:#cfd3d7}
+.note{font-size:12px;color:var(--mute);padding-block:16px calc(24px + env(safe-area-inset-bottom,0px))}
+.note p{margin:0 0 8px}
+.note a{color:var(--mute)}
+</style>
+
+<header class="wrap">
+  <h1>Récit du week-end</h1>
+  <select id="sess" aria-label="Course"></select>
+  <div class="src" id="src">Chargement…</div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2 id="head">–</h2>
+    <p class="kick" id="kick"></p>
+    <div id="blocs"></div>
+  </section>
+  <section>
+    <h2>Le fil de la course</h2>
+    <p class="kick">Changements de leader, dépassements pour le podium, undercuts, neutralisations, pénalités et abandons, lus dans le chronométrage tour par tour.</p>
+    <div class="fig" id="fig"></div>
+    <ol class="mom" id="mom"></ol>
+    <details class="more" id="moreBox" hidden><summary>Autres faits de course</summary><div id="more"></div></details>
+  </section>
+  <section style="border-bottom:0">
+    <details class="more"><summary>Faits calculés automatiquement (qualifs, course, stratégies)</summary>
+      <div class="recit"><h3>Qualifications</h3><div id="rq"></div><h3>Course</h3><div id="rc"></div><h3>Des qualifs à l'arrivée</h3><div id="rb"></div></div>
+    </details>
+  </section>
+  <div class="note">
+    <p><b>Méthode.</b> Les 7 blocs et tout le reste de la page sont calculés depuis le chronométrage et les classements OpenF1 par des règles fixes : chaque phrase repose sur un chiffre, rien n'est rédigé librement. Positions lues à chaque passage sur la ligne ; un dépassement n'est retenu que si aucun des deux pilotes ne passe par les stands dans le tour.</p>
+    <p>Tour idéal en qualifs : somme des meilleurs secteurs du pilote sur la séance. Un tour annulé n'est cité que s'il aurait changé une place ou une élimination.</p>
+    <p>Projet non officiel, sans lien avec la Formule 1. Données : OpenF1.</p>
+  </div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=c=>/^#?[0-9a-fA-F]{6}$/.test(c||'')?(c[0]==='#'?c:'#'+c):'#888888';
+/*ENGINE*/
+const fr=(x,d=1)=>x.toFixed(d).replace('.',',');
+const median=a=>{const b=a.filter(Number.isFinite).sort((x,y)=>x-y),m=b.length>>1;return b.length?(b.length%2?b[m]:(b[m-1]+b[m])/2):NaN};
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+const mode=a=>{const c={};let best=a[0],n=0;a.forEach(x=>{c[x]=(c[x]||0)+1;if(c[x]>n){n=c[x];best=x}});return best};
+const CMP={S:'tendres',M:'mediums',H:'durs',I:'intermédiaires',W:'pluie'};
+const fmtLap=s=>{const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(3).padStart(6,'0').replace('.',',')};
+const nth=n=>n===1?'1er':n+'e';
+const laps=(a,b)=>b>a?`T${a}–${b}`:`T${a}`;
+const REASON=[[/LEAVING THE TRACK AND GAINING AN ADVANTAGE/,'avoir quitté la piste et gagné un avantage'],[/TRACK LIMITS/,'limites de piste'],[/CAUSING A COLLISION/,'avoir provoqué une collision'],[/SPEEDING IN THE PIT LANE/,'excès de vitesse dans la voie des stands'],[/UNSAFE RELEASE/,'relâchement dangereux au stand'],[/FORCING ANOTHER DRIVER OFF THE TRACK/,'avoir poussé un pilote hors de la piste']];
+const pnameRaw=p=>p.type==='SC'?'safety car':p.type==='RED'?'drapeau rouge':'VSC';
+const reason=s=>{for(const [r,t] of REASON)if(r.test(s))return t;return s.toLowerCase().trim()};
+
+/* ---------- Course simulée (repli si OpenF1 est injoignable) ---------- */
+function demo(){
+  let seed=11;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+  const G=[['PIA','ff8000'],['NOR','ff8000'],['VER','3671c6'],['RUS','27f4d2'],['LEC','e8002d'],['ANT','27f4d2'],['HAM','e8002d'],['HAD','3671c6'],['ALB','64c4ff'],['ALO','229971'],['SAI','64c4ff'],['GAS','0093cc'],['LAW','6692ff'],['BEA','b6babd'],['HUL','bb0a30'],['OCO','b6babd'],['STR','229971'],['BOR','bb0a30'],['LIN','6692ff'],['COL','0093cc'],['PER','8a8d8f'],['BOT','8a8d8f']];
+  const TEAM={ff8000:'McLaren','3671c6':'Red Bull','27f4d2':'Mercedes',e8002d:'Ferrari','64c4ff':'Williams','229971':'Aston Martin','0093cc':'Alpine','6692ff':'Racing Bulls',b6babd:'Haas',bb0a30:'Audi','8a8d8f':'Cadillac'};
+  const N=58,SC=new Set([33,34,35,36]),OFF={S:-.7,M:-.25,H:0},DEG={S:.09,M:.055,H:.035};
+  const D=G.map(([code,c],i)=>({n:i+1,code,col:'#'+c,team:TEAM[c],base:85+i*.06+(r()-.5)*.3,plan:[['M',16+Math.floor(r()*8)],['H',N]],ex:(r()-.5)*.8,st:(r()-.5)*.8}));
+  const by=c=>D.find(d=>d.code===c);
+  by('NOR').base-=.25;by('HAM').st=-1.6;by('VER').st=1.3;by('LAW').st=-1;
+  [['ALO',32],['STR',33],['HUL',33],['BOR',32],['OCO',33]].forEach(([c,l])=>by(c).plan=[['H',l],['M',N]]);
+  by('HAM').plan=[['M',14],['H',38],['S',N]];
+  by('RUS').plan=[['M',28],['H',N]];by('RUS').cliff=20;
+  by('LEC').slow=4.8;by('HAD').dnf=41;
+  const R={drivers:D.map(d=>({n:d.n,code:d.code,col:d.col,team:d.team})),laps:{},pits:[],grid:{},stints:{},
+    rc:[{lap:33,msg:'SAFETY CAR DEPLOYED',flag:''},{lap:36,msg:'SAFETY CAR IN THIS LAP',flag:''},{lap:41,msg:'CAR 8 (HAD) STOPPED AT TURN 5',flag:''},{lap:50,msg:'FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 7 (HAM) - LEAVING THE TRACK AND GAINING AN ADVANTAGE',flag:''}]};
+  const prev={};
+  D.forEach((d,i)=>{R.grid[d.n]=i+1;R.laps[d.n]=[];prev[d.n]=i*.22;let from=1;R.stints[d.n]=d.plan.map(([c,to])=>{const s={c,from,to,age0:0};from=to+1;return s})});
+  for(let l=1;l<=N;l++){
+    const alive=D.filter(d=>!(d.dnf&&l>d.dnf)),tent={},tl={},pit={};
+    alive.forEach(d=>{
+      const sts=R.stints[d.n],k=sts.findIndex(s=>l>=s.from&&l<=s.to),s=sts[k],age=l-s.from+1;
+      const inLap=k<sts.length-1&&l===s.to,outLap=k>0&&l===s.from;
+      let t=d.base+OFF[s.c]+DEG[s.c]*age+(d.cliff&&age>d.cliff?.15*(age-d.cliff):0)-.03*l+(r()-.5)*.3;
+      if(l===1)t=d.base+8+d.st+(r()-.5)*.6;
+      if(SC.has(l))t=117+(r()-.5)*.6;
+      if(inLap)t+=SC.has(l)?1:3;
+      if(outLap){const lane=21.6+d.ex+(d.slow&&k===1?d.slow:0)+(r()-.5)*.4;t+=SC.has(l)?lane-12:lane-1;R.pits.push({n:d.n,lap:l-1,lane:+lane.toFixed(2)})}
+      pit[d.n]=inLap||outLap;tl[d.n]=t;tent[d.n]=prev[d.n]+t});
+    const res={};
+    if(SC.has(l)){const o=alive.slice().sort((a,b)=>tent[a.n]-tent[b.n]);o.forEach((d,i)=>{res[d.n]=i?res[o[i-1].n]+Math.max(.7,(tent[d.n]-tent[o[i-1].n])*.4):tent[d.n]})}
+    else{const po=alive.slice().sort((a,b)=>prev[a.n]-prev[b.n]);
+      po.forEach((d,i)=>{let v=tent[d.n];
+        if(i&&l>1){const j=po[i-1],gap=prev[d.n]-prev[j.n];
+          if(!pit[d.n]&&!pit[j.n]&&gap<1.5&&v<res[j.n]+.25&&(tl[j.n]-tl[d.n])<.3&&r()>.2)v=res[j.n]+.3+r()*.4}
+        res[d.n]=v})}
+    alive.forEach(d=>{R.laps[d.n][l]={end:res[d.n],dur:res[d.n]-prev[d.n],out:R.stints[d.n].some((s,k)=>k>0&&s.from===l)};prev[d.n]=res[d.n]});
+  }
+  D.forEach(d=>{if(d.dnf)R.stints[d.n]=R.stints[d.n].filter(s=>s.from<=d.dnf).map(s=>({...s,to:Math.min(s.to,d.dnf)}))});
+  return R;
+}
+
+/* ---------- Analyse de la course : faits lus dans le chronométrage ---------- */
+function analyse(R){
+  const ds=R.drivers.filter(d=>R.laps[d.n]?.[1]||R.result?.[d.n]||R.grid?.[d.n]!=null).map(d=>({...d}));
+  const Lp=n=>R.laps[n]||[],byCode={};ds.forEach(d=>byCode[d.code]=d);
+  ds.forEach(d=>{let k=0;while(Lp(d.n)[k+1])k++;d.N=k});
+  const N=Math.max(...ds.map(d=>d.N));
+  const end=(n,l)=>Lp(n)[l]?.end;
+  const t=(n,l)=>l===1?end(n,1):end(n,l)-end(n,l-1);
+  const outs={},pitSet={};
+  ds.forEach(d=>{outs[d.n]=[];pitSet[d.n]=new Set();for(let l=2;l<=d.N;l++)if(Lp(d.n)[l].out){outs[d.n].push(l);pitSet[d.n].add(l);pitSet[d.n].add(l-1)}});
+  const m=[];
+  for(let l=2;l<=N;l++)m[l]=median(ds.filter(d=>l<=d.N&&!pitSet[d.n].has(l)).map(d=>t(d.n,l)));
+  const mAll=median(m);for(let l=2;l<=N;l++)if(!Number.isFinite(m[l]))m[l]=mAll;
+  /* départ retardé : tours derrière la voiture de sécurité comptés comme tours 1, 2… avant le vrai départ */
+  const m1=median(ds.map(d=>t(d.n,1))),startMsg=(R.rc||[]).some(x=>/FORMATION LAP|STARTING PROCEDURE|START ABORTED|ABORTED START|DELAYED START/.test(x.msg||''));
+  let S=1;{const lim=startMsg?1.3:1.6,slow=l=>(l===1?m1:m[l])>mAll*lim;while(S<N-5&&slow(S))S++}
+  /* ordre et écart à la voiture devant, fin de chaque tour */
+  const ord=[],pos={},gapA={};
+  ds.forEach(d=>{pos[d.n]=[];gapA[d.n]=[]});
+  for(let l=1;l<=N;l++){const o=ds.filter(d=>l<=d.N).sort((a,b)=>end(a.n,l)-end(b.n,l));ord[l]=o;
+    o.forEach((d,i)=>{pos[d.n][l]=i+1;gapA[d.n][l]=i?end(d.n,l)-end(o[i-1].n,l):Infinity})}
+  /* neutralisations : direction de course d'abord, puis tours anormalement lents */
+  const neutral=[],periods=[];let cur=null;
+  (R.rc||[]).forEach(x=>{if(x.lap==null)return;const s=x.msg||'';
+    if(/(VIRTUAL SAFETY CAR|VSC) DEPLOYED/.test(s))cur={type:'VSC',a:x.lap};
+    else if(/SAFETY CAR DEPLOYED/.test(s))cur={type:'SC',a:x.lap};
+    else if(cur&&((cur.type==='VSC'&&/(VIRTUAL SAFETY CAR|VSC) ENDING/.test(s))||(cur.type==='SC'&&/SAFETY CAR IN THIS LAP/.test(s)))){cur.b=Math.max(cur.a,x.lap);periods.push(cur);cur=null}
+    else if(x.flag==='RED'&&!periods.some(p=>p.type==='RED'&&p.a===x.lap))periods.push({type:'RED',a:x.lap,b:x.lap})});
+  if(cur){cur.b=Math.min(N,cur.a+2);periods.push(cur)}
+  periods.sort((a,b)=>a.a-b.a);
+  for(let i=1;i<periods.length;i++){const p=periods[i-1],q=periods[i];
+    if(q.a<=p.b+1){if(q.type!==p.type){p.label=`${p.label||pnameRaw(p)} puis ${pnameRaw(q)}`;if(q.type==='SC'||q.type==='RED')p.type=q.type}p.b=Math.max(p.b,q.b);periods.splice(i--,1)}}
+  if(S>1)periods.unshift({type:'SC',a:1,b:S-1,pre:true,label:'voiture de sécurité avant le départ'});
+  periods.forEach(p=>{for(let l=p.a;l<=p.b;l++)neutral[l]=true});
+  const official=(R.rc||[]).length>0;
+  let h=null;
+  for(let l=2;l<=N+1;l++){const slow=l<=N&&m[l]>mAll*1.1&&!neutral[l]&&!neutral[l-1];
+    if(slow){h??={a:l};h.b=l;neutral[l]=true}
+    else if(h&&official)h=null;
+    else if(h){/* sans direction de course : type deviné aux écarts (un safety car les écrase, un VSC les garde) */
+      const g=l2=>median((ord[l2]||[]).slice(1,10).map(d=>gapA[d.n][l2]));
+      const before=g(Math.max(1,h.a-1)),after=g(h.b);h.type=after<before*.5?'SC':'VSC';h.guess=true;periods.push(h);h=null}}
+  periods.sort((a,b)=>a.a-b.a);
+  const pname=p=>p.label||pnameRaw(p);
+  /* arrêts */
+  const stops=[];
+  ds.forEach(d=>{const used=new Set();outs[d.n].forEach(o=>{const i=o-1;let loss=0;
+    [i,o].forEach(l=>{if(l>=2&&!used.has(l)){used.add(l);loss+=t(d.n,l)-m[l]}});
+    const cand=(R.pits||[]).filter(p=>p.n==d.n&&p.lane!=null&&Math.abs(p.lap-i)<=1).sort((a,b)=>Math.abs(a.lap-i)-Math.abs(b.lap-i))[0];
+    stops.push({d,i,o,loss,lane:cand&&cand.lane>5?cand.lane:null,neut:!!(neutral[o]||neutral[i])})})});
+  const L0=median(stops.filter(s=>!s.neut).map(s=>s.loss))||22;
+  const lanes=stops.map(s=>s.lane).filter(v=>v!=null),medLane=lanes.length?median(lanes):null;
+  const slowStop=s=>s.lane!=null&&medLane!=null&&s.lane-medLane>=2.5;
+  /* grille */
+  const known=ds.filter(d=>R.grid?.[d.n]!=null).sort((a,b)=>R.grid[a.n]-R.grid[b.n]);
+  const mx=known.length?R.grid[known[known.length-1].n]:0;
+  known.forEach(d=>d.grid=R.grid[d.n]);
+  ds.filter(d=>d.grid==null).sort((a,b)=>(end(a.n,1)??1e9)-(end(b.n,1)??1e9)).forEach((d,k)=>d.grid=mx+k+1);
+  /* abandons et classement */
+  const fins=ds.filter(d=>d.N===N),winnerEnd=Math.min(...fins.map(d=>end(d.n,N))),mLate=median(m.slice(Math.max(2,N-4)));
+  ds.forEach(d=>{const r=R.result?.[d.n];
+    d.dnf=r?!!(r.dnf||r.dns||r.dsq):(d.N===0||(d.N<N&&end(d.n,d.N)<winnerEnd-.5*mLate));
+    d.off=r&&!d.dnf&&r.pos!=null?r.pos:null});
+  ds.filter(d=>!d.dnf).sort((a,b)=>(b.N-a.N)||(end(a.n,a.N)-end(b.n,b.N))).forEach((d,i)=>{d.tpos=i+1;d.place=d.off??d.tpos});
+  /* relais */
+  ds.forEach(d=>{const st=(R.stints?.[d.n]||[]).filter(s=>s.from<=Math.max(1,d.N));
+    if(st.length)d.stints=st.map(s=>({c:s.c||'?',from:s.from,to:Math.min(s.to??d.N,d.N)}));
+    else{const b=[1,...outs[d.n]];d.stints=b.map((s,j)=>({c:'?',from:s,to:j+1<b.length?b[j+1]-1:d.N}))}});
+  /* meilleur tour (hors neutralisation) */
+  let fl=null;ds.forEach(d=>{for(let l=2;l<=d.N;l++){if(neutral[l]||pitSet[d.n].has(l))continue;const v=Lp(d.n)[l].dur??t(d.n,l);if(v>0&&(!fl||v<fl.v))fl={d,l,v}}});
+  /* leaders successifs */
+  const lead=[];for(let l=S;l<=N;l++){const L=ord[l]?.[0];if(!L)continue;const s=lead[lead.length-1];if(s&&s.d===L)s.b=l;else lead.push({d:L,a:l,b:l})}
+
+  /* ---------- pourquoi un dépassement : pneus, approche, tour raté, vitesse de pointe ---------- */
+  const tyre=(n,l)=>{const s=(R.stints?.[n]||[]).find(s=>l>=s.from&&l<=(s.to??1e9));return s&&s.c&&s.c!=='?'?{c:s.c,age:(s.age0||0)+l-s.from+1}:null};
+  const tyr=(d,x)=>`${d.code} en ${CMP[x.c]||'pneus ?'} de ${x.age} tour${x.age>1?'s':''}`;
+  const why=(A,B,l)=>{const S=[],ta=tyre(A.n,l),tb=tyre(B.n,l);
+    const g=k=>{const a=end(A.n,k),b=end(B.n,k);return a!=null&&b!=null?b-a:null};
+    const k0=Math.max(1,l-4);let ok=true;for(let k=k0+1;k<l;k++)if(neutral[k]||pitSet[A.n].has(k)||pitSet[B.n].has(k))ok=false;
+    const g0=g(k0),g1=g(l-1);
+    if(ok&&g0!=null&&g1!=null&&l-1>k0){const rate=(g0-g1)/(l-1-k0);if(rate>=.15)S.push(`${B.code} lui reprenait ${fr(rate,2)} s par tour sur les ${l-1-k0} tours précédents (${fr(g0)} s → ${fr(g1)} s)`)}
+    const prev=[];for(let k=l-1;k>=Math.max(2,l-4);k--)if(!neutral[k]&&!pitSet[A.n].has(k))prev.push(k);
+    if(prev.length>=2){const loss=t(A.n,l)-median(prev.map(k=>t(A.n,k)));
+      if(loss>=.8){let sec='';const sl=Lp(A.n)[l]?.s;
+        if(sl&&sl.every(v=>v>0)){const dl=[0,1,2].map(i=>sl[i]-median(prev.map(k=>Lp(A.n)[k]?.s?.[i])));const i=dl.indexOf(Math.max(...dl));if(dl[i]>.4)sec=`, surtout au secteur ${i+1} (+${fr(dl[i])} s)`}
+        S.push(`${A.code} perd ${fr(loss)} s dans ce tour par rapport à ses tours précédents${sec}`)}}
+    const sp=n=>{const v=[];for(let k=l;k>=Math.max(2,l-2);k--){const x=Lp(n)[k]?.st;if(x>0)v.push(x)}return v.length?median(v):null};
+    const sa=sp(A.n),sb=sp(B.n);if(sa&&sb&&sb-sa>=8)S.push(`${B.code} passe ${fr(sb-sa,0)} km/h plus vite au piège à vitesse`);
+    const HARD={S:0,M:1,H:2};
+    if(ta&&tb){const soft=HARD[tb.c]!=null&&HARD[ta.c]!=null&&HARD[tb.c]<HARD[ta.c],fresh=ta.age-tb.age;
+      if(soft||fresh>=8)S.unshift(`${B.code} avait des pneus ${[soft?'plus tendres':'',fresh>=8?`plus frais de ${fresh} tours`:''].filter(Boolean).join(' et ')}`)}
+    const ctx=ta&&tb?` Pneus : ${tyr(B,tb)}, ${tyr(A,ta)}.`:'';
+    return S.length?` Pourquoi : ${S.join(' ; ')}.${ctx}`:` Pas d'écart net dans les temps (approche, tour de ${A.code}, vitesse de pointe).${ctx}`};
+
+  /* ---------- faits ---------- */
+  const ev=[],add=e=>ev.push(e);
+  const gr={};ds.slice().sort((a,b)=>a.grid-b.grid).forEach((d,i)=>gr[d.n]=i+1);
+  const pole=ds.find(d=>gr[d.n]===1);
+  // départ
+  {const o1=ord[S]||[],L1=o1[0],parts=[];
+    if(L1&&pole){parts.push(L1===pole?`${pole.code} garde la tête depuis la pole.`:`${L1.code}, parti P${gr[L1.n]}, prend la tête ${S>1?'dès le départ':'au premier tour'}.`);
+      o1.slice(0,3).forEach((d,i)=>{if(d!==L1&&gr[d.n]-(i+1)>=2)parts.push(`${d.code} passe de P${gr[d.n]} à P${i+1}.`)});
+      if(L1!==pole)parts.push(pole.N>=S?`Le poleman ${pole.code} est P${pos[pole.n][S]} à la fin du tour.`:`Le poleman ${pole.code} ne boucle pas le premier tour.`)}
+    if(S>1)parts.unshift(`Départ donné au tour ${S}, après ${S-1} tour${S>2?'s':''} derrière la voiture de sécurité.`);
+    if(parts.length)add({l:S,a:S,b:S,key:true,title:'Départ',txt:parts.join(' ')});
+    const mv=ds.filter(d=>d.N>=S&&pos[d.n][S]>3).map(d=>({d,v:gr[d.n]-pos[d.n][S]})).sort((a,b)=>b.v-a.v);
+    const up=mv[0],dn=mv[mv.length-1],more=[];
+    if(up&&up.v>=3)more.push(`${up.d.code} gagne ${up.v} places (P${gr[up.d.n]} → P${pos[up.d.n][S]}).`);
+    if(dn&&dn.v<=-3)more.push(`${dn.d.code} en perd ${-dn.v} (P${gr[dn.d.n]} → P${pos[dn.d.n][S]}).`);
+    if(more.length)add({l:S,a:S,b:S,key:false,title:'Départ, plus loin',txt:more.join(' ')})}
+  // dépassements en piste et échanges entre coéquipiers
+  for(let l=2;l<=N;l++){if(neutral[l]||neutral[l-1])continue;const o=ord[l];
+    for(let i=0;i<Math.min(5,o.length);i++){const B=o[i],pb=pos[B.n][l-1];if(pb==null||pb<=i+1||pitSet[B.n].has(l))continue;
+      o.slice(i+1).forEach(A=>{const pa=pos[A.n][l-1];if(pa==null||pa>=pb||pitSet[A.n].has(l))return;
+        const place=i+1,same=B.team&&B.team===A.team;
+        add({l,a:l,b:l,key:place<=3,title:same?`Échange chez ${B.team}`:place===1?`${B.code} prend la tête`:`${B.code} passe ${A.code}`,
+          txt:same?`${B.code} passe devant son coéquipier ${A.code} pour la P${place}, sans arrêt aux stands : échange de positions entre coéquipiers.`:`${B.code} passe ${A.code} en piste${place===1?' et prend la tête':` pour la P${place}`}.${why(A,B,l)}`})})}}
+  // undercuts et overcuts
+  const green=stops.filter(s=>!s.neut),seen=new Map();
+  green.forEach(sa=>green.forEach(sb=>{
+    if(sa.d===sb.d||!(sb.i>sa.i&&sb.i<=sa.i+4))return;
+    const pre=sa.i-1,post=sb.o,A=sa.d,B=sb.d;
+    if(pre<1||post>A.N||post>B.N)return;
+    for(let l=pre;l<=post;l++)if(neutral[l])return;
+    const g0=end(B.n,pre)-end(A.n,pre),g1=end(B.n,post)-end(A.n,post);if(Math.abs(g0)>5)return;
+    let e=null;
+    if(g0<0&&g1>0)e={title:`Undercut de ${A.code} sur ${B.code}`,txt:`${A.code} s'arrête au tour ${sa.i}, ${B.code} au tour ${sb.i}. ${A.code} était ${fr(-g0)} s derrière, il ressort ${fr(g1)} s devant.${slowStop(sb)?` Arrêt lent de ${B.code} (+${fr(sb.lane-medLane)} s) à l'appui.`:''}`};
+    else if(g0>0&&g1<0){const n=sb.i-sa.i;e={title:`Overcut de ${B.code} sur ${A.code}`,txt:`${B.code} reste en piste ${n} tour${n>1?'s':''} de plus que ${A.code} et le passe : de ${fr(g0)} s derrière à ${fr(-g1)} s devant.${slowStop(sa)?` Arrêt lent de ${A.code} (+${fr(sa.lane-medLane)} s) à l'appui.`:''}`}}
+    if(e){const top=Math.max(pos[A.n][pre]||99,pos[B.n][pre]||99)<=5,key=[A.n,B.n].sort().join('-'),it={...e,l:sa.i,a:sa.i,b:post,key:top,w:Math.abs(g1-g0)};
+      if(!seen.has(key)||seen.get(key).w<it.w)seen.set(key,it)}}));
+  seen.forEach(e=>add(e));
+  // neutralisations
+  const usedDnf=new Set();
+  periods.filter(p=>p.pre).forEach(p=>{const st=stops.filter(s=>s.i<S),who=[...new Set(st.map(s=>s.d.code))];
+    add({l:1,a:1,b:p.b,key:true,title:'Avant le départ',txt:`${p.b>1?`Les tours 1 à ${p.b} se font`:'Le tour 1 se fait'} derrière la voiture de sécurité ; le vrai départ est donné au tour ${S}.${who.length?` ${list(who)} ${who.length>1?'passent':'passe'} par les stands pendant ces tours.`:''}`})});
+  periods.filter(p=>!p.pre).forEach(p=>{const parts=[],why=ds.filter(d=>d.dnf&&!usedDnf.has(d)&&(d.N===0?p.a<=2:d.N>=p.a-2&&d.N<=p.a+1));why.forEach(d=>usedDnf.add(d));
+    if(why.length)parts.push(`Après l'abandon de ${list(why.map(d=>d.code))}.`);
+    const st=stops.filter(s=>s.neut&&s.o>=p.a&&s.i<=p.b+1);
+    const who=[...new Set(st.map(s=>s.d.code))];
+    if(st.length)parts.push(`${list(who)} ${who.length>1?"s'arrêtent":"s'arrête"} pendant la neutralisation : environ ${fr(median(st.map(s=>s.loss)),0)} s perdues au stand, contre ${fr(L0,0)} s en course normale.`);
+    if(p.type==='SC'){const pre=ord[p.a-1],lb=Math.min(N,p.b+1);
+      if(pre&&pre.length>1){const a=pre[0],b=pre[1],g0=end(b.n,p.a-1)-end(a.n,p.a-1),e1=end(a.n,lb),e2=end(b.n,lb);
+        if(e1!=null&&e2!=null&&g0-(e2-e1)>2&&e2>e1)parts.push(`${a.code} voit fondre son avance sur ${b.code} : ${fr(g0)} s avant, ${fr(e2-e1)} s après.`)}}
+    if(p.guess)parts.push(`(Type déduit des temps : ${p.type==='SC'?'écarts écrasés':'écarts conservés'}.)`);
+    add({l:p.a,a:p.a,b:p.b,key:true,title:pname(p).replace(/^./,c=>c.toUpperCase()),txt:parts.join(' ')||'Aucun arrêt pendant la neutralisation.'})});
+  // pénalités (direction de course)
+  const pens=new Set();
+  (R.rc||[]).forEach(x=>{const s=x.msg||'';const mm=s.match(/(\d+) SECOND TIME PENALTY FOR CAR \d+ \((\w+)\)(?: - (.*))?/)||s.match(/(DRIVE THROUGH|STOP AND GO)[^]*?PENALTY FOR CAR \d+ \((\w+)\)(?: - (.*))?/);if(!mm)return;
+    const k=mm[1]+mm[2]+(mm[3]||'');if(pens.has(k))return;pens.add(k);
+    const d=byCode[mm[2]],what=/^\d+$/.test(mm[1])?`${mm[1]} s de pénalité`:mm[1]==='DRIVE THROUGH'?'Drive-through':'Stop-and-go',why=mm[3]?reason(mm[3]):'';
+    const cons=d&&d.off!=null&&d.tpos!==d.off?` Classé P${d.off} au lieu de P${d.tpos} sur la piste.`:'';
+    const l=x.lap||N;add({l,a:l,b:l,key:!!(d&&(d.tpos<=10||(d.off??99)<=10)),title:`Pénalité pour ${mm[2]}`,txt:`${what} pour ${mm[2]}${why?` : ${why}`:''}.${cons}`})});
+  // abandons
+  ds.filter(d=>d.dnf).forEach(d=>{const l=Math.max(1,d.N),p=d.N>0?pos[d.n][d.N]:gr[d.n];
+    const ms=(R.rc||[]).filter(x=>(x.msg||'').includes(`(${d.code})`)&&x.lap!=null&&x.lap>=l-1&&x.lap<=l+2&&!/TRACK LIMITS|DELETED|BLUE FLAG|PENALTY|SERVED/.test(x.msg));
+    const col=ms.find(x=>/COLLISION|INCIDENT/.test(x.msg)),stop=ms.find(x=>/STOPPED|STOPPING/.test(x.msg));
+    let cause='';
+    if(col){const others=[...col.msg.matchAll(/\((\w+)\)/g)].map(z=>z[1]).filter(c=>c!==d.code);cause=others.length?` Incident signalé avec ${list(others)}.`:' Incident signalé par la direction de course.'}
+    else if(stop)cause=' Voiture arrêtée en piste.';
+    add({l,a:l,b:l,key:p<=10||!!col||periods.some(q=>q.a>=l&&q.a<=l+2),title:`Abandon de ${d.code}`,txt:`${d.code} abandonne ${d.N>0?`au tour ${d.N}, alors P${p}`:'dès le premier tour'}.${cause}`})});
+  // falaise de pneus (écart au plateau, fin de relais contre début de relais)
+  const clean=(d,l)=>l>=2&&l<=d.N&&!pitSet[d.n].has(l)&&!neutral[l]&&(gapA[d.n][l-1]??Infinity)>=1.5;
+  ds.forEach(d=>{const b=[1,...outs[d.n]];
+    b.forEach((s0,j)=>{const sEnd=j+1<b.length?b[j+1]-2:d.N,ls=[];for(let l=s0+1;l<=sEnd;l++)if(clean(d,l))ls.push(l);
+      if(ls.length<10)return;const r=ls.map(l=>t(d.n,l)-m[l]),cut=Math.floor(ls.length*.6),diff=median(r.slice(-4))-median(r.slice(0,cut));
+      if(diff<.7)return;const st=(R.stints?.[d.n]||[]).find(s=>sEnd>=s.from&&sEnd<=s.to),age=st?(st.age0||0)+sEnd-st.from+1:sEnd-s0+1;
+      const a=ls[ls.length-4];add({l:a,a,b:sEnd,key:false,title:`Pneus à bout pour ${d.code}`,txt:`En fin de relais${st&&CMP[st.c]?` en ${CMP[st.c]}`:''}, ${d.code} perd ${fr(diff)} s par tour sur ses 4 derniers tours par rapport au début du relais (${age} tours d'usure).`})})});
+  // trains (6 tours ou plus dans les 1,5 s de la même voiture)
+  ds.forEach(d=>{let s=null;const flush=()=>{if(s&&s.b-s.a>=5){const top=mode(s.ah),passed=pos[d.n][s.b]<pos[d.n][s.a-1];
+      add({l:s.a,a:s.a,b:s.b,key:false,title:`${d.code} bloqué derrière ${top}`,txt:`Du tour ${s.a} au tour ${s.b}, ${d.code} reste à moins de 1,5 s de ${top} ${passed?'avant de le passer':'sans le passer'}.`})}s=null};
+    for(let l=2;l<=d.N;l++){const ah=pos[d.n][l-1]>1?ord[l-1][pos[d.n][l-1]-2]:null;
+      if(!pitSet[d.n].has(l)&&!neutral[l]&&(gapA[d.n][l-1]??Infinity)<1.5&&ah){if(s&&s.ah[s.ah.length-1]!==ah.code)flush();s??={a:l,b:l,ah:[]};s.b=l;s.ah.push(ah.code)}else flush()}
+    flush()});
+  // arrêts lents
+  stops.forEach(s=>{if(slowStop(s))add({l:s.i,a:s.i,b:s.o,key:false,title:`Arrêt lent pour ${s.d.code}`,txt:`Tour ${s.i} : ${fr(s.lane)} s dans la voie des stands, ${fr(s.lane-medLane)} s de plus que l'arrêt médian.`})});
+  const key=ev.filter(e=>e.key).sort((a,b)=>a.l-b.l||(a.title==='Départ'?-1:1)),rest=ev.filter(e=>!e.key).sort((a,b)=>a.l-b.l);
+  return {S,ds,N,periods,pname,lead,fl,stops,key,rest,byCode,gr,end,pos,pitSet,neutral,Lp,t};
+}
+
+/* ---------- Qualifications ---------- */
+function analyseQuali(Q,R){
+  const D={};R.drivers.forEach(d=>D[d.n]=d);
+  const C=n=>D[n]?.code||String(n);
+  const res=(Q?.res||[]).filter(r=>r.pos!=null&&Array.isArray(r.dur)).sort((a,b)=>a.pos-b.pos);
+  if(res.length<3)return null;
+  const n3=10,n2=Math.min(res.length,res.length>=22?16:15),reach=r=>r.pos<=n3?2:r.pos<=n2?1:0;
+  const last=r=>{for(let k=reach(r);k>=0;k--)if(r.dur[k]!=null)return k;return -1};
+  const best=r=>Math.min(...r.dur.filter(v=>v!=null));
+  const qpos={};res.forEach(r=>qpos[r.n]=r.pos);
+  const P1=[],P2=[],P3=[],P4=[];
+  const [a,b,c]=res,k=Math.min(...[a,b,c].map(last)),ta=a.dur[k]??best(a),g=r=>r.dur[k]!=null?r.dur[k]-ta:null;
+  let s=`${C(a.n)} signe la pole en ${fmtLap(ta)}`;
+  if(g(b)!=null)s+=`, ${fr(g(b),3)} s devant ${C(b.n)}`;
+  if(g(c)!=null)s+=` et ${fr(g(c),3)} s devant ${C(c.n)}`;
+  P1.push(s+'.');
+  const cut=[];
+  for(let q=0;q<2;q++){const lim=q?n3:n2,adv=res.filter(r=>r.pos<=lim&&r.dur[q]!=null),out=res.filter(r=>reach(r)===q&&r.dur[q]!=null);
+    if(!adv.length||!out.length)continue;
+    const slow=adv.reduce((x,y)=>y.dur[q]>x.dur[q]?y:x),fast=out.reduce((x,y)=>y.dur[q]<x.dur[q]?y:x);
+    cut[q]={t:slow.dur[q],n:lim};const gap=fast.dur[q]-slow.dur[q];
+    if(gap<.15)P4.push(`${C(fast.n)} est éliminé en Q${q+1} pour ${fr(gap,3)} s (dernier qualifié : ${C(slow.n)}).`)}
+  const idea=[];
+  res.forEach(r=>{const L=Q.laps?.[r.n]||[];const mins=[0,1,2].map(i=>Math.min(...L.map(l=>l.s?.[i]).filter(v=>v>0)));
+    if(!mins.every(Number.isFinite))return;
+    const ideal=mins[0]+mins[1]+mins[2],lost=best(r)-ideal,lk=last(r);if(lost<.08)return;
+    if(reach(r)===2&&lk===2){const o=res.filter(x=>x!==r&&x.dur[2]!=null),ri=1+o.filter(x=>x.dur[2]<ideal).length,r0=1+o.filter(x=>x.dur[2]<r.dur[2]).length;
+      if(ri<r0)idea.push({gain:r0-ri,txt:`${C(r.n)} a laissé ${fr(lost,3)} s en route : son tour idéal (${fmtLap(ideal)}) valait la P${ri}, pas la P${r0}.`})}
+    else if(reach(r)<2&&lk===reach(r)&&cut[lk]&&ideal<cut[lk].t)idea.push({gain:9,txt:`${C(r.n)}, éliminé en Q${lk+1}, avait dans ses meilleurs secteurs de quoi passer en Q${lk+2} : tour idéal en ${fmtLap(ideal)}, ${fr(cut[lk].t-ideal,3)} s sous la barre.`})});
+  idea.sort((x,y)=>y.gain-x.gain).slice(0,2).forEach(x=>P2.push(x.txt));
+  const flags=(Q.rc||[]).filter(x=>/CHEQUERED FLAG/.test(x.msg)).map(x=>Date.parse(x.date)).sort((x,y)=>x-y);
+  const del=(Q.rc||[]).filter(x=>/DELETED/.test(x.msg));
+  del.forEach(x=>{const mm=x.msg.match(/CAR (\d+) \((\w+)\) TIME (\d+):(\d+\.\d+) DELETED - (.*?)(?: LAP \d+.*)?$/);if(!mm)return;
+    const n=+mm[1],tt=+mm[3]*60+ +mm[4],seg=Math.min(2,flags.filter(f=>f<Date.parse(x.date)).length),r=res.find(o=>o.n===n);if(!r)return;
+    const own=r.dur[seg];if(own!=null&&tt>=own)return;
+    const field=res.filter(o=>o!==r&&o.dur[seg]!=null),r0=own!=null?1+field.filter(o=>o.dur[seg]<own).length:field.length+1,r1=1+field.filter(o=>o.dur[seg]<tt).length;
+    const why=mm[5].toLowerCase().replace('track limits at turn','limites de piste au virage');
+    if(seg===2&&r1<r0)P3.push(`Le tour de ${mm[2]} en ${fmtLap(tt)}, annulé en Q3 (${why}), l'aurait placé P${r1} au lieu de P${r0}.`);
+    else if(seg<2&&cut[seg]&&r0>cut[seg].n&&r1<=cut[seg].n)P3.push(`Le tour de ${mm[2]} en ${fmtLap(tt)}, annulé en Q${seg+1} (${why}), l'aurait qualifié pour la Q${seg+2}.`)});
+  if(del.length){const by={};del.forEach(x=>{const mm=x.msg.match(/CAR \d+ \((\w+)\)/);if(mm)by[mm[1]]=(by[mm[1]]||0)+1});
+    const top=Object.entries(by).sort((x,y)=>y[1]-x[1])[0];
+    P3.push(`${del.length} tour${del.length>1?'s':''} annulé${del.length>1?'s':''} pour limites de piste${top&&top[1]>1?`, dont ${top[1]} pour ${top[0]}`:''}.`)}
+  const teams={};res.forEach(r=>{const tm=D[r.n]?.team;if(tm)(teams[tm]??=[]).push(r)});
+  let big=null;Object.values(teams).forEach(p=>{if(p.length!==2)return;const [x,y]=p,kk=Math.min(last(x),last(y));if(kk<0)return;
+    const gap=Math.abs(x.dur[kk]-y.dur[kk]);if(!big||gap>big.gap){const f=x.dur[kk]<y.dur[kk]?x:y;big={gap,f,s:f===x?y:x,kk}}});
+  if(big&&big.gap>=.2)P4.push(`Plus gros écart entre coéquipiers : ${C(big.f.n)} devance ${C(big.s.n)} de ${fr(big.gap,3)} s en Q${big.kk+1}.`);
+  return {P:[...P1,...P2,...P3,...P4],qpos};
+}
+
+/* ---------- Synthèse de la course ---------- */
+function recitRace(A,R){
+  const P=[],fin=A.ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place),w=fin[0],s=fin[1];if(!w)return P;
+  const gap=s?R.result?.[s.n]?.gap:null;
+  P.push(`${w.code} gagne ${A.gr[w.n]===1?'depuis la pole':`depuis la P${A.gr[w.n]}`}${s?(typeof gap==='number'?`, ${fr(gap,3)} s devant ${s.code}`:`, devant ${s.code}`):''}.`);
+  const last=A.lead[A.lead.length-1];
+  if(last&&last.a>1){const e=A.key.find(x=>x.l===last.a&&new RegExp(`^${last.d.code} (prend la tête|passe)|^Undercut de ${last.d.code}`).test(x.title));
+    P.push(e?`Coup décisif au tour ${last.a} : ${e.txt.charAt(0).toLowerCase()+e.txt.slice(1)}`:`${last.d.code} est en tête depuis le tour ${last.a}.`)}
+  if(A.lead.length>1)P.push(`En tête au fil des tours : ${list(A.lead.map(x=>`${x.d.code} (${x.a===x.b?`T${x.a}`:`T${x.a}–${x.b}`})`))}.`);
+  if(A.periods.length)P.push(`${A.periods.length} neutralisation${A.periods.length>1?'s':''} : ${list(A.periods.map(p=>`${A.pname(p)} ${p.b>p.a?`tours ${p.a} à ${p.b}`:`tour ${p.a}`}`))}.`);
+  if(A.fl)P.push(`Meilleur tour : ${A.fl.d.code}, ${fmtLap(A.fl.v)} au tour ${A.fl.l}.`);
+  return P;
+}
+function recitBridge(A,QI){
+  const P=[],ds=A.ds,top=ds.slice().sort((a,b)=>A.gr[a.n]-A.gr[b.n]).slice(0,3);
+  P.push(`Le trio de tête de la grille à l'arrivée : ${list(top.map(d=>`${d.code} (parti P${A.gr[d.n]}) ${d.dnf?'abandonne':'P'+d.place}`))}.`);
+  const fin=ds.filter(d=>!d.dnf).map(d=>({d,v:A.gr[d.n]-d.place})).sort((a,b)=>b.v-a.v),up=fin[0],dn=fin[fin.length-1];
+  if(up&&up.v>=3)P.push(`Plus belle remontée : ${up.d.code}, de P${A.gr[up.d.n]} à P${up.d.place}.`);
+  if(dn&&dn.v<=-3)P.push(`Plus grosse chute : ${dn.d.code}, de P${A.gr[dn.d.n]} à P${dn.d.place}.`);
+  const st=ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place).slice(0,6).map(d=>{const n=d.stints.length-1,pl=A.stops.filter(s=>s.d===d).map(s=>s.i);
+    return `P${d.place} ${d.code} : ${d.stints.map(s=>CMP[s.c]||'?').join(' → ')}${pl.length?` (arrêt${pl.length>1?'s':''} T${pl.join(', T')})`:''}`});
+  P.push(`Stratégies du top 6 — ${st.join(' ; ')}.`);
+  const one=ds.filter(d=>!d.dnf&&d.place<=10),cnt={};one.forEach(d=>{const n=d.stints.length-1;(cnt[n]??=[]).push(d.code)});
+  const keys=Object.keys(cnt).sort();
+  if(keys.length>1)P.push(`Dans le top 10 : ${list(keys.map(k=>`${k} arrêt${k>1?'s':''} pour ${list(cnt[k])}`))}.`);
+  return P;
+}
+/*/ENGINE*/
+
+/* ---------- Chargement OpenF1 ---------- */
+const API='https://api.openf1.org/v1/';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const get=async u=>{const r=await fetch(API+u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+let SES={},R=null,A=null,Q=null,QI=null,CH=null,CHM=null,SK=null;
+const say=t=>{$('#src').className='src';$('#src').textContent=t};
+async function loadSessions(){
+  const y=new Date().getFullYear(),now=Date.now();
+  let ss=(await get('sessions?year='+y+'&session_name=Race')).filter(s=>Date.parse(s.date_start)<now);
+  if(!ss.length)ss=await get('sessions?year='+(y-1)+'&session_name=Race');
+  ss.sort((a,b)=>a.date_start<b.date_start?1:-1);
+  ss.forEach(s=>SES[s.session_key]=s);
+  $('#sess').innerHTML=ss.map(s=>`<option value="${esc(s.session_key)}">${esc(s.circuit_short_name||s.location)} · ${esc((s.date_start||'').slice(0,10))}</option>`).join('');
+  const want=new URLSearchParams(location.search).get('course');
+  if(want&&SES[want]){$('#sess').value=want;return want}
+  return ss[0]?.session_key;
+}
+async function loadRace(sk){
+  say('Chargement : pilotes…');const drivers=await get('drivers?session_key='+sk);await sleep(300);
+  say('Chargement : tours…');const laps=await get('laps?session_key='+sk);await sleep(300);
+  say('Chargement : relais…');const stints=await get('stints?session_key='+sk).catch(()=>[]);await sleep(300);
+  say('Chargement : arrêts…');const pits=await get('pit?session_key='+sk).catch(()=>[]);await sleep(300);
+  say('Chargement : direction de course…');const rc=await get('race_control?session_key='+sk).catch(()=>[]);await sleep(300);
+  say('Chargement : grille…');let grid=await get('starting_grid?session_key='+sk).catch(()=>[]);
+  if(!grid.length){const first=laps.filter(l=>l.lap_number===1&&l.date_start).map(l=>l.date_start).sort()[0];
+    if(first){await sleep(300);const ps=await get('position?session_key='+sk+'&date<'+encodeURIComponent(first)).catch(()=>[]);
+      ps.sort((a,b)=>a.date<b.date?-1:1);const seen=new Set();
+      ps.forEach(p=>{if(!seen.has(p.driver_number)){seen.add(p.driver_number);grid.push({driver_number:p.driver_number,position:p.position})}})}}
+  await sleep(300);say('Chargement : classement officiel…');const result=await get('session_result?session_key='+sk).catch(()=>[]);
+  const out={drivers:[],laps:{},pits:[],rc:[],grid:{},stints:{}},seen=new Set();
+  drivers.forEach(d=>{if(seen.has(d.driver_number))return;seen.add(d.driver_number);out.drivers.push({n:d.driver_number,code:d.name_acronym||String(d.driver_number),col:col(d.team_colour),team:d.team_name||''})});
+  let t0=Infinity;laps.forEach(l=>{if(l.date_start)t0=Math.min(t0,Date.parse(l.date_start))});
+  const by={};laps.forEach(l=>(by[l.driver_number]??=[]).push(l));
+  for(const [n,a] of Object.entries(by)){a.sort((x,y)=>x.lap_number-y.lap_number);const arr=[];
+    a.forEach((l,i)=>{const nx=a[i+1];let e=null;
+      if(nx&&nx.date_start&&nx.lap_number===l.lap_number+1)e=Date.parse(nx.date_start);
+      else if(l.date_start&&l.lap_duration)e=Date.parse(l.date_start)+l.lap_duration*1000;
+      if(e!=null)arr[l.lap_number]={end:(e-t0)/1000,dur:l.lap_duration,out:!!l.is_pit_out_lap,s:[l.duration_sector_1,l.duration_sector_2,l.duration_sector_3],st:l.st_speed}});
+    out.laps[n]=arr}
+  stints.forEach(s=>(out.stints[s.driver_number]??=[]).push({c:(s.compound||'?')[0],from:s.lap_start,to:s.lap_end,age0:s.tyre_age_at_start||0}));
+  Object.values(out.stints).forEach(a=>a.sort((x,y)=>x.from-y.from));
+  pits.forEach(p=>out.pits.push({n:p.driver_number,lap:p.lap_number,lane:p.lane_duration??p.pit_duration??null,stop:p.stop_duration??null,date:p.date}));
+  rc.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(x=>out.rc.push({lap:x.lap_number,msg:(x.message||'').toUpperCase(),flag:(x.flag||'').toUpperCase(),at:x.date?(Date.parse(x.date)-t0)/1000:null}));
+  out.t0=t0;
+  grid.forEach(g=>{if(g.position!=null)out.grid[g.driver_number]=g.position});
+  if(result.length){out.result={};result.forEach(r=>out.result[r.driver_number]={pos:r.position,dnf:r.dnf,dns:r.dns,dsq:r.dsq,gap:r.gap_to_leader})}
+  return out;
+}
+async function loadQuali(mk){
+  if(!mk)return null;say('Chargement : qualifications…');
+  const ss=await get('sessions?meeting_key='+mk+'&session_name=Qualifying').catch(()=>[]),q=ss[0];if(!q)return null;
+  await sleep(300);const res=await get('session_result?session_key='+q.session_key).catch(()=>[]);
+  await sleep(300);const laps=await get('laps?session_key='+q.session_key).catch(()=>[]);
+  await sleep(300);const rc=await get('race_control?session_key='+q.session_key).catch(()=>[]);
+  const out={res:res.map(r=>({n:r.driver_number,pos:r.position,dur:Array.isArray(r.duration)?r.duration:[r.duration??null,null,null]})),laps:{},rc:rc.map(x=>({msg:(x.message||'').toUpperCase(),date:x.date}))};
+  laps.forEach(l=>{if(l.is_pit_out_lap)return;(out.laps[l.driver_number]??=[]).push({s:[l.duration_sector_1,l.duration_sector_2,l.duration_sector_3]})});
+  return out;
+}
+async function loadAll(sk){SK=sk;R=await loadRace(sk);await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);await sleep(300);say('Chargement : championnat…');CHM=await loadChamp(sk).catch(()=>null);say('Source : OpenF1, données historiques')}
+
+/* ---------- Les 7 blocs fixes du récit ---------- */
+const BLOCS=[['verdict','En une phrase'],['grille','La grille'],['depart','Le départ'],['strategie','La stratégie'],['tournant','Le tournant'],['gagnants','Gagnants et perdants'],['championnat','Le championnat']];
+let BL=[];
+function autoBloc(id){
+  const rr=recitRace(A,R),br=recitBridge(A,QI),st=A.key.find(e=>e.title==='Départ'),top=(ord=>ord?ord.slice(0,4).map(d=>d.code):[])(A.ds.slice().sort((a,b)=>A.gr[a.n]-A.gr[b.n]));
+  const fin=A.ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place),w=fin[0],s2=fin[1];
+  switch(id){
+    case 'verdict':return rr[0]?{texte:rr[0],preuve:w&&s2?{type:'ecart',a:w.code,b:s2.code,de:1,a_tour:A.N}:null}:null;
+    case 'grille':{if(QI)return {texte:QI.P.slice(0,2).join(' '),preuve:{type:'qualif',n:6}};
+      return top.length?{texte:`Sur la grille : ${list(top.map((c,i)=>`P${i+1} ${c}`))}. Résultats des qualifications indisponibles.`,preuve:{type:'positions',pilotes:top,de:0,a_tour:5}}:null}
+    case 'depart':return st?{texte:st.txt,preuve:{type:'positions',pilotes:top,de:0,a_tour:A.S+4}}:null;
+    case 'strategie':{const b=br.find(x=>x.startsWith('Stratégies')),c=br.find(x=>x.startsWith('Dans le top 10'));return b?{texte:[b,c].filter(Boolean).join(' '),preuve:{type:'relais'}}:null}
+    case 'tournant':{const ld=A.lead,last=ld[ld.length-1],x=rr.find(s=>s.startsWith('Coup décisif'));
+      if(!last)return null;
+      if(ld.length===1)return {texte:`${last.d.code} mène du premier au dernier tour (${A.N} tours) : aucun changement de leader.`,preuve:w&&s2?{type:'ecart',a:w.code,b:s2.code,de:1,a_tour:A.N}:null};
+      const who=[...new Set(ld.slice(-3).map(l=>l.d.code))];
+      return {texte:x||`${last.d.code} prend définitivement la tête au tour ${last.a}.`,preuve:{type:'positions',pilotes:who,de:Math.max(0,last.a-8),a_tour:Math.min(A.N,last.a+5)}}}
+    case 'gagnants':{const b=br.filter(x=>/remontée|chute/.test(x)),mv=[];
+      const f=A.ds.filter(d=>!d.dnf).map(d=>({d,v:A.gr[d.n]-d.place})).sort((a,b)=>b.v-a.v);
+      if(f[0]&&f[0].v>=3)mv.push(f[0].d.code);if(f.length&&f[f.length-1].v<=-3)mv.push(f[f.length-1].d.code);
+      return {texte:b.length?b.join(' '):br[0],preuve:mv.length?{type:'positions',pilotes:mv,de:0,a_tour:A.N}:{type:'positions',pilotes:top.slice(0,3),de:0,a_tour:A.N}}}
+    case 'championnat':return champBloc();
+    default:return null}}
+/* ---------- Championnat : classements officiels de la saison jusqu'à cette course ---------- */
+const CHAMP={};
+async function loadChamp(sk){
+  const cur=SES[sk];if(!cur)return null;const y=(cur.date_start||'').slice(0,4);
+  if(!CHAMP[y]){
+    const all=(await get('sessions?year='+y)).filter(x=>!x.is_cancelled&&(x.session_name==='Race'||x.session_name==='Sprint'));
+    const past=all.filter(x=>Date.parse(x.date_start)<Date.now()),ks=past.map(x=>x.session_key),want=new Set(ks);let res=[];
+    try{await sleep(300);res=(await get(`session_result?session_key>=${Math.min(...ks)}&session_key<=${Math.max(...ks)}`)).filter(r=>want.has(r.session_key));if(!res.length)throw 0}
+    catch(e){res=[];for(const x of past){await sleep(350);res.push(...await get('session_result?session_key='+x.session_key).catch(()=>[]))}}
+    CHAMP[y]={all,past,res}}
+  return CHAMP[y];
+}
+const PTS={Race:[25,18,15,12,10,8,6,4,2,1],Sprint:[8,7,6,5,4,3,2,1]};
+function champBloc(){
+  const cur=SES[SK];if(!CHM||!cur)return null;
+  const code=n=>R.drivers.find(d=>d.n===n)?.code||'n°'+n;
+  const by={};CHM.res.forEach(r=>(by[r.session_key]??=[]).push(r));
+  const upto=CHM.past.filter(x=>x.date_start<=cur.date_start&&by[x.session_key]);
+  const tally=ss=>{const p={};ss.forEach(x=>by[x.session_key].forEach(r=>{const v=Number.isFinite(r.points)?r.points:(!r.dsq&&r.position?PTS[x.session_name][r.position-1]||0:0);p[r.driver_number]=(p[r.driver_number]||0)+v}));
+    return Object.entries(p).map(([n,v])=>({n:+n,v})).sort((a,b)=>b.v-a.v)};
+  const after=tally(upto),before=tally(upto.filter(x=>x.meeting_key!==cur.meeting_key));
+  if(after.length<2)return null;
+  const [L,S]=after,gap=L.v-S.v,races=upto.filter(x=>x.session_name==='Race').length;
+  const lastRace=!CHM.all.some(x=>x.session_name==='Race'&&x.date_start>cur.date_start);
+  const P=[];
+  P.push(lastRace?`${code(L.n)} termine la saison en tête du championnat avec ${L.v} pts, ${gap} de plus que ${code(S.n)}.`:`Après ${races} Grand${races>1?'s':''} Prix, ${code(L.n)} mène le championnat avec ${L.v} pts, ${gap} d'avance sur ${code(S.n)}.`);
+  if(before.length>1){const bL=before[0],bg=before[0].v-before[1].v;
+    if(bL.n!==L.n)P.push(`Il prend la tête à ${code(bL.n)}, qui menait avant ce week-end.`);
+    else if(gap!==bg)P.push(`Son avance ${gap>bg?'grandit':'fond'} : ${bg} pts avant ce week-end.`)}
+  const wk=tally(upto.filter(x=>x.meeting_key===cur.meeting_key));
+  if(wk[0])P.push(`Meilleure récolte du week-end : ${code(wk[0].n)}, ${wk[0].v} pts${upto.some(x=>x.meeting_key===cur.meeting_key&&x.session_name==='Sprint')?' (sprint compris)':''}.`);
+  return {texte:P.join(' ')};
+}
+function renderBlocs(){
+  BL=BLOCS.map(([id])=>{try{return autoBloc(id)}catch(e){return null}});
+  $('#blocs').innerHTML=BLOCS.map(([id,tt],i)=>{const b=BL[i];
+    return `<div class="bloc"><h3><span>${i+1}</span>${tt}</h3><p>${esc(b?b.texte:'Données insuffisantes pour ce bloc.')}</p>${b?.preuve?`<details class="proof" data-i="${i}"><summary>Voir la preuve</summary><div class="pbox"></div></details>`:''}</div>`}).join('');
+  $('#blocs').querySelectorAll('details.proof').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)drawProof(d.querySelector('.pbox'),BL[+d.dataset.i].preuve)}));
+}
+function line(box,ser,o){
+  box.innerHTML=`<div class="leg">${ser.map(s=>`<span><i style="background:${s.dash?`repeating-linear-gradient(90deg,${s.col} 0 4px,transparent 4px 7px)`:s.col}"></i>${esc(s.name)}</span>`).join('')}</div><div class="pfig"></div><p class="pcap">${esc(o.cap||'')}</p>`;
+  const f=box.querySelector('.pfig'),W=f.clientWidth,H=f.clientHeight,all=ser.flatMap(s=>s.pts);if(!W||!all.length)return;
+  const x0=Math.min(...all.map(p=>p[0])),x1=Math.max(...all.map(p=>p[0]));let y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));
+  if(o.zero){y0=Math.min(y0,0);y1=Math.max(y1,0)}if(o.int){y0=Math.floor(y0)-.3;y1=Math.ceil(y1)+.3}if(y1-y0<1){y1+=.5;y0-=.5}
+  const m={l:34,r:10,t:8,b:22},X=x=>m.l+(x-x0)/Math.max(1,x1-x0)*(W-m.l-m.r),Y=y=>{const k=(y-y0)/(y1-y0);return o.invert?m.t+k*(H-m.t-m.b):H-m.b-k*(H-m.t-m.b)};
+  let s='';
+  A.periods.forEach(p=>{if(p.b<x0||p.a>x1)return;const a=X(Math.max(x0,p.a-.5)),b=X(Math.min(x1,p.b+.5));s+=`<rect x="${a}" y="${m.t}" width="${Math.max(3,b-a)}" height="${H-m.t-m.b}" fill="var(--sc)" opacity=".3"/>`});
+  const ticks=o.int?[...new Set([Math.ceil(y0),Math.round((y0+y1)/2),Math.floor(y1)])]:[y0,(y0+y1)/2,y1].map(v=>Math.round(v*10)/10);
+  ticks.forEach(v=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-5}" y="${Y(v)+4}" text-anchor="end">${o.int?'P'+v:fr(v)}</text>`});
+  if(o.zero)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)"/>`;
+  [...new Set([x0,Math.round((x0+x1)/2),x1])].forEach(v=>s+=`<text x="${X(v)}" y="${H-5}" text-anchor="middle">T${v}</text>`);
+  ser.forEach(se=>{s+=`<path d="${se.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${se.col}" stroke-width="2.5" stroke-linejoin="round"${se.dash?' stroke-dasharray="6 4"':''}/>`});
+  f.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+}
+function drawProof(box,p){
+  const code=c=>A.byCode[c],rng=(a,b)=>{const o=[];for(let l=Math.max(0,a??1);l<=Math.min(A.N,b??A.N);l++)o.push(l);return o};
+  const styl=ds=>{const used=new Set();return ds.map(d=>{const c=col(d.col),dash=used.has(c);used.add(c);return {c,dash}})};
+  try{
+    if(p.type==='ecart'){const a=code(p.a),b=code(p.b);if(!a||!b)throw 0;
+      const pts=rng(p.de,p.a_tour).map(l=>{const x=A.end(a.n,l),y=A.end(b.n,l);return x!=null&&y!=null?[l,y-x]:null}).filter(Boolean);
+      line(box,[{name:`${b.code} par rapport à ${a.code}`,col:col(b.col),pts}],{zero:true,cap:`Écart de ${b.code} sur ${a.code} à chaque passage sur la ligne, en secondes. Au-dessus de zéro : ${b.code} est derrière ; en dessous : devant. Bandes jaunes : neutralisations.`})}
+    else if(p.type==='positions'){const ps=(p.pilotes||[]).map(code).filter(Boolean),sty=styl(ps);
+      line(box,ps.map((d,i)=>({name:d.code,col:sty[i].c,dash:sty[i].dash,pts:rng(p.de??0,p.a_tour).map(l=>[l,l===0?A.gr[d.n]:A.pos[d.n][l]]).filter(q=>q[1]!=null)})),{invert:true,int:true,cap:`Position à chaque passage sur la ligne${(p.de??0)===0?' (tour 0 : place sur la grille)':''}. Pointillés : second pilote d'une même équipe.`})}
+    else if(p.type==='rythme'){const ps=(p.pilotes||[]).map(code).filter(Boolean),de=p.de??2,fin=p.a_tour??A.N;
+      const rows=ps.map(d=>{const v=[];for(let l=Math.max(2,de);l<=Math.min(fin,d.N);l++){if(A.neutral[l]||A.pitSet[d.n].has(l))continue;v.push(A.Lp(d.n)[l].dur??A.t(d.n,l))}return {d,v:median(v),n:v.length}}).filter(r=>r.n).sort((a,b)=>a.v-b.v);
+      if(!rows.length)throw 0;const best=rows[0].v;
+      box.innerHTML=`<div class="rows">${rows.map(r=>`<b style="color:${col(r.d.col)}">${esc(r.d.code)}</b><span>${fmtLap(r.v)}</span><span class="v">${r.v===best?'référence':'+'+fr(r.v-best,3)+' s/tour'}</span>`).join('')}</div><p class="pcap">Temps au tour médian des tours ${de} à ${fin}, sans les tours d'arrêt ni de neutralisation (${rows.map(r=>`${r.d.code} : ${r.n} tours`).join(', ')}).</p>`}
+    else if(p.type==='relais'){const ps=(p.pilotes?p.pilotes.map(code):A.ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place).slice(0,6)).filter(Boolean);
+      box.innerHTML=`<div class="rows" style="grid-template-columns:auto minmax(0,1fr)">${ps.map(d=>`<b>${esc(d.code)}</b><div class="st">${d.stints.map(s=>`<span class="${/^[SMHIW]$/.test(s.c)?s.c:'x'}" style="width:${(s.to-s.from+1)/A.N*100}%"></span>`).join('')}</div>`).join('')}</div><p class="pcap">Relais sur ${A.N} tours : rouge tendres, jaune mediums, gris durs. Arrêts (tour d'entrée) : ${ps.map(d=>`${d.code} ${A.stops.filter(s=>s.d===d).map(s=>'T'+s.i).join(', ')||'aucun'}`).join(' · ')}.</p>`}
+    else if(p.type==='qualif'){if(!Q)throw 0;const D={};R.drivers.forEach(d=>D[d.n]=d);
+      const bt=r=>{for(let k=2;k>=0;k--)if(r.dur?.[k]!=null)return r.dur[k]},res=Q.res.filter(r=>r.pos!=null&&bt(r)).sort((a,b)=>a.pos-b.pos).slice(0,p.n||6),p0=bt(res[0]);
+      box.innerHTML=`<div class="rows">${res.map(r=>`<b>P${r.pos}</b><span>${esc(D[r.n]?.code||r.n)}</span><span class="v">${fmtLap(bt(r))}${r.pos>1?` · +${fr(bt(r)-p0,3)}`:''}</span>`).join('')}</div><p class="pcap">Meilleur temps dans la dernière partie de qualif atteinte.</p>`}
+    else throw 0;
+  }catch(e){box.innerHTML='<p class="pcap">Preuve indisponible avec ces données.</p>'}
+}
+
+/* ---------- Rendu ---------- */
+function render(){
+  const {ds,N,key,rest}=A,w=ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place)[0];
+  $('#head').textContent=w?`Victoire de ${w.code}`:'Course';
+  $('#kick').textContent=`${N} tours. Calculé depuis les données OpenF1.`;
+  renderBlocs();
+  const para=(el,P,na)=>{$(el).innerHTML=P.length?P.map(x=>`<p>${esc(x)}</p>`).join(''):`<p class="na">${esc(na)}</p>`};
+  para('#rq',QI?QI.P:[],R.demo?'Pas de qualifs en mode simulé.':'Données de qualifications indisponibles pour ce week-end.');
+  para('#rc',recitRace(A,R),'');
+  para('#rb',recitBridge(A,QI),'');
+  $('#mom').innerHTML=key.length?key.map((e,i)=>`<li><span class="num">${i+1}</span><div><h4><span>${laps(e.a,e.b)}</span>${esc(e.title)}</h4><p>${esc(e.txt)}</p></div></li>`).join(''):'<li class="na">Aucun fait marquant détecté.</li>';
+  $('#moreBox').hidden=!rest.length;
+  $('#more').innerHTML=rest.map(e=>`<p><span class="lapb">${laps(e.a,e.b)}</span><b>${esc(e.title)}.</b> ${esc(e.txt)}</p>`).join('');
+  drawFrise();
+}
+const fig=$('#fig');
+function drawFrise(){
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W||!A)return;
+  const N=A.N,ml=14,mr=14,y=62,X=l=>ml+(l-1)/Math.max(1,N-1)*(W-ml-mr);
+  let s=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`;
+  A.periods.forEach(p=>{const a=X(p.a)-3,b=X(p.b)+3;s+=`<rect x="${a}" y="${y-3}" width="${b-a}" height="6" rx="3" fill="var(--sc)"/><text x="${(a+b)/2}" y="${y+17}" text-anchor="middle">${p.type==='RED'?'Rouge':p.type}</text>`});
+  const step=W<420?20:10,ticks=[1];for(let l=step;l<N-step/3;l+=step)ticks.push(l);ticks.push(N);
+  s+=ticks.map(l=>`<text x="${X(l)}" y="${H-4}" text-anchor="middle">T${l}</text>`).join('');
+  const ev=A.key,px=ev.map(e=>X(e.l)),gap=Math.min(26,(W-ml-mr-22)/Math.max(1,ev.length-1)),r=Math.min(11,gap/2-1),mx=px.slice();
+  for(let i=1;i<mx.length;i++)mx[i]=Math.max(mx[i],mx[i-1]+gap);
+  const over=mx.length?mx[mx.length-1]-(W-mr-r):0;
+  if(over>0)for(let i=mx.length-1;i>=0;i--)mx[i]=Math.min(mx[i]-over,i<mx.length-1?mx[i+1]-gap:Infinity);
+  for(let i=0;i<mx.length;i++)mx[i]=Math.max(mx[i],ml+r+gap*i);
+  ev.forEach((e,i)=>{const cy=30;
+    s+=`<path d="M${mx[i]} ${cy}L${mx[i]} ${cy+12}L${px[i]} ${y-6}L${px[i]} ${y}" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${mx[i]}" cy="${cy}" r="${r}" fill="var(--ink)"/>${r>=8?`<text class="n" x="${mx[i]}" y="${cy+4.5}" text-anchor="middle">${i+1}</text>`:''}`});
+  fig.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+}
+const ro=new ResizeObserver(drawFrise);ro.observe(fig);
+function run(){try{A=analyse(R);try{QI=Q?analyseQuali(Q,R):null}catch(e){QI=null}render()}catch(err){$('#src').className='src warn';$('#src').textContent='Analyse impossible pour cette course ('+err.message+').'}}
+$('#sess').addEventListener('change',async e=>{try{await loadAll(e.target.value);run()}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
+(async()=>{
+  try{const sk=await loadSessions();await loadAll(sk)}
+  catch(e){R=demo();R.demo=true;Q=null;CH=null;$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
+    $('#src').className='src warn';$('#src').textContent='Course simulée : OpenF1 n\'est pas joignable depuis cet aperçu. Hébergée sur GitHub Pages, la page charge les vraies courses.'}
+  run();
+})();
+}
+</script>
