@@ -17,10 +17,12 @@ body{display:flex;flex-direction:column;height:100dvh}
 #pages{flex:1;min-height:0;display:flex;flex-direction:column}
 .view{flex:1;position:relative;min-height:0}
 #pages{position:relative}
-.vtools{position:absolute;top:6px;right:8px;z-index:3;display:flex;gap:4px;align-items:center}
+.vbar{position:absolute;top:0;left:0;right:0;height:36px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px;z-index:3}
+.vbar[hidden]{display:none}
+.view.tb .vchart{top:36px}
+.vtools{display:flex;gap:4px;align-items:center}
 .vtools button,.vtools select{font:600 12px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;min-height:28px;padding:0 10px;cursor:pointer}
 .vtools button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.vtools:empty{display:none}
 .tick{flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:6px max(12px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);cursor:pointer;overflow:hidden}
 .tick .tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 .tick .tt b{font:700 16px "Barlow Condensed",sans-serif;margin-right:6px}
@@ -54,7 +56,7 @@ body{display:flex;flex-direction:column;height:100dvh}
 .vchart{position:absolute;inset:0;max-width:652px;margin:0 auto}
 .vchart>svg{position:absolute;inset:0;width:100%;height:100%}
 .vchart{touch-action:none}
-.zreset{position:absolute;top:40px;right:8px;z-index:3;font:600 12px Inter,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:14px;min-height:28px;padding:0 12px;cursor:pointer}
+.zreset{font:600 12px Inter,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:14px;min-height:28px;padding:0 12px;cursor:pointer}
 .vchart svg text{font:10px Inter,sans-serif;fill:var(--mute)}
 .vchart svg text.c{font:700 11px "Barlow Condensed",sans-serif}
 .vchart svg text.n{font:700 11px "Barlow Condensed",sans-serif;fill:#fff}
@@ -247,8 +249,8 @@ ul.wl li{margin-bottom:6px}
 </header>
 <main id="pages">
   <section class="view" id="view">
-    <div class="vtools" id="vtools"></div>
-    <div class="vchart" id="vchart"><div class="ttip" id="vtip"></div><button type="button" class="zreset" id="zreset" hidden>Tout voir</button></div>
+    <div class="vbar" id="vbar"><div class="vtools" id="vtools"></div><button type="button" class="zreset" id="zreset" hidden>Tout voir</button></div>
+    <div class="vchart" id="vchart"><div class="ttip" id="vtip"></div></div>
     <div class="vpane" id="v-ladder" hidden></div>
     <div class="vpane" id="v-map" hidden><div class="mapmsg" id="mapmsg"></div></div>
     <div class="vpane" id="v-class" hidden><div class="wrap">
@@ -1175,12 +1177,12 @@ const whoOf=(t,x)=>{for(const src of [t,x])for(const m of String(src||'').matchA
 /* fenêtre affichée : du départ à l'instant du rejeu (pleine largeur), ou zoom choisi au doigt */
 let ZW=null;
 const nowT=()=>Math.max(60,T>=TEND?TEND:T);
-function domain(){const hi=nowT();if(!ZW)return [0,hi];const span=Math.min(ZW[1]-ZW[0],hi),a=Math.max(0,Math.min(ZW[0],hi-span));return [a,a+span]}
-function setZW(a,b){const hi=nowT();let span=Math.max(30,Math.min(b-a,hi));if(span>=hi*0.98){ZW=null}else{a=Math.max(0,Math.min(a,hi-span));ZW=[a,a+span]}if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}
+function domain(){const hi=nowT();if(!ZW)return [0,hi];const span=Math.min(ZW.b-ZW.a,hi);if(ZW.f)return [Math.max(0,hi-span),hi];const a=Math.max(0,Math.min(ZW.a,hi-span));return [a,a+span]}
+function setZW(a,b){const hi=nowT();let span=Math.max(30,Math.min(b-a,hi));if(span>=hi*0.98){ZW=null}else{a=Math.max(0,Math.min(a,hi-span));ZW={a,b:a+span,f:a+span>=hi-span*0.02}}if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}
 function drawLive(rows,lap,force){
   if(!P)return;const fin=T>=TEND,done=fin?P.N:Math.max(0,...rows.map(r=>r.done)),L=lastFacts();
   const hasI=TM&&Object.keys(TM.I||{}).length>0;
-  const key=Math.floor(T/2)+'|'+(ZW?ZW.join(','):'')+'|'+L.map(e=>e.at+e.title).join('|')+'|'+VIEW+'|'+LEADX+'|'+FOCUS;if(!force&&key===LIVEKEY)return;LIVEKEY=key;
+  const key=Math.floor(T/2)+'|'+(ZW?(ZW.f?'f'+Math.round(ZW.b-ZW.a):ZW.a+','+ZW.b):'')+'|'+L.map(e=>e.at+e.title).join('|')+'|'+VIEW+'|'+LEADX+'|'+FOCUS;if(!force&&key===LIVEKEY)return;LIVEKEY=key;
   if(!['lead','focus','pos'].includes(VIEW))return;
   $('#zreset').hidden=!ZW;
   const box=$('#vchart');box.querySelector('svg')?.remove();GT=null;$('#vtip').style.display='none';const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
@@ -1208,9 +1210,11 @@ function drawLive(rows,lap,force){
   else{
     /* écart au leader de chaque pilote ; Tête : fenêtre 0..LEADX ; Focus : écart relatif au pilote choisi, ±FOCR */
     const lapGap=(d,l)=>{const Ld=P.ord[l]?.[0];if(!Ld||P.end(d.n,l)==null)return null;return P.end(d.n,l)-P.end(Ld.n,l)};
-    const raw=d=>{if(hasI)return (TM.I[d.n]||[]).filter(q=>q[0]>=0&&q[0]<=T&&typeof q[1]==='number').map(q=>[q[0],q[1]]);
+    const SMW=16,SM={},sm=d=>{if(SM[d.n])return SM[d.n];const a=(TM.I[d.n]||[]).filter(q=>q[0]>=0&&q[0]<=T&&typeof q[1]==='number'),o=[];let j=0,sum=0;
+      for(let i=0;i<a.length;i++){sum+=a[i][1];while(a[i][0]-a[j][0]>SMW){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SM[d.n]=o};
+    const raw=d=>{if(hasI)return sm(d).slice();
       const o=[];for(let l=1;l<=Math.min(done,d.N);l++){const v=lapGap(d,l),t=te(l);if(v!=null&&t!=null)o.push([t,v])}return o};
-    const gAt0=(d,t)=>{if(hasI){const q=lastAt(TM.I[d.n],t);return q&&typeof q[1]==='number'?q[1]:null}return lapGap(d,Math.min(done,lapAt(t)))};
+    const gAt0=(d,t)=>{if(hasI){const q=lastAt(sm(d),t);return q?q[1]:null}return lapGap(d,Math.min(done,lapAt(t)))};
     const foc=VIEW==='focus'?(P.ds.find(d=>d.n===FOCUS)||rows[0]?.d):null;if(foc)FOCUS=foc.n;
     const val=(d,t,g)=>foc?(d===foc?0:(()=>{const f=gAt0(foc,t);return f==null?null:g-f})()):g;
     const lo=foc?-FOCR:0,hi=foc?FOCR:LEADX;
@@ -1256,7 +1260,7 @@ function drawLive(rows,lap,force){
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
 function setView(v){VIEW=v;
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));
-  const chart=['lead','focus','pos'].includes(v);$('#vchart').hidden=!chart;$('#v-ladder').hidden=v!=='ladder';$('#v-map').hidden=v!=='map';$('#v-class').hidden=v!=='class';$('#v-recit').hidden=v!=='recit';
+  const chart=['lead','focus','pos'].includes(v);$('#vbar').hidden=!chart;$('#view').classList.toggle('tb',chart);$('#vchart').hidden=!chart;$('#v-ladder').hidden=v!=='ladder';$('#v-map').hidden=v!=='map';$('#v-class').hidden=v!=='class';$('#v-recit').hidden=v!=='recit';
   renderTools();if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true);drawLadder(st.rows,true);drawMap(true)}}
 function renderTools(){const t=$('#vtools');
   if(VIEW==='lead')t.innerHTML=[5,10,20].map(x=>`<button type="button" data-x="${x}" aria-pressed="${LEADX===x}">${x} s</button>`).join('');
