@@ -993,7 +993,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.gl'),box=$('#de
   if(!e.target.closest('#def'))box.hidden=true});
 
 /* ---------- Bilan des places : chaque changement de place rangé dans une seule cause ---------- */
-const CAT={depart:'Départ',stands:'Stands',neutra:'Neutralisation',piste:'Piste',abandons:'Abandons',penal:'Pénalités',autre:'Autres'};
+const CAT={strat:'Stratégie',depart:'Départ',stands:'Stands',neutra:'Neutralisation',piste:'Piste',abandons:'Abandons',penal:'Pénalités',autre:'Autres'};
 const deX=X=>/^[AEIOUY]/.test(X)?'d\''+X:'de '+X;
 const sgn=v=>v>0?'+'+v:v<0?'−'+(-v):'0';
 let BI=[],MOM=[];
@@ -1035,7 +1035,12 @@ function moments(A,BI){
     A.ds.forEach(x=>{if(x===d||A.gr[x.n]>A.gr[d.n])return;if(!(x.dnf||(x.place??99)>d.place))return;
       const e=b.ev.filter(e=>e.dir>0&&e.over.includes(x)).pop();if(!e)return;
       const k=e.l+'|'+e.cat+'|'+d.n;if(!M.has(k))M.set(k,{l:e.l,cat:e.cat,d,over:[]});M.get(k).over.push(x)})});
-  return [...M.values()].sort((a,b)=>a.l-b.l||a.d.place-b.d.place);
+  /* places prises pendant les arrêts d'adversaires qui s'arrêtent plus souvent : une seule explication, la stratégie */
+  const nst=d=>A.stops.filter(s=>s.d===d).length,out=[],strat=new Map();
+  [...M.values()].forEach(m=>{
+    if(m.cat==='stands'&&!A.pitSet[m.d.n]?.has(m.l)&&m.over.every(x=>nst(x)>nst(m.d))){const g=strat.get(m.d)||{l:m.l,l2:m.l,cat:'strat',d:m.d,over:[]};g.l2=Math.max(g.l2,m.l);g.l=Math.min(g.l,m.l);m.over.forEach(x=>{if(!g.over.includes(x))g.over.push(x)});strat.set(m.d,g)}
+    else out.push(m)});
+  return out.concat([...strat.values()]).sort((a,b)=>a.l-b.l||a.d.place-b.d.place);
 }
 const CATW={depart:'au départ',stands:'aux stands',neutra:'grâce à une neutralisation',piste:'en piste',abandons:'sur abandon',penal:'sur pénalité'};
 function momText(m){
@@ -1044,6 +1049,10 @@ function momText(m){
   const dPit=A.pitSet[m.d.n]?.has(m.l),xPit=m.over.every(x=>A.pitSet[x.n]?.has(m.l));
   switch(m.cat){
     case 'depart':return `${D} passe ${X} au départ.`;
+    case 'strat':{const nd=A.stops.filter(s=>s.d===m.d).length,nx=[...new Set(m.over.map(x=>A.stops.filter(s=>s.d===x).length))],per=m.l2>m.l?`aux tours ${m.l} à ${m.l2}`:`au tour ${m.l}`;
+      const fois=n=>n===1?'une fois':n+' fois',dur=pl?'leurs arrêts':'son arrêt';
+      if(nd===0)return `${D} n'est pas encore passé au stand, contrairement à ${X} : il est passé devant pendant ${dur} (${per}).`;
+      return A.finished?`${D} ne s'arrête qu'${fois(nd)}, contre ${list(nx.map(String))} pour ${X} : il passe devant pendant ${dur} (${per}) et reste devant.`:`${D} s'est arrêté ${fois(nd)}, contre ${list(nx.map(String))} pour ${X} : il est passé devant pendant ${dur} (${per}).`}
     case 'piste':{const e=A.key.concat(A.rest).find(e=>e.l===m.l&&e.title.startsWith(D)&&xs.some(c=>e.title.includes(c)));
       return e&&/Pourquoi/.test(e.txt)?`${D} passe ${X} en piste.${e.txt.slice(e.txt.indexOf(' Pourquoi'))}`:`${D} passe ${X} en piste.`}
     case 'stands':{
@@ -1124,7 +1133,7 @@ function renderWatch(rows,lap){
   box.hidden=!W.length;$('#wlist').innerHTML=W.slice(0,3).map(w=>`<li>${gl(esc(w))}</li>`).join('');
 }
 
-const howWin=e=>{const X=list(e.over.map(x=>x.code));return {depart:`au départ, en passant ${X}`,abandons:`au tour ${e.l}, sur l'abandon ${deX(X)}`,penal:`sur la pénalité ${deX(X)}`,neutra:`au tour ${e.l}, en passant ${X} grâce à la neutralisation`,stands:`au tour ${e.l}, en passant ${X} aux stands`,piste:`au tour ${e.l}, en passant ${X} en piste`}[e.cat]||`au tour ${e.l}`};
+const howWin=e=>{const X=list(e.over.map(x=>x.code));return {strat:`grâce à sa stratégie, avec moins d'arrêts que ${X}`,depart:`au départ, en passant ${X}`,abandons:`au tour ${e.l}, sur l'abandon ${deX(X)}`,penal:`sur la pénalité ${deX(X)}`,neutra:`au tour ${e.l}, en passant ${X} grâce à la neutralisation`,stands:`au tour ${e.l}, en passant ${X} aux stands`,piste:`au tour ${e.l}, en passant ${X} en piste`}[e.cat]||`au tour ${e.l}`};
 
 /* ---------- Duels : écart avec la voiture devant, rapprochement, secteurs ---------- */
 const valid=(n,l)=>l>1&&!!P.Lp(n)[l]&&!P.pitSet[n]?.has(l)&&!P.neutral[l];
