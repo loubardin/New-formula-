@@ -641,7 +641,7 @@ function eventsAt(P,l){
     mm=s.match(/(?:(TURN \d+) )?INCIDENT INVOLVING CARS? (.+?) (NOTED|UNDER INVESTIGATION|WILL BE INVESTIGATED AFTER THE RACE|REVIEWED NO FURTHER INVESTIGATION|NO FURTHER ACTION)(?:[^-–]*[-–] ?([A-Z ]+))?/);
     if(mm){const who=[...mm[2].matchAll(/\((\w+)\)/g)].map(z=>z[1]),where=mm[1]?` au virage ${mm[1].slice(5)}`:'',w=mm[4]?` (${reason(mm[4])}${/PRACTICE START/.test(s)?', départ d\'essai':''})`:'';
       const TX={NOTED:['Incident noté',`La direction de course note un incident impliquant ${list(who)}${where}${w}.`],'UNDER INVESTIGATION':['Enquête ouverte',`Les commissaires enquêtent sur ${list(who)}${where}${w}.`],'WILL BE INVESTIGATED AFTER THE RACE':['Enquête après la course',`L'incident impliquant ${list(who)}${where}${w} sera examiné après l'arrivée.`],'REVIEWED NO FURTHER INVESTIGATION':['Sans suite',`Incident ${list(who)}${where} examiné : pas d'enquête.`],'NO FURTHER ACTION':['Sans suite',`Incident ${list(who)}${where} : aucune sanction.`]}[mm[3]];
-      add(TX[0],TX[1],/INVESTIGAT/.test(mm[3])&&who.length>0,x.at);return}
+      add(TX[0],TX[1],/INVESTIGAT/.test(mm[3])&&who.some(c=>{const d=byCode[c];return d&&(pos[d.n][Math.max(1,Math.min(l,d.N))]??99)<=10}),x.at);return}
     if(/(VSC|VIRTUAL SAFETY CAR|SAFETY CAR) DEPLOYED/.test(s)){const gone=ds.filter(d=>d.N>=l-2&&d.N<l&&d.N<N).map(d=>d.code),inc=(R.rc||[]).filter(y=>y.lap>=l-2&&y.lap<=l&&/COLLISION/.test(y.msg)).flatMap(y=>[...y.msg.matchAll(/\((\w+)\)/g)].map(z=>z[1]));
       add(/VSC|VIRTUAL/.test(s)?'VSC':'Safety car',`Neutralisation déployée.${gone.length?` Cause probable : ${list(gone)} ${gone.length>1?'ont':'a'} cessé de boucler des tours.`:inc.length?` Cause probable : l'accrochage entre ${list([...new Set(inc)])}.`:''} Un arrêt maintenant coûte beaucoup moins de temps.`,true,x.at)}});
   if(neutral[l]&&!neutral[l-1]&&!(R.rc||[]).some(x=>x.lap===l&&/DEPLOYED/.test(x.msg)))add('Neutralisation probable','Tout le plateau ralentit nettement dans ce tour : VSC ou safety car probable.',true);
@@ -688,12 +688,12 @@ function eventsAt(P,l){
     Object.values(teams).forEach(p=>{if(p.length!==2)return;const [a,b]=p,da=[],db=[];
       for(let k=l-7;k<=l;k++){if(k<2||neutral[k]||pitSet[a.n].has(k)||pitSet[b.n].has(k))continue;da.push(t(a.n,k));db.push(t(b.n,k))}
       if(da.length<5)return;const d=median(db)-median(da);if(Math.abs(d)<.4)return;
-      const fast=d>0?a:b,slow=d>0?b:a,tf=tyre(fast.n,l),tsl=tyre(slow.n,l),same=tf&&tsl&&tf.c===tsl.c&&Math.abs(tf.age-tsl.age)<=5;
+      const fast=d>0?a:b,slow=d>0?b:a,tf=tyre(fast.n,l),tsl=tyre(slow.n,l),same=tf&&tsl&&tf.c===tsl.c&&Math.abs(tf.age-tsl.age)<=5;if(!same)return;
       add(`${slow.code} plus lent que ${fast.code}`,`${slow.code} perd ${fr(Math.abs(d),1)} s par tour sur son coéquipier ${fast.code} depuis 8 tours, avec la même voiture${same?` et des pneus comparables : problème probable sur sa voiture`:tf&&tsl?` (${CMP[tsl.c]} de ${tsl.age} tours contre ${CMP[tf.c]} de ${tf.age})`:''}.`,(pos[slow.n][l]??99)<=6)})}
   for(let i=1;i<Math.min(6,o.length);i++){const A=o[i-1],B=o[i];if(!A.team||A.team!==B.team)continue;
     const close=k=>k>=2&&!neutral[k]&&!pitSet[A.n].has(k)&&!pitSet[B.n].has(k)&&pos[B.n][k]===pos[A.n][k]+1&&end(B.n,k)-end(A.n,k)<1.2;
     if(close(l)&&close(l-1)&&close(l-2)&&close(l-3)&&!close(l-4))add(`${B.code} bloqué derrière ${A.code}`,`${B.code} reste dans la seconde de son coéquipier ${A.code} depuis 4 tours sans le passer (P${i+1}).`,i<3)}
-  if(l===N&&o[0]){const w=o[0],s=o[1];add(`Victoire de ${w.code}`,`${w.code} franchit la ligne en tête${s?`, ${fr(end(s.n,N)-end(w.n,N),1)} s devant ${s.code}`:''}. Classement officiel à confirmer (pénalités).`,true,end(w.n,N))}
+  if(l===N&&o[0]){const w=o[0],s=o[1],og=s?R.result?.[s.n]?.gap:null,g=typeof og==='number'?og:s?end(s.n,N)-end(w.n,N):null;add(`Victoire de ${w.code}`,`${w.code} franchit la ligne en tête${s?(g!=null&&g>=0.05?`, ${fr(g,1)} s devant ${s.code}`:`, devant ${s.code}`):''}.${R.result?'':' Classement officiel à confirmer (pénalités).'}`,true,end(w.n,N))}
   return E;
 }
 function streamPasses(P,TM){
@@ -1134,7 +1134,7 @@ function drawLive(rows,lap,force){
     const q=pts[pts.length-1];if(!q)return;const out=d.N<done&&d.N<N;
     s+=out?`<text x="${X(q[0])+3}" y="${Y(q[1])+3}" fill="var(--mute)">✕</text>`:`<text class="c" x="${X(q[0])+4}" y="${Y(q[1])+4}" fill="${c}">${esc(d.code)}</text>`});
   L.slice().reverse().forEach(e=>{const i=L.indexOf(e),d=whoOf(e.title),l=Math.max(1,Math.min(done,e.l||1)),p=d?P.pos[d.n][Math.min(l,d.N)]:1;if(p==null)return;
-    const cx=X(l),cy=Y(p);s+=`<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
+    const cx=X(l)-(l>=done?10:0),cy=Y(p);s+=`<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
   box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Positions des pilotes tour par tour">${s}</svg>`)}
 new ResizeObserver(()=>{if(P)drawLive(stateAt(T).rows,stateAt(T).lap,true)}).observe($('#pchart'));
 $('#last').addEventListener('click',e=>{if(e.target.closest('.gl'))return;const li=e.target.closest('li');if(li)li.classList.toggle('open')});
