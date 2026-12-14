@@ -2,25 +2,29 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Récit du week-end</title>
+<title>Course</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE work : débriefing d'après-course, lu en 2 minutes sur téléphone
-   IDEA la chronique du journaliste, confirmée par la feuille de chronométrage
-   PICTURE la frise de la course : neutralisations et faits clés numérotés
-   COLOUR blanc, encre noire, jaune VSC / safety car
-   TYPE Barlow Condensed (titres, tours) + Inter
-   LAYOUT une colonne : chronique, qualifs, course, fil chronologique, des qualifs à l'arrivée */
-:root{color-scheme:light;--bg:#ffffff;--ink:#111418;--mute:#5d6570;--line:#e7e9ec;--panel:#f4f5f7;--warn:#d81f26;--sc:#f2b705}
+/* Course : récit, classement et fil sur une seule horloge de rejeu, à la seconde.
+   À l'arrivée (position par défaut), le récit est complet ; pendant le rejeu, tout ne lit que ce qui s'est déjà passé.
+   Blanc, encre noire, jaune neutralisation, rouge attaque. Barlow Condensed (chiffres, titres) + Inter. Une colonne, téléphone d'abord. */
+:root{color-scheme:light;--bg:#ffffff;--ink:#111418;--mute:#5d6570;--line:#e7e9ec;--panel:#f4f5f7;--hot:#d81f26;--hotbg:#fdecec;--warn:#d81f26;--sc:#f2b705;--pur:#7b1fd1;--grn:#0a8f37;--yel:#9a6f00}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:620px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:12px;border-bottom:1px solid var(--line)}
-h1{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
-select{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:8px;max-width:100%;min-height:40px}
-.src{font-size:12px;color:var(--mute);margin-top:6px}
+header.hdr{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.hd{display:flex;align-items:center;gap:10px;padding-top:10px}
+.hd .t{flex:1}
+h1{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0}
+select{font:inherit;font-size:13px;color:var(--mute);background:none;border:0;padding:2px 0;max-width:100%}
+.lap{font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.lap small{font-size:15px;color:var(--mute)}
+.status{display:inline-block;margin-top:4px;font:600 12px/1 Inter,sans-serif;padding:4px 8px;border-radius:4px;background:#e7f6ec;color:var(--grn)}
+.status.n{background:#fff4cc;color:#7a5a00}
+.status.f{background:var(--ink);color:#fff}
+.src{font-size:12px;color:var(--mute);padding:4px 0 8px}
 .src.warn{color:var(--warn)}
 section{padding-block:18px;border-bottom:1px solid var(--line)}
 h2{font:700 26px/1.12 "Barlow Condensed",sans-serif;margin:0 0 6px}
@@ -28,31 +32,14 @@ h3{font:700 19px/1.2 "Barlow Condensed",sans-serif;margin:16px 0 4px}
 .kick{font-size:14px;color:var(--mute);margin:0 0 6px}
 .recit p{margin:0 0 6px;font-size:15px}
 .na{color:var(--mute);font-size:14px}
-.chron{background:var(--panel);border-radius:10px;padding:14px 14px 8px;margin-top:10px}
-.chron h3{margin-top:0}
-.chron p{margin:0 0 8px}
-.chron .srcs{font-size:12px;color:var(--mute)}
-.chron .srcs a{color:var(--mute)}
-.fig{position:relative;height:104px;margin:10px 0 14px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-svg text{font:11px Inter,sans-serif;fill:var(--mute)}
-svg text.n{font:700 13px "Barlow Condensed",sans-serif;fill:#fff}
-ol.mom{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
-.mom li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
-.num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 14px "Barlow Condensed",sans-serif}
-.mom h4{font:700 19px/1.2 "Barlow Condensed",sans-serif;margin:1px 0 2px}
-.mom h4 span{color:var(--mute);margin-right:6px}
-.mom p{margin:0;font-size:14px}
 details.more{margin-top:16px;font-size:14px}
 details.more summary{cursor:pointer;color:var(--mute);min-height:32px}
 details.more p{margin:8px 0 0}
-.lapb{font:700 15px "Barlow Condensed",sans-serif;color:var(--mute);margin-right:6px;white-space:nowrap}
 .bloc{padding:14px 0;border-top:1px solid var(--line)}
 .bloc:first-child{border-top:0;padding-top:4px}
 .bloc h3{margin:0 0 4px;display:flex;gap:8px;align-items:baseline}
 .bloc h3 span{font-size:15px;color:var(--mute)}
 .bloc p{margin:0 0 6px;font-size:15px}
-.bloc .auto{font-size:12px;color:var(--mute)}
 .proof{margin-top:4px;font-size:14px}
 .proof summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:36px;display:flex;align-items:center}
 .pbox{background:var(--panel);border-radius:10px;padding:10px 12px;margin-top:4px}
@@ -67,48 +54,138 @@ details.more p{margin:8px 0 0}
 .st{display:flex;height:16px;border-radius:3px;overflow:hidden;background:var(--line)}
 .st span{height:100%;border-right:2px solid var(--panel)}
 .st .S{background:#e8002d}.st .M{background:#f2c230}.st .H{background:#b9bdc2}.st .I{background:#3ddc6e}.st .W{background:#2f7cf6}.st .x{background:#cfd3d7}
-.note{font-size:12px;color:var(--mute);padding-block:16px calc(24px + env(safe-area-inset-bottom,0px))}
+svg text{font:11px Inter,sans-serif;fill:var(--mute)}
+/* classement */
+table.tw{border-collapse:collapse;width:100%;font:600 16px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.tw th{font:600 11px/1 Inter,sans-serif;color:var(--mute);text-align:right;padding:8px 3px 6px;white-space:nowrap}
+.tw th.l{text-align:left}
+.tw td{padding:7px 3px;border-top:1px solid var(--line);white-space:nowrap;text-align:right}
+.tw tr.r{cursor:pointer}
+.tw td.p{color:var(--mute);text-align:center;width:1.8em}
+.tw td.d{text-align:left;font-weight:700;font-size:18px}
+.tw td.d i{display:inline-block;width:4px;height:15px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.tw td.int small{display:block;font-size:12px;margin-top:3px;color:var(--mute)}
+.tw tr.hot td.p{box-shadow:inset 3px 0 var(--hot)}
+.tw tr.hot td.int,.tw tr.hot td.int small{color:var(--hot)}
+.tw tr.attack td{background:var(--hotbg)}
+.tw td.s{font-size:15px}
+.s.pur{color:var(--pur)}.s.grn{color:var(--grn)}.s.yel{color:var(--yel)}.s.na{color:var(--mute)}
+.tc{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:3px solid #9aa0a6;font:700 10px Inter,sans-serif;color:var(--ink);margin-left:5px;vertical-align:1px}
+.tc.S{border-color:#e8002d}.tc.M{border-color:#f2c230}.tc.H{border-color:#b9bdc2}.tc.I{border-color:#3ddc6e}.tc.W{border-color:#2f7cf6}
+@media(max-width:380px){.tw td.s,.tw th.s{font-size:13px}.tw th.s3,.tw td.s3{display:none}}
+/* fil */
+ol.feed{list-style:none;margin:0;padding:0}
+.feed li{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px}
+.feed .l{font:700 17px/1.2 "Barlow Condensed",sans-serif;color:var(--mute)}
+.feed b{display:block;font:700 18px/1.2 "Barlow Condensed",sans-serif}
+.feed p{margin:2px 0 0;font-size:14px}
+.feed li.k b{color:var(--hot)}
+.feed li.fresh{animation:in .6s ease}
+@keyframes in{from{background:#fff4cc}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.feed li.fresh{animation:none}}
+.rcard{display:flex;align-items:center;gap:12px;background:#111418;color:#fff;border-radius:14px;padding:10px 12px;border-left:5px solid var(--tc,#888)}
+.rp{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--tc,#888);color:#fff;font-size:15px;cursor:pointer;display:grid;place-items:center}
+.rp:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.rm{flex:1;min-width:0}
+.rm .rh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rm .rh b{font:700 17px/1 "Barlow Condensed",sans-serif;color:#fff;display:inline}
+.rm .rh span{font-size:12px;color:#aab0b8;white-space:nowrap}
+.rw{display:flex;align-items:center;gap:2px;height:26px;margin-top:6px}
+.rw i{flex:1;border-radius:2px;background:#4a515b;transition:background .15s}
+.rw i.on{background:var(--tc,#fff)}
+.rcard.err .rh span{color:#ff8a8f}
+/* barre de rejeu */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bar .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
+.bar button{font:600 15px Inter,sans-serif;min-width:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;padding:0 10px}
+#play{background:var(--ink);color:#fff;border-color:var(--ink);min-width:52px}
+input[type=range]{flex:1;accent-color:var(--hot);height:44px}
+.note{font-size:12px;color:var(--mute);padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .note p{margin:0 0 8px}
-.note a{color:var(--mute)}
+/* détail d'un duel */
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:8}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-radius:16px 16px 0 0;max-height:88svh;overflow:auto;padding:10px 0 calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 20px rgba(0,0,0,.12);border-bottom:0}
+.grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sh{display:flex;align-items:flex-start;gap:10px}
+.sh h2{flex:1;margin:0}
+.sh button{min-width:44px;min-height:44px;border:0;background:var(--panel);border-radius:22px;font-size:18px;cursor:pointer}
+.verdict{font-size:15px;font-weight:600;margin:6px 0 2px}
+.verdict.hot{color:var(--hot)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.fact,.sec{background:var(--panel);border-radius:8px;padding:10px}
+.fact span,.sec span{display:block;font-size:12px;color:var(--mute)}
+.fact b,.sec b{font:700 24px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:var(--mute);margin:14px 0 4px}
+.dfig{position:relative;height:220px}
+.dfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.dfig svg text{font:12px Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.secs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sec.gain b{color:var(--hot)}
+.secnote{font-size:14px;margin:10px 0 0}
 </style>
 
-<header class="wrap">
-  <h1>Récit du week-end</h1>
-  <select id="sess" aria-label="Course"></select>
+<header class="hdr"><div class="wrap">
+  <div class="hd">
+    <div class="t"><h1>Course</h1><select id="sess" aria-label="Course"></select></div>
+    <div style="text-align:right"><div class="lap" id="lapno">T –</div><span class="status" id="status">–</span></div>
+  </div>
   <div class="src" id="src">Chargement…</div>
-</header>
+</div></header>
 
 <main class="wrap">
   <section>
-    <h2 id="head">–</h2>
+    <h2>Le récit</h2>
     <p class="kick" id="kick"></p>
     <div id="blocs"></div>
-  </section>
-  <section>
-    <h2>Le fil de la course</h2>
-    <p class="kick">Changements de leader, dépassements pour le podium, undercuts, neutralisations, pénalités et abandons, lus dans le chronométrage tour par tour.</p>
-    <div class="fig" id="fig"></div>
-    <ol class="mom" id="mom"></ol>
-    <details class="more" id="moreBox" hidden><summary>Autres faits de course</summary><div id="more"></div></details>
-  </section>
-  <section style="border-bottom:0">
-    <details class="more"><summary>Faits calculés automatiquement (qualifs, course, stratégies)</summary>
+    <details class="more"><summary>Faits calculés (qualifs, course, stratégies)</summary>
       <div class="recit"><h3>Qualifications</h3><div id="rq"></div><h3>Course</h3><div id="rc"></div><h3>Des qualifs à l'arrivée</h3><div id="rb"></div></div>
     </details>
   </section>
+  <section>
+    <h2>En piste</h2>
+    <p class="kick">Écart avec la voiture devant ; dessous, ce qu'il lui reprend (−) ou perd (+) par tour. Secteurs du dernier tour bouclé : <b style="color:var(--pur)">violet</b> meilleur de la course, <b style="color:var(--grn)">vert</b> meilleur perso, <b style="color:var(--yel)">jaune</b> plus lent. Ligne rouge : il rattrape la voiture devant. Toucher une ligne : détail du duel.</p>
+    <table class="tw"><thead><tr><th class="l">Pos</th><th class="l">Pilote</th><th>Écart</th><th class="s">S1</th><th class="s">S2</th><th class="s s3">S3</th></tr></thead><tbody id="tower"></tbody></table>
+  </section>
+  <section style="border-bottom:0">
+    <h2>Le fil</h2>
+    <p class="kick">Chaque fait apparaît à la seconde de course où il se produit, le plus récent en haut. « Probable » marque une déduction.</p>
+    <ol class="feed" id="feed"></ol>
+  </section>
   <div class="note">
-    <p><b>Méthode.</b> Les 7 blocs et tout le reste de la page sont calculés depuis le chronométrage et les classements OpenF1 par des règles fixes : chaque phrase repose sur un chiffre, rien n'est rédigé librement. Positions lues à chaque passage sur la ligne ; un dépassement n'est retenu que si aucun des deux pilotes ne passe par les stands dans le tour.</p>
-    <p>Tour idéal en qualifs : somme des meilleurs secteurs du pilote sur la séance. Un tour annulé n'est cité que s'il aurait changé une place ou une élimination.</p>
+    <p><b>Méthode.</b> Tout est calculé depuis le chronométrage, les positions, les écarts, les radios et les messages de la direction de course publiés par OpenF1, par des règles fixes : rien n'est rédigé à la main. Pendant le rejeu (une mise à jour par seconde de course), chaque partie n'utilise que ce qui s'est déjà passé ; à l'arrivée, le classement officiel est pris en compte.</p>
     <p>Projet non officiel, sans lien avec la Formule 1. Données : OpenF1.</p>
   </div>
 </main>
 
+<div class="bar"><div class="wrap">
+  <button id="play" aria-label="Lecture">▶&#xFE0E;</button>
+  <input type="range" id="lap" min="0" max="1" value="1" aria-label="Tour">
+  <button id="speed" aria-label="Vitesse">×1</button>
+  <button id="fin" aria-label="Aller à l'arrivée">Fin</button>
+</div></div>
+
+<div class="shade" id="shade" hidden></div>
+<section class="sheet" id="sheet" hidden aria-label="Détail du duel"><div class="wrap">
+  <div class="grip"></div>
+  <div class="sh"><h2 id="dTitle">–</h2><button id="close" aria-label="Fermer">✕</button></div>
+  <p class="verdict" id="dVerdict"></p>
+  <div class="facts" id="dFacts"></div>
+  <p class="sub">Écart par tour (s). Zone rouge : moins d'1 s. Pointillé : projection au rythme actuel.</p>
+  <div class="dfig" id="dfig"></div>
+  <p class="sub">Secteurs, moyenne des 3 derniers tours valides</p>
+  <div class="secs" id="secs"></div>
+  <p class="secnote" id="secnote"></p>
+  <p class="pcap">Rapprochement : pente des 5 derniers tours valides (stands et neutralisations exclus). La projection ignore l'air sale et l'usure des pneus.</p>
+</div></section>
+
 <script>
 {
 const $=s=>document.querySelector(s);
-const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const col=c=>/^#?[0-9a-fA-F]{6}$/.test(c||'')?(c[0]==='#'?c:'#'+c):'#888888';
-/*ENGINE*/
+const HARD={S:0,M:1,H:2};
+const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+
 const fr=(x,d=1)=>x.toFixed(d).replace('.',',');
 const median=a=>{const b=a.filter(Number.isFinite).sort((x,y)=>x-y),m=b.length>>1;return b.length?(b.length%2?b[m]:(b[m-1]+b[m])/2):NaN};
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
@@ -117,7 +194,7 @@ const CMP={S:'tendres',M:'mediums',H:'durs',I:'intermédiaires',W:'pluie'};
 const fmtLap=s=>{const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(3).padStart(6,'0').replace('.',',')};
 const nth=n=>n===1?'1er':n+'e';
 const laps=(a,b)=>b>a?`T${a}–${b}`:`T${a}`;
-const REASON=[[/LEAVING THE TRACK AND GAINING AN ADVANTAGE/,'avoir quitté la piste et gagné un avantage'],[/TRACK LIMITS/,'limites de piste'],[/CAUSING A COLLISION/,'avoir provoqué une collision'],[/SPEEDING IN THE PIT LANE/,'excès de vitesse dans la voie des stands'],[/UNSAFE RELEASE/,'relâchement dangereux au stand'],[/FORCING ANOTHER DRIVER OFF THE TRACK/,'avoir poussé un pilote hors de la piste']];
+const REASON=[[/LEAVING THE TRACK AND GAINING AN ADVANTAGE/,'avoir quitté la piste et gagné un avantage'],[/TRACK LIMITS/,'limites de piste'],[/CAUSING A COLLISION/,'avoir provoqué une collision'],[/SPEEDING IN THE PIT LANE/,'excès de vitesse dans la voie des stands'],[/UNSAFE RELEASE/,'relâchement dangereux au stand'],[/FORCING ANOTHER DRIVER OFF THE TRACK/,'avoir poussé un pilote hors de la piste'],[/FAILING TO FOLLOW RACE DIRECTORS? INSTRUCTIONS/,'non-respect des consignes du directeur de course']];
 const pnameRaw=p=>p.type==='SC'?'safety car':p.type==='RED'?'drapeau rouge':'VSC';
 const reason=s=>{for(const [r,t] of REASON)if(r.test(s))return t;return s.toLowerCase().trim()};
 
@@ -223,7 +300,7 @@ function analyse(R){
   /* abandons et classement */
   const fins=ds.filter(d=>d.N===N),winnerEnd=Math.min(...fins.map(d=>end(d.n,N))),mLate=median(m.slice(Math.max(2,N-4)));
   ds.forEach(d=>{const r=R.result?.[d.n];
-    d.dnf=r?!!(r.dnf||r.dns||r.dsq):(d.N===0||(d.N<N&&end(d.n,d.N)<winnerEnd-.5*mLate));
+    d.dnf=r?!!(r.dnf||r.dns||r.dsq):R.now!=null?(d.N===0?R.now>3*mAll:R.now-end(d.n,d.N)>2.2*mAll):(d.N===0||(d.N<N&&end(d.n,d.N)<winnerEnd-.5*mLate));
     d.off=r&&!d.dnf&&r.pos!=null?r.pos:null});
   ds.filter(d=>!d.dnf).sort((a,b)=>(b.N-a.N)||(end(a.n,a.N)-end(b.n,b.N))).forEach((d,i)=>{d.tpos=i+1;d.place=d.off??d.tpos});
   /* relais */
@@ -417,24 +494,179 @@ function recitBridge(A,QI){
   if(keys.length>1)P.push(`Dans le top 10 : ${list(keys.map(k=>`${k} arrêt${k>1?'s':''} pour ${list(cnt[k])}`))}.`);
   return P;
 }
-/*/ENGINE*/
+
+/* ---------- Préparation : tout est indexé par tour, mais lu seulement jusqu'au tour en cours ---------- */
+function prep(R){
+  const ds=R.drivers.filter(d=>R.laps[d.n]?.[1]||R.grid?.[d.n]!=null).map(d=>({...d}));
+  const Lp=n=>R.laps[n]||[],byCode={};ds.forEach(d=>byCode[d.code]=d);
+  ds.forEach(d=>{let k=0;while(Lp(d.n)[k+1])k++;d.N=k});
+  const N=Math.max(...ds.map(d=>d.N));
+  const end=(n,l)=>Lp(n)[l]?.end,t=(n,l)=>l===1?end(n,1):end(n,l)-end(n,l-1);
+  const ord=[],pos={};ds.forEach(d=>pos[d.n]=[]);
+  for(let l=1;l<=N;l++){ord[l]=ds.filter(d=>l<=d.N).sort((a,b)=>end(a.n,l)-end(b.n,l));ord[l].forEach((d,i)=>pos[d.n][l]=i+1)}
+  const known=ds.filter(d=>R.grid?.[d.n]!=null).sort((a,b)=>R.grid[a.n]-R.grid[b.n]);
+  known.forEach((d,i)=>d.gr=i+1);ds.filter(d=>d.gr==null).sort((a,b)=>(end(a.n,1)??1e9)-(end(b.n,1)??1e9)).forEach((d,k)=>d.gr=known.length+k+1);
+  const pitSet={},outs={};ds.forEach(d=>{pitSet[d.n]=new Set();outs[d.n]=[];for(let l=2;l<=d.N;l++)if(Lp(d.n)[l].out){outs[d.n].push(l);pitSet[d.n].add(l);pitSet[d.n].add(l-1)}});
+  const tyre=(n,l)=>{const s=(R.stints?.[n]||[]).find(s=>l>=s.from&&l<=(s.to??1e9));return s&&s.c&&s.c!=='?'?{c:s.c,age:(s.age0||0)+l-s.from+1,neuf:(s.age0||0)===0}:null};
+  /* neutralisations : direction de course, sinon tour du plateau anormalement lent */
+  const neutral=[],ntype=[];let cur=null;
+  (R.rc||[]).forEach(x=>{if(x.lap==null)return;const s=x.msg||'';
+    if(/(VIRTUAL SAFETY CAR|VSC) DEPLOYED/.test(s))cur={type:'VSC',a:x.lap};
+    else if(/SAFETY CAR DEPLOYED/.test(s))cur={type:'safety car',a:x.lap};
+    else if(cur&&/(VSC ENDING|VIRTUAL SAFETY CAR ENDING|SAFETY CAR IN THIS LAP)/.test(s)){for(let l=cur.a;l<=x.lap;l++){neutral[l]=true;ntype[l]=cur.type}cur=null}});
+  const m=[];for(let l=2;l<=N;l++)m[l]=median(ds.filter(d=>l<=d.N&&!pitSet[d.n].has(l)).map(d=>t(d.n,l)));
+  const mAll=median(m);for(let l=2;l<=N;l++)if(m[l]>mAll*1.1&&!neutral[l]){neutral[l]=true;ntype[l]='neutralisation'}
+  /* arrêts : tour d'entrée, durée à l'arrêt, heure d'entrée */
+  const stops=[];
+  ds.forEach(d=>outs[d.n].forEach(o=>{const i=o-1,p=(R.pits||[]).filter(p=>p.n==d.n&&Math.abs(p.lap-i)<=1).sort((a,b)=>Math.abs(a.lap-i)-Math.abs(b.lap-i))[0];
+    stops.push({d,i,o,stop:p?.stop??null,lane:p?.lane??null,date:p?.date?Date.parse(p.date):null,neut:!!(neutral[i]||neutral[o])})}));
+  const medStop=median(stops.map(s=>s.stop).filter(v=>v>0));
+  return {R,ds,N,Lp,end,t,ord,pos,byCode,pitSet,tyre,neutral,ntype,stops,medStop,m};
+}
+
+/* ---------- Pourquoi un dépassement, avec les seules données déjà connues ---------- */
+function why(P,A,B,l){
+  const {end,t,Lp,tyre,neutral,pitSet}=P,S=[],ta=tyre(A.n,l),tb=tyre(B.n,l);
+  if(ta&&tb){const parts=[];if(HARD[tb.c]<HARD[ta.c])parts.push(`des ${CMP[tb.c]} contre des ${CMP[ta.c]}`);
+    if(ta.age-tb.age>=6)parts.push(`des pneus plus frais de ${ta.age-tb.age} tours`);
+    else if(tb.c===ta.c&&tb.neuf&&!ta.neuf&&ta.age-tb.age>=0)parts.push('des pneus neufs contre des pneus déjà usés');
+    if(parts.length)S.push(`${B.code} a ${parts.join(' et ')}`)}
+  const k0=Math.max(1,l-4);let ok=true;for(let k=k0+1;k<l;k++)if(neutral[k]||pitSet[A.n].has(k)||pitSet[B.n].has(k))ok=false;
+  const g=k=>{const a=end(A.n,k),b=end(B.n,k);return a!=null&&b!=null?b-a:null},g0=g(k0),g1=g(l-1);
+  if(ok&&g0!=null&&g1!=null&&g1>0&&g0>0&&l-1>k0){const r=(g0-g1)/(l-1-k0);if(r>=.15)S.push(`il reprenait ${fr(r,2)} s par tour (${fr(g0)} s → ${fr(g1)} s)`)}
+  const prev=[];for(let k=l-1;k>=Math.max(2,l-4);k--)if(!neutral[k]&&!pitSet[A.n].has(k))prev.push(t(A.n,k));
+  if(prev.length>=2){const loss=t(A.n,l)-median(prev);if(loss>=.8)S.push(`${A.code} perd ${fr(loss)} s dans ce tour (erreur ou problème, probable)`)}
+  const stB=Lp(B.n)[l]?.st,ref=[];for(let k=l-1;k>=Math.max(2,l-6);k--){const v=Lp(B.n)[k]?.st;if(v>0&&!neutral[k])ref.push(v)}
+  if(stB>0&&ref.length>=3&&stB-median(ref)>=12)S.push(`${B.code} passe à ${stB} km/h au piège à vitesse, ${fr(stB-median(ref),0)} km/h de plus que d'habitude : aspiration ou mode dépassement`);
+  return S;
+}
+
+/* ---------- Les événements du tour l (rien après l n'est lu) ---------- */
+function eventsAt(P,l){
+  const {R,ds,N,end,t,ord,pos,pitSet,tyre,neutral,ntype,stops,medStop,byCode}=P,E=[],o=ord[l]||[];
+  /* horodatage : chaque fait apparaît au moment où il se produit (fin de tour du pilote concerné, message de la direction de course) */
+  const defAt=o[0]?end(o[0].n,l):0;
+  const add=(title,txt,key,at)=>E.push({l,title,txt,key,at:Number.isFinite(at)?at:defAt});
+  if(l===1&&o.length){const L=o[0],pole=ds.find(d=>d.gr===1),tp=tyre(pole?.n,1),tl=tyre(L.n,1);
+    if(L===pole)add(`${L.code} garde la tête`,`Parti en pole, ${L.code} boucle le premier tour en tête.`,true,end(L.n,1));
+    else add(`${L.code} prend la tête au départ`,`Parti P${L.gr}, ${L.code} est en tête à la fin du premier tour. Le poleman ${pole.code} est P${pos[pole.n][1]??'—'}${tp&&tl&&tp.neuf&&!tl.neuf?`, malgré des ${CMP[tp.c]} neufs contre des pneus déjà usés pour ${L.code}`:''}.`,true,end(L.n,1));
+    o.slice(0,6).forEach((d,i)=>{if(d===L||d.gr<=i+1)return;
+      const beat=ds.filter(x=>x.N>0&&x.gr<d.gr&&(pos[x.n][1]??99)>i+1).sort((u,v)=>u.gr-v.gr).map(x=>x.code);
+      if(beat.length&&!P.stream)add(`${d.code} : P${d.gr} → P${i+1}`,`${d.code} passe ${list(beat)} dans le premier tour.`,i<3,end(d.n,1))});
+    ds.filter(d=>d!==pole&&d.gr<=6&&pos[d.n][1]&&pos[d.n][1]-d.gr>=2).forEach(d=>add(`${d.code} : P${d.gr} → P${pos[d.n][1]}`,`${d.code} perd ${pos[d.n][1]-d.gr} places dans le premier tour.`,false,end(d.n,1)));
+    ds.filter(d=>d.N===0).forEach(d=>add(`${d.code} ne boucle pas le tour`,`Abandon dès le premier tour (parti P${d.gr}).`,true))}
+  // direction de course : incidents, pénalités, neutralisations
+  (R.rc||[]).filter(x=>x.lap===l).forEach(x=>{const s=x.msg||'';
+    let mm=s.match(/(\d+) SECOND TIME PENALTY FOR CAR \d+ \((\w+)\)(?: - ([A-Z ]+))?/);
+    if(mm&&!/SERVED/.test(s)){add(`Pénalité pour ${mm[2]}`,`${mm[1]} s de pénalité${mm[3]?` pour ${reason(mm[3])}`:''}.`,true,x.at);return}
+    if(/TRACK LIMITS|DELETED|BLUE FLAG/.test(s))return;
+    mm=s.match(/(?:(TURN \d+) )?INCIDENT INVOLVING CARS? (.+?) (NOTED|UNDER INVESTIGATION|WILL BE INVESTIGATED AFTER THE RACE|REVIEWED NO FURTHER INVESTIGATION|NO FURTHER ACTION)(?:[^-–]*[-–] ?([A-Z ]+))?/);
+    if(mm){const who=[...mm[2].matchAll(/\((\w+)\)/g)].map(z=>z[1]),where=mm[1]?` au virage ${mm[1].slice(5)}`:'',w=mm[4]?` (${reason(mm[4])}${/PRACTICE START/.test(s)?', départ d\'essai':''})`:'';
+      const TX={NOTED:['Incident noté',`La direction de course note un incident impliquant ${list(who)}${where}${w}.`],'UNDER INVESTIGATION':['Enquête ouverte',`Les commissaires enquêtent sur ${list(who)}${where}${w}.`],'WILL BE INVESTIGATED AFTER THE RACE':['Enquête après la course',`L'incident impliquant ${list(who)}${where}${w} sera examiné après l'arrivée.`],'REVIEWED NO FURTHER INVESTIGATION':['Sans suite',`Incident ${list(who)}${where} examiné : pas d'enquête.`],'NO FURTHER ACTION':['Sans suite',`Incident ${list(who)}${where} : aucune sanction.`]}[mm[3]];
+      add(TX[0],TX[1],/INVESTIGAT/.test(mm[3])&&who.length>0,x.at);return}
+    if(/(VSC|VIRTUAL SAFETY CAR|SAFETY CAR) DEPLOYED/.test(s)){const gone=ds.filter(d=>d.N>=l-2&&d.N<l&&d.N<N).map(d=>d.code),inc=(R.rc||[]).filter(y=>y.lap>=l-2&&y.lap<=l&&/COLLISION/.test(y.msg)).flatMap(y=>[...y.msg.matchAll(/\((\w+)\)/g)].map(z=>z[1]));
+      add(/VSC|VIRTUAL/.test(s)?'VSC':'Safety car',`Neutralisation déployée.${gone.length?` Cause probable : ${list(gone)} ${gone.length>1?'ont':'a'} cessé de boucler des tours.`:inc.length?` Cause probable : l'accrochage entre ${list([...new Set(inc)])}.`:''} Un arrêt maintenant coûte beaucoup moins de temps.`,true,x.at)}});
+  if(neutral[l]&&!neutral[l-1]&&!(R.rc||[]).some(x=>x.lap===l&&/DEPLOYED/.test(x.msg)))add('Neutralisation probable','Tout le plateau ralentit nettement dans ce tour : VSC ou safety car probable.',true);
+  // abandons
+  ds.filter(d=>d.N===l-1&&l>1&&d.N<N).forEach(d=>add(`${d.code} disparaît du chronométrage`,`${d.code} ne boucle pas le tour ${l} : abandon probable (il était P${pos[d.n][l-1]}).`,pos[d.n][l-1]<=10,end(d.n,l-1)+(P.m[l]||90)));
+  // arrêts dont le tour de sortie est l
+  const st=stops.filter(s=>s.o===l);
+  st.filter(s=>(pos[s.d.n][l-2]??99)<=10).forEach(s=>{const a=tyre(s.d.n,s.i),b=tyre(s.d.n,s.o),x=[];
+    if(a&&b)x.push(`${CMP[a.c]} usés de ${a.age} tours → ${CMP[b.c]} ${b.neuf?'neufs':`déjà usés (${b.age-1} tours)`}`);
+    if(s.stop)x.push(`${fr(s.stop)} s à l'arrêt${medStop&&s.stop-medStop>=1.2?` (lent : +${fr(s.stop-medStop)} s sur l'arrêt médian)`:''}`);
+    const other=s.date&&stops.find(z=>z!==s&&z.date&&Math.abs(z.date-s.date)<=6000&&z.date>s.date);
+    if(other&&medStop&&s.stop-medStop>=1.2)x.push(`${other.d.code} entre dans la voie des stands ${fr((other.date-s.date)/1000,0)} s derrière lui : gêne probable`);
+    if(s.neut)x.push('sous neutralisation, donc arrêt à moindre coût');
+    const p0=pos[s.d.n][s.i-1];
+    if(!s.neut&&p0>1&&s.i>2){const A=ord[s.i-1][p0-2],g=end(s.d.n,s.i-1)-end(A.n,s.i-1),ta=tyre(A.n,s.i-1),ts=tyre(s.d.n,s.i-1);
+      if(g<3&&!stops.some(z=>z.d===A&&z.i>=s.i-3&&z.i<=s.i)&&ta&&ts&&ta.age>=ts.age-2)x.push(`tentative d'undercut probable sur ${A.code}, ${fr(g)} s devant`)}
+    const prevStop=stops.find(z=>z.d!==s.d&&z.i===s.i-1&&!z.neut&&Math.abs((end(z.d.n,s.i-2)??1e9)-(end(s.d.n,s.i-2)??0))<3);
+    if(prevStop&&!s.neut)x.push(`réponse probable à l'arrêt de ${prevStop.d.code} au tour précédent`);
+    const pv=[];for(let k=s.i-4;k<=s.i-2;k++)if(k>=2&&!neutral[k]&&!pitSet[s.d.n].has(k))pv.push(t(s.d.n,k));
+    if(pv.length>=2&&s.i-1>=2&&!neutral[s.i-1]){const lo=t(s.d.n,s.i-1)-median(pv);if(lo>=1)x.push(`tour ${s.i-1} plus lent de ${fr(lo)} s juste avant : arrêt probablement forcé (erreur ou dégât)`)}
+    if(b){const rest=N-s.i;let mx=0;Object.values(R.stints||{}).forEach(a=>a.forEach(z=>{if(z.c===b.c&&z.from<=l){const len=Math.min(z.to??l,l)-z.from+1+(z.age0||0);if(len>mx)mx=len}}));
+      if(mx>=8&&rest<=mx)x.push(`${rest} tours à faire : de quoi finir sans nouvel arrêt (relais de ${mx} tours déjà vus sur cette gomme)`)}
+    add(`${s.d.code} s'arrête (tour ${s.i})`,`${x.join(' ; ')}. Ressort P${pos[s.d.n][l]}.`,(pos[s.d.n][l-2]??99)<=5,end(s.d.n,l))});
+  const back=st.filter(s=>(pos[s.d.n][l-2]??99)>10);
+  if(back.length)add('Aussi aux stands',list(back.map(s=>s.d.code))+(back.some(s=>s.neut)?' (sous neutralisation)':'')+'.',false);
+  // undercuts tranchés à ce tour
+  stops.filter(sb=>sb.o===l&&!sb.neut).forEach(sb=>stops.filter(sa=>sa.d!==sb.d&&!sa.neut&&sa.i<sb.i&&sb.i-sa.i<=4).forEach(sa=>{
+    const A=sa.d,B=sb.d,pre=sa.i-1;if(pre<1||(pos[A.n][pre]??99)>8)return;for(let k=pre;k<=l;k++)if(neutral[k])return;
+    const g0=end(B.n,pre)-end(A.n,pre),g1=end(B.n,l)-end(A.n,l);if(Math.abs(g0)>5)return;
+    if(g0<0&&g1>0)add(`Undercut réussi de ${A.code} sur ${B.code}`,`${A.code} s'est arrêté ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} plus tôt : de ${fr(-g0)} s derrière, il est maintenant ${fr(g1)} s devant.`,true,end(B.n,l));
+    else if(g0>0&&g1<0)add(`Overcut réussi de ${B.code} sur ${A.code}`,`En restant en piste ${sb.i-sa.i} tour${sb.i-sa.i>1?'s':''} de plus, ${B.code} passe devant ${A.code} : de ${fr(g0)} s derrière à ${fr(-g1)} s devant.`,true,end(B.n,l))}));
+  // dépassements en piste dans le top 6
+  if(l>1&&!neutral[l]&&!P.stream)for(let i=0;i<Math.min(6,o.length);i++){const B=o[i],pb=pos[B.n][l-1];if(pb==null||pb<=i+1||pitSet[B.n].has(l))continue;
+    o.slice(i+1).forEach(A=>{const pa=pos[A.n][l-1];if(pa==null||pa>=pb||pitSet[A.n].has(l))return;
+      const S=why(P,A,B,l),same=B.team&&B.team===A.team;
+      if(same)add(`${B.code} passe devant ${A.code}`,`Échange chez ${B.team} pour la P${i+1}, sans arrêt aux stands${S.length?` : ${S.join(', ')}`:', sans avantage visible : consigne d\'équipe probable'}.`,i<3,end(B.n,l));
+      else add(`${B.code} passe ${A.code}${i===0?' et prend la tête':` pour la P${i+1}`}`,S.length?`${cap(S.join(', '))}.`:'Dépassement en piste.',i<3,end(B.n,l))})}
+  // duels qui se resserrent (tous les 5 tours, top 5)
+  if(l%5===0&&l<N-1&&!neutral[l])for(let i=1;i<Math.min(5,o.length);i++){const A=o[i-1],B=o[i];let ok=true;for(let k=l-4;k<=l;k++)if(neutral[k]||pitSet[A.n].has(k)||pitSet[B.n].has(k))ok=false;if(!ok)continue;
+    const g0=end(B.n,l-4)-end(A.n,l-4),g1=end(B.n,l)-end(A.n,l),r=(g0-g1)/4;if(r<.2||g1<1)continue;
+    const n=Math.ceil((g1-1)/r),ta=tyre(A.n,l),tb=tyre(B.n,l);
+    add(`${B.code} revient sur ${A.code}`,`${fr(r,2)} s par tour repris sur les 4 derniers tours (écart ${fr(g1)} s)${n<=N-l?` : à moins d'une seconde vers le tour ${l+n}`:` : trop tard au rythme actuel`}.${ta&&tb?` Pneus : ${B.code} ${CMP[tb.c]} de ${tb.age} tours, ${A.code} ${CMP[ta.c]} de ${ta.age} tours.`:''}`,false)}
+  if(l>=10&&l%10===0){const teams={};o.slice(0,12).forEach(d=>{if(d.team)(teams[d.team]??=[]).push(d)});
+    Object.values(teams).forEach(p=>{if(p.length!==2)return;const [a,b]=p,da=[],db=[];
+      for(let k=l-7;k<=l;k++){if(k<2||neutral[k]||pitSet[a.n].has(k)||pitSet[b.n].has(k))continue;da.push(t(a.n,k));db.push(t(b.n,k))}
+      if(da.length<5)return;const d=median(db)-median(da);if(Math.abs(d)<.4)return;
+      const fast=d>0?a:b,slow=d>0?b:a,tf=tyre(fast.n,l),tsl=tyre(slow.n,l),same=tf&&tsl&&tf.c===tsl.c&&Math.abs(tf.age-tsl.age)<=5;
+      add(`${slow.code} plus lent que ${fast.code}`,`${slow.code} perd ${fr(Math.abs(d),2)} s par tour sur son coéquipier ${fast.code} depuis 8 tours, avec la même voiture${same?` et des pneus comparables : problème probable sur sa voiture`:tf&&tsl?` (${CMP[tsl.c]} de ${tsl.age} tours contre ${CMP[tf.c]} de ${tf.age})`:''}.`,(pos[slow.n][l]??99)<=6)})}
+  for(let i=1;i<Math.min(6,o.length);i++){const A=o[i-1],B=o[i];if(!A.team||A.team!==B.team)continue;
+    const close=k=>k>=2&&!neutral[k]&&!pitSet[A.n].has(k)&&!pitSet[B.n].has(k)&&pos[B.n][k]===pos[A.n][k]+1&&end(B.n,k)-end(A.n,k)<1.2;
+    if(close(l)&&close(l-1)&&close(l-2)&&close(l-3)&&!close(l-4))add(`${B.code} bloqué derrière ${A.code}`,`${B.code} reste dans la seconde de son coéquipier ${A.code} depuis 4 tours sans le passer (P${i+1}).`,i<3)}
+  if(l===N&&o[0]){const w=o[0],s=o[1];add(`Victoire de ${w.code}`,`${w.code} franchit la ligne en tête${s?`, ${fr(end(s.n,N)-end(w.n,N),3)} s devant ${s.code}`:''}. Classement officiel à confirmer (pénalités).`,true,end(w.n,N))}
+  return E;
+}
+function streamPasses(P,TM){
+  const {ds,end,neutral,stops,N,R}=P,E=[],rows=[],byN={};ds.forEach(d=>byN[d.n]=d);
+  Object.entries(TM?.P||{}).forEach(([n,a])=>a.forEach(([tt,p])=>{if(tt>0)rows.push([tt,+n,p])}));
+  if(rows.length<50)return null;
+  rows.sort((x,y)=>x[0]-y[0]);
+  const lapOf=(n,tt)=>{const d=byN[n];if(!d)return 1;let k=0;while(k<d.N&&end(n,k+1)<=tt)k++;return Math.min(N,k+1)};
+  const pitWin=stops.filter(z=>z.date&&R.t0).map(z=>({n:z.d.n,a:(z.date-R.t0)/1000-10,b:(z.date-R.t0)/1000+(z.lane||25)+15}));
+  const inPit=(n,tt)=>pitWin.some(w=>w.n===n&&tt>=w.a&&tt<=w.b);
+  const cur={};Object.entries(TM.P).forEach(([n,a])=>{const f=a.find(x=>x[0]<=0);if(f)cur[n]=f[1]});
+  for(let i=0;i<rows.length;){let j=i;while(j<rows.length&&rows[j][0]-rows[i][0]<1)j++;
+    const prev={...cur};rows.slice(i,j).forEach(([,n,p])=>cur[n]=p);const tt=rows[i][0];
+    rows.slice(i,j).forEach(([,nb])=>{const pb=prev[nb],cb=cur[nb];if(pb==null||cb!==pb-1||cb>10)return;
+      const na=Object.keys(cur).find(k=>+k!==nb&&prev[k]===cb&&cur[k]===pb);if(na==null)return;
+      const A=byN[na],B=byN[nb];if(!A||!B||inPit(+na,tt)||inPit(nb,tt))return;
+      const l=lapOf(nb,tt);if(neutral[l]||(A.N<lapOf(+na,tt)&&A.N<N))return;
+      const S=l>1?why(P,A,B,l):[],same=A.team&&A.team===B.team;
+      E.push({l,at:tt,key:cb<=3,title:same?`${B.code} passe devant ${A.code}`:`${B.code} passe ${A.code}${cb===1?' et prend la tête':` (P${cb})`}`,
+        txt:same?`Échange chez ${B.team} pour la P${cb}, sans arrêt aux stands${S.length?` : ${S.join(', ')}`:', sans avantage visible : consigne d\'équipe probable'}.`:S.length?`${cap(S.join(', '))}.`:l===1?'Dans le premier tour.':'Dépassement en piste.'})});
+    i=j}
+  return E}
+function lap0(P){const {R,ds,tyre}=P,E=[],g=ds.slice().sort((a,b)=>a.gr-b.gr);
+  const qt=n=>{const r=R.quali?.[n];if(!r)return null;for(let k=2;k>=0;k--)if(r[k]!=null)return r[k];return null};
+  if(g.length>3){const p=g[0],t0=qt(p.n);
+    E.push({l:0,at:0,key:true,title:`Grille : ${p.code} en pole`,txt:`${p.code} part en pole${t0?` (${fmtLap(t0)})`:''}, devant ${list(g.slice(1,4).map(d=>`${d.code}${t0&&qt(d.n)?` (+${fr(qt(d.n)-t0,3)} s)`:''}`))}.`})}
+  const st=g.map(d=>({d,t:tyre(d.n,1)})).filter(x=>x.t);
+  if(st.length){const cnt={};st.forEach(x=>(cnt[x.t.c]??=[]).push(x.d.code));const main=Object.keys(cnt).sort((a,b)=>cnt[b].length-cnt[a].length)[0];
+    const others=Object.keys(cnt).filter(c=>c!==main).map(c=>`${CMP[c]} pour ${list(cnt[c])}`),top=st.filter(x=>x.d.gr<=6),neufs=top.filter(x=>x.t.neuf).map(x=>x.d.code);
+    let txt=`${(CMP[main]||'?').replace(/^./,c=>c.toUpperCase())} pour ${cnt[main].length} pilotes${others.length?` ; ${others.join(' ; ')}`:''}.`;
+    if(neufs.length&&neufs.length<top.length)txt+=` Dans le top 6, ${neufs.length>1?'seuls':'seul'} ${list(neufs)} ${neufs.length>1?'partent':'part'} en pneus neufs.`;
+    E.push({l:0,at:0,key:false,title:'Pneus au départ',txt})}
+  return E}
+
 
 /* ---------- Chargement OpenF1 ---------- */
 const API='https://api.openf1.org/v1/';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const get=async u=>{let err;for(let k=0;k<5;k++){
-  if(k)await new Promise(z=>setTimeout(z,1500*2**(k-1)));
+  if(k){say(`OpenF1 ne répond pas : nouvelle tentative ${k}/4…`);await sleep(1500*2**(k-1))}
   try{const r=await fetch(API+u);if(r.ok)return r.json();err=new Error('HTTP '+r.status);if(r.status!==429&&r.status<500)throw err}
   catch(e){err=e;if(/^HTTP 4/.test(e.message)&&!/429/.test(e.message))throw e}}
   throw err};
-let SES={},R=null,A=null,Q=null,QI=null,CH=null,CHM=null,SK=null;
 const say=t=>{$('#src').className='src';$('#src').textContent=t};
+let SES={},SK=null,RF=null,R=null,A=null,Q=null,QI=null,CHM=null,P=null,TM=null,EV=[],T=0,TEND=0,timer=null,speed=0,shown=0,lastKey=null,SEL=null,DU={},ROWS=[];
+const SPEEDS=[[1,'×1'],[2,'×2'],[10,'×10'],[30,'×30']],STEP=1;
 async function loadSessions(){
   const y=new Date().getFullYear(),now=Date.now();
-  let ss=(await get('sessions?year='+y+'&session_name=Race')).filter(s=>Date.parse(s.date_start)<now);
+  let ss=(await get('sessions?year='+y+'&session_name=Race')).filter(s=>Date.parse(s.date_start)<now&&!s.is_cancelled);
   if(!ss.length)ss=await get('sessions?year='+(y-1)+'&session_name=Race');
-  ss.sort((a,b)=>a.date_start<b.date_start?1:-1);
-  ss.forEach(s=>SES[s.session_key]=s);
+  ss.sort((a,b)=>a.date_start<b.date_start?1:-1);ss.forEach(s=>SES[s.session_key]=s);
   $('#sess').innerHTML=ss.map(s=>`<option value="${esc(s.session_key)}">${esc(s.circuit_short_name||s.location)} · ${esc((s.date_start||'').slice(0,10))}</option>`).join('');
   const want=new URLSearchParams(location.search).get('course');
   if(want&&SES[want]){$('#sess').value=want;return want}
@@ -471,6 +703,9 @@ async function loadRace(sk){
   if(result.length){out.result={};result.forEach(r=>out.result[r.driver_number]={pos:r.position,dnf:r.dnf,dns:r.dns,dsq:r.dsq,gap:r.gap_to_leader})}
   return out;
 }
+
+
+
 async function loadQuali(mk){
   if(!mk)return null;say('Chargement : qualifications…');
   const ss=await get('sessions?meeting_key='+mk+'&session_name=Qualifying').catch(()=>[]),q=ss[0];if(!q)return null;
@@ -481,12 +716,38 @@ async function loadQuali(mk){
   laps.forEach(l=>{if(l.is_pit_out_lap)return;(out.laps[l.driver_number]??=[]).push({s:[l.duration_sector_1,l.duration_sector_2,l.duration_sector_3]})});
   return out;
 }
-async function loadAll(sk){SK=sk;R=await loadRace(sk);await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);await sleep(300);say('Chargement : championnat…');CHM=await loadChamp(sk).catch(()=>null);say('Source : OpenF1, données historiques')}
+
+/* ---------- Relevés horodatés : positions et écarts toutes les quelques secondes ---------- */
+async function loadTiming(sk,t0){
+  say('Chargement : positions…');const ps=await get('position?session_key='+sk).catch(()=>[]);await sleep(300);
+  say('Chargement : écarts…');const iv=await get('intervals?session_key='+sk).catch(()=>[]);
+  const toS=d=>(Date.parse(d)-t0)/1000,Pz={},Iz={};
+  ps.forEach(p=>(Pz[p.driver_number]??=[]).push([toS(p.date),p.position]));
+  iv.forEach(x=>(Iz[x.driver_number]??=[]).push([toS(x.date),x.gap_to_leader]));
+  [Pz,Iz].forEach(o=>Object.values(o).forEach(a=>a.sort((x,y)=>x[0]-y[0])));
+  return {P:Pz,I:Iz};
+}
+const lastAt=(a,T)=>{if(!a||!a.length||a[0][0]>T)return null;let lo=0,hi=a.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(a[mid][0]<=T)lo=mid;else hi=mid-1}return a[lo]};
+const clock=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+
+/* ---------- État de la course à l'instant T (rien après T n'est lu) ---------- */
+function stateAt(T){
+  const {ds,end,N,tyre,m}=P,mean=median(m.filter(Number.isFinite))||90;
+  const rows=ds.map(d=>{let k=0;while(k<d.N&&end(d.n,k+1)<=T)k++;return {d,done:k}})
+    .filter(r=>!(r.done===r.d.N&&r.d.N<N&&T>end(r.d.n,r.d.N)+mean)&&!(r.d.N===0&&T>mean));
+  rows.forEach(r=>{const p=lastAt(TM?.P[r.d.n],T);r.pos=p?p[1]:null;const g=lastAt(TM?.I[r.d.n],T);r.gap=g?g[1]:null});
+  if(rows.every(r=>r.pos!=null))rows.sort((a,b)=>a.pos-b.pos);
+  else rows.sort((a,b)=>(b.done-a.done)||((end(a.d.n,a.done)??0)-(end(b.d.n,b.done)??0)));
+  const lead=rows[0],lap=Math.min(N,(lead?.done||0)+1);
+  rows.forEach((r,i)=>{if(r.gap==null&&i&&r.done>0){const k=Math.min(r.done,lead.done);r.gap=r.done<lead.done-0?(lead.done-r.done>=1&&end(r.d.n,r.done)>end(lead.d.n,r.done)+mean?`+${lead.done-r.done} T`:end(r.d.n,k)-end(lead.d.n,k)):end(r.d.n,k)-end(lead.d.n,k)}});
+  return {rows,lap};
+}
+
 
 /* ---------- Les 7 blocs fixes du récit ---------- */
 const BLOCS=[['verdict','En une phrase'],['grille','La grille'],['depart','Le départ'],['strategie','La stratégie'],['tournant','Le tournant'],['gagnants','Gagnants et perdants'],['championnat','Le championnat']];
 let BL=[];
-function autoBloc(id){
+function autoBlocFin(id){
   const rr=recitRace(A,R),br=recitBridge(A,QI),st=A.key.find(e=>e.title==='Départ'),top=(ord=>ord?ord.slice(0,4).map(d=>d.code):[])(A.ds.slice().sort((a,b)=>A.gr[a.n]-A.gr[b.n]));
   const fin=A.ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place),w=fin[0],s2=fin[1];
   switch(id){
@@ -582,46 +843,180 @@ function drawProof(box,p){
   }catch(e){box.innerHTML='<p class="pcap">Preuve indisponible avec ces données.</p>'}
 }
 
-/* ---------- Rendu ---------- */
-function render(){
-  const {ds,N,key,rest}=A,w=ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place)[0];
-  $('#head').textContent=w?`Victoire de ${w.code}`:'Course';
-  $('#kick').textContent=`${N} tours. Calculé depuis les données OpenF1.`;
+
+
+/* ---------- Le récit à l'instant T : la course telle qu'on la connaît à ce moment ---------- */
+function cutAt(rf,t){
+  const o={...rf,laps:{},stints:{},now:t,result:undefined};
+  for(const [n,a] of Object.entries(rf.laps)){const b=[];for(let l=1;l<a.length;l++){if(a[l]&&a[l].end<=t)b[l]=a[l];else break}o.laps[n]=b}
+  for(const [n,a] of Object.entries(rf.stints||{})){const k=Math.max(0,(o.laps[n]||[]).length-1);o.stints[n]=a.filter(s=>s.from<=k+1)}
+  o.pits=(rf.pits||[]).filter(p=>!p.date||(Date.parse(p.date)-rf.t0)/1000<=t);
+  o.rc=(rf.rc||[]).filter(x=>x.at==null||x.at<=t);
+  return o}
+function autoBloc(id){
+  if(A.finished)return autoBlocFin(id);
+  const fin=A.ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place),w=fin[0],s2=fin[1];
+  switch(id){
+    case 'verdict':{if(!w)return null;const k=Math.min(w.N,s2?.N??0),g=s2&&k?A.end(s2.n,k)-A.end(w.n,k):null;
+      return {texte:`Tour ${A.N} sur ${P.N} : ${w.code} en tête${g!=null&&g>=0?`, ${fr(g)} s devant ${s2.code}`:''}.`,preuve:s2?{type:'ecart',a:w.code,b:s2.code,de:1,a_tour:A.N}:null}}
+    case 'tournant':{const ld=A.lead,last=ld[ld.length-1];if(!last)return null;
+      if(ld.length===1)return {texte:`${last.d.code} mène depuis le départ.`,preuve:w&&s2?{type:'ecart',a:w.code,b:s2.code,de:1,a_tour:A.N}:null};
+      const x=recitRace(A,R).find(s=>s.startsWith('Coup décisif')),who=[...new Set(ld.slice(-3).map(l=>l.d.code))];
+      return {texte:x||`${last.d.code} est en tête depuis le tour ${last.a}.`,preuve:{type:'positions',pilotes:who,de:Math.max(0,last.a-8),a_tour:Math.min(A.N,last.a+5)}}}
+    case 'gagnants':{const b=autoBlocFin('gagnants');return b?{...b,texte:'Jusqu\'ici : '+b.texte.charAt(0).toLowerCase()+b.texte.slice(1)}:null}
+    case 'championnat':return {texte:'Calculé à l\'arrivée, avec le classement officiel.'};
+    default:return autoBlocFin(id)}}
+function liveRecit(){
+  const fin=T>=TEND;R=fin?RF:cutAt(RF,T);
+  const done=Math.max(0,...Object.values(R.laps).map(a=>a.length-1));
+  if(done<1){A=null;$('#kick').textContent='Le récit commence à la fin du premier tour.';$('#blocs').innerHTML='';['#rq','#rc','#rb'].forEach(s=>$(s).innerHTML='');return}
+  try{A=analyse(R);A.finished=fin;try{QI=Q?analyseQuali(Q,R):null}catch(e){QI=null}}
+  catch(err){A=null;$('#kick').textContent='Récit indisponible à ce moment ('+err.message+').';$('#blocs').innerHTML='';return}
+  $('#kick').textContent=fin?`${A.N} tours, classement officiel. Calculé depuis les données OpenF1.`:`Récit au tour ${A.N} sur ${P.N} : il se complète au fil du rejeu.`;
   renderBlocs();
-  const para=(el,P,na)=>{$(el).innerHTML=P.length?P.map(x=>`<p>${esc(x)}</p>`).join(''):`<p class="na">${esc(na)}</p>`};
-  para('#rq',QI?QI.P:[],R.demo?'Pas de qualifs en mode simulé.':'Données de qualifications indisponibles pour ce week-end.');
-  para('#rc',recitRace(A,R),'');
-  para('#rb',recitBridge(A,QI),'');
-  $('#mom').innerHTML=key.length?key.map((e,i)=>`<li><span class="num">${i+1}</span><div><h4><span>${laps(e.a,e.b)}</span>${esc(e.title)}</h4><p>${esc(e.txt)}</p></div></li>`).join(''):'<li class="na">Aucun fait marquant détecté.</li>';
-  $('#moreBox').hidden=!rest.length;
-  $('#more').innerHTML=rest.map(e=>`<p><span class="lapb">${laps(e.a,e.b)}</span><b>${esc(e.title)}.</b> ${esc(e.txt)}</p>`).join('');
-  drawFrise();
+  const para=(el,Pp,na)=>{$(el).innerHTML=Pp.length?Pp.map(x=>`<p>${esc(x)}</p>`).join(''):`<p class="na">${esc(na)}</p>`};
+  para('#rq',QI?QI.P:[],'Données de qualifications indisponibles pour ce week-end.');
+  para('#rc',fin?recitRace(A,R):[],'Disponible à l\'arrivée.');
+  para('#rb',fin?recitBridge(A,QI):[],'Disponible à l\'arrivée.');
 }
-const fig=$('#fig');
-function drawFrise(){
-  const W=fig.clientWidth,H=fig.clientHeight;if(!W||!A)return;
-  const N=A.N,ml=14,mr=14,y=62,X=l=>ml+(l-1)/Math.max(1,N-1)*(W-ml-mr);
-  let s=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`;
-  A.periods.forEach(p=>{const a=X(p.a)-3,b=X(p.b)+3;s+=`<rect x="${a}" y="${y-3}" width="${b-a}" height="6" rx="3" fill="var(--sc)"/><text x="${(a+b)/2}" y="${y+17}" text-anchor="middle">${p.type==='RED'?'Rouge':p.type}</text>`});
-  const step=W<420?20:10,ticks=[1];for(let l=step;l<N-step/3;l+=step)ticks.push(l);ticks.push(N);
-  s+=ticks.map(l=>`<text x="${X(l)}" y="${H-4}" text-anchor="middle">T${l}</text>`).join('');
-  const ev=A.key,px=ev.map(e=>X(e.l)),gap=Math.min(26,(W-ml-mr-22)/Math.max(1,ev.length-1)),r=Math.min(11,gap/2-1),mx=px.slice();
-  for(let i=1;i<mx.length;i++)mx[i]=Math.max(mx[i],mx[i-1]+gap);
-  const over=mx.length?mx[mx.length-1]-(W-mr-r):0;
-  if(over>0)for(let i=mx.length-1;i>=0;i--)mx[i]=Math.min(mx[i]-over,i<mx.length-1?mx[i+1]-gap:Infinity);
-  for(let i=0;i<mx.length;i++)mx[i]=Math.max(mx[i],ml+r+gap*i);
-  ev.forEach((e,i)=>{const cy=30;
-    s+=`<path d="M${mx[i]} ${cy}L${mx[i]} ${cy+12}L${px[i]} ${y-6}L${px[i]} ${y}" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${mx[i]}" cy="${cy}" r="${r}" fill="var(--ink)"/>${r>=8?`<text class="n" x="${mx[i]}" y="${cy+4.5}" text-anchor="middle">${i+1}</text>`:''}`});
-  fig.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+
+/* ---------- Duels : écart avec la voiture devant, rapprochement, secteurs ---------- */
+const valid=(n,l)=>l>1&&!!P.Lp(n)[l]&&!P.pitSet[n]?.has(l)&&!P.neutral[l];
+function gapSeries(a,b,from,to){const p=[];for(let l=Math.max(2,from);l<=to;l++){const x=P.end(a.n,l),y=P.end(b.n,l);if(x!=null&&y!=null)p.push({l,g:y-x,ok:valid(a.n,l)&&valid(b.n,l)})}return p}
+function slope(pts){const n=pts.length;if(n<3)return null;let sx=0,sy=0,sxx=0,sxy=0;pts.forEach(p=>{sx+=p.l;sy+=p.g;sxx+=p.l*p.l;sxy+=p.l*p.g});const den=n*sxx-sx*sx;return den?(n*sxy-sx*sy)/den:null}
+function duel(a,b,L){
+  const g=P.end(b.n,L)-P.end(a.n,L),all=gapSeries(a,b,L-12,L),ser=[];
+  for(let i=all.length-1;i>=0&&ser.length<5;i--){if(!all[i].ok)break;ser.unshift(all[i])}
+  const s=slope(ser),rate=s==null?null:-s,left=P.N-L;
+  let kind='calm',verdict;
+  if(g>60)verdict='Tour de retard';
+  else if(g<=1){kind='attack';verdict=rate>0.05?'Dans la zone d\'attaque, et toujours plus près':'Dans la zone d\'attaque (moins d\'1 s)'}
+  else if(rate==null)verdict='Pas assez de tours valides (stands ou neutralisation)';
+  else if(rate>0.05){const n=Math.ceil((g-1)/rate);
+    if(n<=left){kind='hot';verdict=`Zone d'attaque au tour ${L+n} (dans ${n} tour${n>1?'s':''}) si le rythme se maintient`}
+    else verdict=`Se rapproche, mais trop tard : il manquera ${fr((g-1)-rate*left)} s`}
+  else if(rate<-0.05)verdict='S\'éloigne';
+  else verdict='Écart stable';
+  return {k:a.n+'-'+b.n,a,b,g,rate,kind,verdict,L};
 }
-const ro=new ResizeObserver(drawFrise);ro.observe(fig);
-function run(){try{A=analyse(R);try{QI=Q?analyseQuali(Q,R):null}catch(e){QI=null}render()}catch(err){$('#src').className='src warn';$('#src').textContent='Analyse impossible pour cette course ('+err.message+').'}}
-$('#sess').addEventListener('change',async e=>{try{await loadAll(e.target.value);run()}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
+function bests(L){
+  const all=[Infinity,Infinity,Infinity],pers={};
+  P.ds.forEach(d=>{const p=[Infinity,Infinity,Infinity];
+    for(let l=2;l<=Math.min(L,d.N);l++){const x=P.Lp(d.n)[l];if(!x||!x.s)continue;[0,1,2].forEach(k=>{const v=x.s[k];if(v){p[k]=Math.min(p[k],v);all[k]=Math.min(all[k],v)}})}
+    pers[d.n]=p});
+  return {all,pers}}
+const shadeS=(v,k,n,B)=>!v?'na':v<=B.all[k]+1e-6?'pur':v<=B.pers[n][k]+1e-6?'grn':'yel';
+function sectorGain(d,L){
+  const ls=[];for(let l=L;l>1&&ls.length<3;l--){const x=P.Lp(d.a.n)[l],y=P.Lp(d.b.n)[l];if(valid(d.a.n,l)&&valid(d.b.n,l)&&x?.s?.every(Boolean)&&y?.s?.every(Boolean))ls.push(l)}
+  if(!ls.length)return null;
+  return [0,1,2].map(k=>ls.reduce((s,l)=>s+P.Lp(d.b.n)[l].s[k]-P.Lp(d.a.n)[l].s[k],0)/ls.length)}
+const fmtRate=r=>r==null?'':(r>0?'−':'+')+fr(Math.abs(r),2)+' s/t';
+const fmtS=s=>s?s.toFixed(3).replace('.',','):'–';
+
+/* ---------- Rendu ---------- */
+function renderTower(rows){
+  const maxDone=Math.max(0,...rows.map(r=>r.done)),B=bests(maxDone);DU={};
+  $('#tower').innerHTML=rows.map((r,i)=>{const pv=rows[i-1],ty=P.tyre(r.d.n,Math.min(P.N,r.done+1));let iv='Tête',du=null;
+    if(i){const g=r.gap,h=pv.gap;iv=typeof g==='number'&&typeof h==='number'?'+'+fr(Math.max(0,g-h),3):typeof g==='number'?'+'+fr(g,3):esc(g??'');
+      const L=Math.min(r.done,pv.done);if(L>=2&&P.end(r.d.n,L)!=null&&P.end(pv.d.n,L)!=null){du=duel(pv.d,r.d,L);DU[du.k]=du}}
+    const cls=du?(du.kind==='attack'?'hot attack':du.kind==='hot'?'hot':''):'',x=P.Lp(r.d.n)[r.done];
+    return `<tr class="r ${cls}" ${du?`data-k="${esc(du.k)}"`:''}><td class="p">${i+1}</td><td class="d"><i style="background:${col(r.d.col)}"></i>${esc(r.d.code)}${ty?`<span class="tc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')} de ${ty.age} tours">${esc(ty.c)}</span>`:''}</td>
+      <td class="int">${iv}${du&&du.rate!=null&&du.g<=60?`<small>${fmtRate(du.rate)}</small>`:''}</td>
+      ${[0,1,2].map(k=>`<td class="s${k===2?' s3':''} ${x?shadeS(x.s?.[k],k,r.d.n,B):'na'}">${fmtS(x?.s?.[k])}</td>`).join('')}</tr>`}).join('')||'<tr><td colspan="6" class="na">En attente du départ.</td></tr>';
+  if(!$('#sheet').hidden)renderSheet();
+}
+const wave=u=>{let h=0;for(const c of u)h=(h*31+c.charCodeAt(0))>>>0;let o='';for(let i=0;i<34;i++){h=h*16807%2147483647;o+=`<i style="height:${30+h%70}%"></i>`}return o};
+const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div class="rcard" style="--tc:${col(e.colr)}"><button class="rp" data-src="${esc(e.radio)}" aria-label="Écouter la radio de ${esc(e.code)}">▶&#xFE0E;</button><div class="rm"><div class="rh"><b>${esc(e.code)} · radio</b><span class="rt">${clock(e.at)}</span></div><div class="rw">${wave(e.radio)}</div></div></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">${e.l?'T'+e.l:'Grille'}</span><div><b>${esc(e.title)}</b><p>${esc(e.txt)}</p></div></li>`;
+function render(full){
+  const {rows,lap}=stateAt(T),{N,neutral,ntype}=P;ROWS=rows;
+  const fin=T>=TEND;
+  $('#lapno').innerHTML=fin?`T ${N} <small>/ ${N}</small>`:`T ${lap} <small>/ ${N} · ${clock(T)}</small>`;$('#lap').value=fin?N:lap;
+  const s=$('#status');
+  if(fin){s.textContent='Arrivée';s.className='status f'}
+  else if(neutral[lap]){s.textContent=ntype[lap]==='neutralisation'?'Neutralisation':cap(ntype[lap]);s.className='status n'}
+  else{s.textContent='Piste dégagée';s.className='status'}
+  renderTower(rows);
+  const vis=EV.filter(e=>e.at<=T);
+  if(full){$('#feed').innerHTML=vis.slice().reverse().map(e=>item(e,false)).join('')||'<li><span></span><div><p class="na">Lance la lecture.</p></div></li>';shown=vis.length}
+  else if(vis.length>shown){const nw=vis.slice(shown);shown=vis.length;$('#feed').insertAdjacentHTML('afterbegin',nw.reverse().map(e=>item(e,true)).join(''))}
+  const key=fin?'fin':Math.max(0,...rows.map(r=>r.done));
+  if(key!==lastKey){lastKey=key;liveRecit()}
+}
+
+/* ---------- Détail d'un duel ---------- */
+const dfig=$('#dfig');
+function curDuel(){if(!SEL)return null;if(DU[SEL])return DU[SEL];const [a,b]=SEL.split('-').map(Number),A_=P.ds.find(d=>d.n===a),B_=P.ds.find(d=>d.n===b);if(!A_||!B_)return null;const L=Math.min(A_.N,B_.N,Math.max(0,...ROWS.map(r=>r.done)));return L>=2?duel(A_,B_,L):null}
+function renderSheet(){
+  const d=curDuel();
+  if(!d){$('#dTitle').textContent='Duel indisponible à ce moment';$('#dVerdict').textContent='';$('#dFacts').innerHTML='';$('#secs').innerHTML='';$('#secnote').textContent='';dfig.innerHTML='';return}
+  $('#dTitle').textContent=`${d.b.code} sur ${d.a.code}`;
+  const v=$('#dVerdict');v.textContent=`${d.verdict} (après le tour ${d.L}).`;v.className='verdict '+(d.kind==='calm'?'':'hot');
+  $('#dFacts').innerHTML=`<div class="fact"><span>Écart sur la ligne</span><b>${d.g>60?'+1T':fr(d.g,3)+' s'}</b></div><div class="fact"><span>Rapprochement</span><b>${d.rate==null?'–':fmtRate(d.rate)}</b></div>`;
+  const sg=sectorGain(d,d.L);
+  if(sg){$('#secs').innerHTML=sg.map((v,k)=>`<div class="sec ${v<-0.02?'gain':''}"><span>S${k+1}</span><b>${v>0?'+':v<0?'−':''}${fr(Math.abs(v),3)}</b></div>`).join('');
+    const k=sg.indexOf(Math.min(...sg));$('#secnote').textContent=sg[k]<-0.02?`${d.b.code} gagne surtout dans le secteur ${k+1} (${fr(Math.abs(sg[k]),2)} s par tour).`:`${d.b.code} n'est plus rapide dans aucun secteur.`}
+  else{$('#secs').innerHTML='';$('#secnote').textContent='Pas de tours valides récents pour comparer les secteurs.'}
+  drawDuel(d)}
+function drawDuel(d){
+  const W=dfig.clientWidth,H=dfig.clientHeight;if(!W||!d)return;
+  const L=d.L,x0=Math.max(2,L-20),ahead=Math.min(P.N,L+8),pts=gapSeries(d.a,d.b,x0,L).filter(p=>p.g<60);
+  let proj=null;if(d.rate>0.05&&d.g>1&&d.g<60&&ahead>L){const n=Math.min(ahead-L,(d.g-1)/d.rate);proj={l:L+n,g:d.g-d.rate*n}}
+  const yMax=Math.max(3,...pts.map(p=>p.g))*1.12,m={l:30,r:10,t:10,b:24};
+  const X=l=>m.l+(l-x0)/Math.max(1,ahead-x0)*(W-m.l-m.r),Y=g=>m.t+(1-Math.max(0,g)/yMax)*(H-m.t-m.b);
+  let s=`<rect x="${m.l}" y="${Y(1)}" width="${W-m.l-m.r}" height="${Y(0)-Y(1)}" fill="var(--hot)" opacity=".12"/>`;
+  const step=yMax>12?5:yMax>6?2:1;
+  for(let g=0;g<yMax;g+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(g)+4}" text-anchor="end">${g}</text>`;
+  for(let l=Math.ceil(x0/5)*5;l<=ahead;l+=5)s+=`<text x="${X(l)}" y="${H-6}" text-anchor="middle">T${l}</text>`;
+  s+=`<line x1="${X(L)}" x2="${X(L)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" stroke-dasharray="2 3"/>`;
+  if(pts.length)s+=`<path d="${pts.map((p,i)=>(i?'L':'M')+X(p.l).toFixed(1)+' '+Y(p.g).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  s+=pts.map(p=>`<circle cx="${X(p.l)}" cy="${Y(p.g)}" r="${p.ok?3:4}" fill="${p.ok?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.5"/>`).join('');
+  if(proj)s+=`<line x1="${X(L)}" y1="${Y(d.g)}" x2="${X(proj.l)}" y2="${Y(proj.g)}" stroke="var(--hot)" stroke-width="2.5" stroke-dasharray="6 5"/><circle cx="${X(proj.l)}" cy="${Y(proj.g)}" r="5" fill="var(--hot)"/>`;
+  dfig.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`}
+new ResizeObserver(()=>{if(!$('#sheet').hidden)drawDuel(curDuel())}).observe(dfig);
+function openSheet(k){SEL=k;$('#sheet').hidden=false;$('#shade').hidden=false;renderSheet()}
+function closeSheet(){SEL=null;$('#sheet').hidden=true;$('#shade').hidden=true}
+$('#tower').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t)openSheet(t.dataset.k)});
+$('#close').addEventListener('click',closeSheet);$('#shade').addEventListener('click',closeSheet);
+
+/* ---------- Rejeu ---------- */
+function seek(t){T=Math.max(0,Math.min(TEND,t));render(true)}
+function stop(){clearInterval(timer);timer=null;$('#play').innerHTML='▶&#xFE0E;'}
+function start(){if(T>=TEND)seek(0);$('#play').textContent='❚❚';
+  const k=SPEEDS[speed][0],tick=Math.max(100,1000/k);
+  timer=setInterval(()=>{if(T>=TEND){stop();return render(true)}T=Math.min(TEND,T+k*tick/1000);render(false)},tick)}
+$('#play').addEventListener('click',()=>{if(P)timer?stop():start()});
+$('#speed').addEventListener('click',()=>{speed=(speed+1)%SPEEDS.length;$('#speed').textContent=SPEEDS[speed][1];if(timer){stop();start()}});
+$('#fin').addEventListener('click',()=>{if(!P)return;stop();seek(TEND)});
+$('#lap').addEventListener('input',e=>{if(!P)return;stop();const l=+e.target.value,{ord,end}=P;seek(l>=P.N?TEND:l>1&&ord[l-1]?.[0]?end(ord[l-1][0].n,l-1):0)});
+const AU=new Audio();let curBtn=null;
+const paint=f=>{if(!curBtn)return;const bars=curBtn.closest('.rcard').querySelectorAll('.rw i');bars.forEach((b,i)=>b.classList.toggle('on',i<f*bars.length))};
+AU.addEventListener('timeupdate',()=>{if(AU.duration)paint(AU.currentTime/AU.duration);if(curBtn)curBtn.closest('.rcard').querySelector('.rt').textContent=clock(AU.currentTime)+' / '+clock(AU.duration||0)});
+AU.addEventListener('ended',()=>{if(curBtn)curBtn.innerHTML='▶&#xFE0E;';paint(1)});
+AU.addEventListener('error',()=>{if(curBtn){curBtn.innerHTML='▶&#xFE0E;';const c=curBtn.closest('.rcard');c.classList.add('err');c.querySelector('.rt').textContent='audio indisponible'}});
+$('#feed').addEventListener('click',e=>{const b=e.target.closest('.rp');if(!b)return;
+  if(curBtn===b&&!AU.paused){AU.pause();b.innerHTML='▶&#xFE0E;';return}
+  if(curBtn&&curBtn!==b){curBtn.innerHTML='▶&#xFE0E;';paint(0)}
+  if(curBtn!==b){curBtn=b;AU.src=b.dataset.src}
+  AU.play().then(()=>b.textContent='❚❚').catch(()=>{const c=b.closest('.rcard');c.classList.add('err');c.querySelector('.rt').textContent='audio indisponible'})});
+
+function ready(rf,tm){RF=rf;P=prep(rf);TM=tm;$('#lap').max=P.N;const sp=tm?streamPasses(P,tm):null;P.stream=!!sp;
+  EV=lap0(P);if(sp)EV.push(...sp);for(let l=1;l<=P.N;l++)EV.push(...eventsAt(P,l));
+  const lead=at=>{const o=P.ord;let l=1;while(l<P.N&&o[l]?.[0]&&P.end(o[l][0].n,l)<=at)l++;return l};
+  (rf.radio||[]).forEach(r=>{const d=P.ds.find(x=>x.n==r.n);if(d)EV.push({l:lead(Math.max(0,r.at)),at:Math.max(0,r.at),title:`Radio ${d.code}`,code:d.code,colr:d.col,radio:r.url})});
+  EV.sort((a,b)=>a.at-b.at);
+  const w=P.ord[P.N]?.[0];TEND=w?P.end(w.n,P.N)+STEP:0;T=TEND;lastKey=null;closeSheet();render(true)}
+async function loadAll(sk){SK=sk;const rf=await loadRace(sk);await sleep(300);const tm=await loadTiming(sk,rf.t0).catch(()=>null);
+  await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);
+  if(Q){rf.quali={};Q.res.forEach(r=>rf.quali[r.n]=r.dur)}
+  say('Chargement : radios…');await sleep(300);const rad=await get('team_radio?session_key='+sk).catch(()=>[]);
+  rf.radio=rad.map(r=>({n:r.driver_number,at:(Date.parse(r.date)-rf.t0)/1000,url:r.recording_url})).filter(r=>/^https:\/\//.test(r.url||''));
+  await sleep(300);say('Chargement : championnat…');CHM=await loadChamp(sk).catch(()=>null);
+  ready(rf,tm);say('Source : OpenF1. Position par défaut : l\'arrivée ; ▶ rejoue la course à la seconde.')}
+$('#sess').addEventListener('change',async e=>{stop();try{await loadAll(e.target.value)}catch(err){$('#src').className='src warn';$('#src').textContent='Échec du chargement ('+err.message+').'}});
 (async()=>{
   try{const sk=await loadSessions();await loadAll(sk)}
-  catch(e){R=demo();R.demo=true;Q=null;CH=null;$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
+  catch(e){Q=null;CHM=null;ready(demo(),null);$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
     $('#src').className='src warn';$('#src').textContent='OpenF1 n\'a pas répondu ('+e.message+(/429/.test(e.message)?' : trop de requêtes':'')+'). Course simulée en attendant : rechargez dans une minute.'}
-  run();
 })();
 }
 </script>

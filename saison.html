@@ -87,7 +87,7 @@ ul.facts li{margin-bottom:6px}
   </section>
   <section>
     <h2>Course par course</h2>
-    <p class="kick">Poleman, vainqueur (et sa place en qualifications), podium. Le nom du Grand Prix ouvre le récit détaillé de la course.</p>
+    <p class="kick">Poleman, vainqueur (et sa place en qualifications), podium. Le nom du Grand Prix ouvre la course dans l'onglet Course.</p>
     <ol class="gp" id="gp"></ol>
   </section>
   <section>
@@ -101,7 +101,7 @@ ul.facts li{margin-bottom:6px}
     <ul class="facts" id="facts"></ul>
   </section>
   <div class="note">
-    <p><b>Méthode.</b> Tout est calculé dans votre navigateur à partir des classements officiels publiés par OpenF1 (résultats des qualifications, des sprints et des Grands Prix). Aucun texte n'est rédigé à la main ; le détail de chaque course est dans l'onglet Récit. Points : valeur publiée par OpenF1 ; à défaut, barème officiel (25-18-15-12-10-8-6-4-2-1 en Grand Prix, 8 à 1 en sprint). Pénalités décidées après la publication des résultats : prises en compte seulement si OpenF1 a corrigé le classement.</p>
+    <p><b>Méthode.</b> Tout est calculé dans votre navigateur à partir des classements officiels publiés par OpenF1 (résultats des qualifications, des sprints et des Grands Prix). Aucun texte n'est rédigé à la main ; le détail de chaque course est dans l'onglet Course. Points : valeur publiée par OpenF1 ; à défaut, barème officiel (25-18-15-12-10-8-6-4-2-1 en Grand Prix, 8 à 1 en sprint). Pénalités décidées après la publication des résultats : prises en compte seulement si OpenF1 a corrigé le classement.</p>
     <p>Projet non officiel, sans lien avec la Formule 1. Données : OpenF1.</p>
   </div>
 </main>
@@ -234,7 +234,7 @@ function render(y){
   $('#team').innerHTML=`<tr><th class="t">#</th><th class="t">Écurie</th><th>Pts</th><th>V</th></tr>`+
     Tm.map((t,i)=>`<tr><td class="t">${i+1}</td><td class="t">${esc(t.name)}<div class="bar" style="width:${Math.max(1,t.pts/tmax*100)}%;background:${t.col}"></div></td><td><b>${t.pts}</b></td><td>${t.w||''}</td></tr>`).join('');
   $('#gp').innerHTML=Rd.slice().reverse().map(R=>{const [w,p2,p3]=R.podium;
-    return `<li><span class="r">${R.i}</span><div><h3><a href="./?course=${esc(R.s.session_key)}#recit" target="_top">${esc(R.name)}</a></h3>
+    return `<li><span class="r">${R.i}</span><div><h3><a href="./?course=${esc(R.s.session_key)}#course" target="_top">${esc(R.name)}</a></h3>
       <p>${w?`Victoire <b>${esc(C(w))}</b>${R.winQ?` (${nth(R.winQ)} en qualifs)`:''}`:'Classement indisponible'}${p2?` · ${esc(C(p2))}`:''}${p3?` · ${esc(C(p3))}`:''}</p>
       <p class="m">${esc(R.loc)} · ${esc((R.s.date_start||'').slice(0,10))} · pole ${R.pole?esc(C(R.pole)):'–'}${R.sp?' · week-end sprint':''}</p></div></li>`}).join('');
   $('#duel').innerHTML=`<tr><th class="t">Écurie</th><th class="t">Duel</th><th>Qualifs</th><th>Courses</th><th>Points</th></tr>`+
