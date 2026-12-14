@@ -1042,6 +1042,18 @@ function moments(A,BI){
     else out.push(m)});
   return out.concat([...strat.values()]).sort((a,b)=>a.l-b.l||a.d.place-b.d.place);
 }
+/* faits marquants : ceux que le moteur juge clés, plus les arrêts anormalement longs dans le top 10 */
+let FM=[];
+function faits(A){
+  const byC=c=>A.byCode[c],who=t=>{const m=String(t).match(/\b([A-Z]{3})\b/);return m?byC(m[1]):null},F=[];
+  A.key.forEach(e=>F.push({l:e.l,title:e.title,txt:e.txt,d:who(e.title)}));
+  const ps=(R.pits||[]).filter(p=>p.stop>0),med=median(ps.map(p=>p.stop));
+  if(Number.isFinite(med))ps.forEach(p=>{const d=A.ds.find(x=>x.n===p.n);if(!d||d.dnf||(d.place??99)>10)return;const ex=p.stop-med;if(ex<1)return;
+    const t=p.date?Date.parse(p.date):null,o=t?ps.find(q=>q!==p&&q.date&&Date.parse(q.date)>t&&Date.parse(q.date)-t<=6000):null,od=o&&A.ds.find(x=>x.n===o.n);
+    const u=A.key.concat(A.rest).find(e=>/^(Undercut|Overcut) de [A-Z]{3} sur /.test(e.title)&&e.title.endsWith(' '+d.code)&&Math.abs(e.l-p.lap)<=3);
+    F.push({l:p.lap,d,title:`Arrêt long pour ${d.code}`,txt:`${fr(p.stop)} s à l'arrêt, contre ${fr(med)} s pour un arrêt normal dans cette course (+${fr(ex)} s).${od?` ${od.code} entre dans la voie des stands ${fr((Date.parse(o.date)-t)/1000,0)} s derrière lui : gêne probable.`:''}${u?` Conséquence : ${u.title.charAt(0).toLowerCase()+u.title.slice(1)}.`:''}`})});
+  return F.sort((a,b)=>a.l-b.l);
+}
 const CATW={depart:'au départ',stands:'aux stands',neutra:'grâce à une neutralisation',piste:'en piste',abandons:'sur abandon',penal:'sur pénalité'};
 function momText(m){
   const D=m.d.code,xs=m.over.map(x=>x.code),X=list(xs),pl=xs.length>1;
@@ -1087,7 +1099,7 @@ function drawTrace(){
   const labs=ser.filter(se=>se.pts.length).map(se=>{const p=se.pts[se.pts.length-1];return {se,x:X(p[0]),y:Y(p[1])}}).sort((a,b)=>a.y-b.y);
   for(let i=1;i<labs.length;i++)labs[i].y=Math.max(labs[i].y,labs[i-1].y+14);
   labs.forEach(l=>s+=`<text class="lab" x="${l.x+6}" y="${l.y+4}">${esc(l.se.d.code)}</text>`);
-  MOM.forEach((mo,i)=>{const g=gap(mo.d,mo.l);if(g==null)return;const cx=X(mo.l),cy=Y(g);s+=`<circle cx="${cx}" cy="${cy}" r="9" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
+  FM.forEach((mo,i)=>{if(mo.l<S||mo.l>N)return;const g=(mo.d?gap(mo.d,mo.l):0)??0;const cx=X(mo.l),cy=Y(g);s+=`<circle cx="${cx}" cy="${cy}" r="9" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
   s+=`<line id="txh" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" visibility="hidden"/>`;
   box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Écart au leader des cinq premiers, tour par tour">${s}</svg>`);
   TR={X,m,W,S,N,top,gap};tip.style.display='none';
@@ -1104,9 +1116,9 @@ function drawTrace(){
 new ResizeObserver(()=>drawTrace()).observe(trace);
 function renderStory(){
   if(!A){$('#moms').innerHTML='';$('#bil').innerHTML='';drawTrace();return}
-  BI=bilan(A);MOM=moments(A,BI);
-  $('#tkick').textContent=A.finished?'Écart au leader à chaque passage sur la ligne, pour les cinq premiers. En jaune : neutralisations. Numéros : les faits qui ont décidé du top 5.':`Jusqu'au tour ${A.N} : écart au leader des cinq premiers du moment. Numéros : les faits qui ont fait le top 5 actuel.`;
-  $('#moms').innerHTML=MOM.length?MOM.map((mo,i)=>`<li><span class="num">${i+1}</span><div><h4><span>${mo.cat==='penal'?'Arrivée':'T'+mo.l}</span>${esc(CAT[mo.cat])}</h4><p>${gl(esc(momText(mo)))}</p></div></li>`).join(''):`<li class="na">Aucun changement : le top 5 ${A.finished?'est arrivé':'est'} dans l'ordre de la grille.</li>`;
+  BI=bilan(A);MOM=moments(A,BI);FM=faits(A);
+  $('#tkick').textContent=A.finished?'Écart au leader à chaque passage sur la ligne, pour les cinq premiers. En jaune : neutralisations. Numéros : les faits marquants, détaillés dessous.':`Jusqu'au tour ${A.N} : écart au leader des cinq premiers du moment. Numéros : les faits marquants jusqu'ici.`;
+  $('#moms').innerHTML=FM.length?FM.map((f,i)=>`<li><span class="num">${i+1}</span><div><h4><span>T${f.l}</span>${esc(f.title)}</h4><p>${gl(esc(f.txt))}</p></div></li>`).join(''):'<li class="na">Aucun fait marquant détecté.</li>';
   drawTrace();
   const row=(b,big)=>{const d=b.d;
     if(b.early)return `<div class="brow"><b>${esc(d.code)}</b> <span class="m">ne prend pas le vrai départ.</span></div>`;
