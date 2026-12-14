@@ -1,0 +1,31 @@
+name: Transcription des radios
+# Transcrit en anglais les radios d'équipe (OpenF1 + Whisper) et les range dans radios/.
+# Pour l'instant : Grand Prix d'Abu Dhabi 2026 seulement (session 11436), une seule fois, sans relance programmée.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/radios.yml', '.github/scripts/transcrire_radios.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: radios
+  cancel-in-progress: false
+jobs:
+  transcrire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install faster-whisper==1.1.1 requests==2.32.3
+      - name: Transcrire
+        env:
+          BUDGET_MIN: '300'
+          COURSES: '11436'
+        run: |
+          git config user.name "radios-bot"
+          git config user.email "radios-bot@users.noreply.github.com"
+          python .github/scripts/transcrire_radios.py
