@@ -18,6 +18,8 @@ body{display:flex;flex-direction:column;height:100dvh}
 .view{flex:0 0 48%;position:relative;min-height:190px;border-bottom:1px solid var(--line)}
 .vchart{position:absolute;inset:0;max-width:652px;margin:0 auto}
 .vchart>svg{position:absolute;inset:0;width:100%;height:100%}
+.vchart{touch-action:none}
+.zreset{position:absolute;top:6px;right:8px;z-index:3;font:600 12px Inter,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:14px;min-height:28px;padding:0 12px;cursor:pointer}
 .vchart svg text{font:10px Inter,sans-serif;fill:var(--mute)}
 .vchart svg text.c{font:700 11px "Barlow Condensed",sans-serif}
 .vchart svg text.n{font:700 11px "Barlow Condensed",sans-serif;fill:#fff}
@@ -212,7 +214,7 @@ ul.wl li{margin-bottom:6px}
 </div></nav>
 <main id="pages">
   <section class="view" id="view">
-    <div class="vchart" id="vchart"><div class="ttip" id="vtip"></div></div>
+    <div class="vchart" id="vchart"><div class="ttip" id="vtip"></div><button type="button" class="zreset" id="zreset" hidden>Tout voir</button></div>
     <div class="vpane" id="v-class" hidden><div class="wrap">
       <table class="tw"><thead><tr><th class="l">Pos</th><th class="l">Pilote</th><th>Écart</th><th class="s">S1</th><th class="s">S2</th><th class="s s3">S3</th></tr></thead><tbody id="tower"></tbody></table>
       <button type="button" class="tgl" id="more10" hidden></button>
@@ -1121,73 +1123,80 @@ function renderStory(){if(!A){BI=[];MOM=[];FM=[];return}BI=bilan(A);MOM=moments(
 let LIVEKEY=null,VIEW='gap',GT=null;
 const lastFacts=()=>EV.filter(e=>e.at<=T&&e.key&&!e.radio).slice(-3).reverse();
 const whoOf=t=>{for(const m of String(t).matchAll(/\b([A-Z]{3})\b/g))if(P.byCode[m[1]])return P.byCode[m[1]];return null};
+/* fenêtre affichée : du départ à l'instant du rejeu (pleine largeur), ou zoom choisi au doigt */
+let ZW=null;
+const nowT=()=>Math.max(60,T>=TEND?TEND:T);
+function domain(){const hi=nowT();if(!ZW)return [0,hi];const span=Math.min(ZW[1]-ZW[0],hi),a=Math.max(0,Math.min(ZW[0],hi-span));return [a,a+span]}
+function setZW(a,b){const hi=nowT();let span=Math.max(30,Math.min(b-a,hi));if(span>=hi*0.98){ZW=null}else{a=Math.max(0,Math.min(a,hi-span));ZW=[a,a+span]}if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}
 function drawLive(rows,lap,force){
   if(!P)return;const fin=T>=TEND,done=fin?P.N:Math.max(0,...rows.map(r=>r.done)),L=lastFacts();
-  const live=VIEW==='gap'&&TM&&Object.keys(TM.I||{}).length>0;
-  const key=(live?Math.floor(T/2):done)+'|'+L.map(e=>e.at+e.title).join('|')+'|'+VIEW;if(!force&&key===LIVEKEY)return;LIVEKEY=key;
+  const hasI=TM&&Object.keys(TM.I||{}).length>0;
+  const key=Math.floor(T/2)+'|'+(ZW?ZW.join(','):'')+'|'+L.map(e=>e.at+e.title).join('|')+'|'+VIEW;if(!force&&key===LIVEKEY)return;LIVEKEY=key;
   if(VIEW!=='gap'&&VIEW!=='pos')return;
+  $('#zreset').hidden=!ZW;
   const box=$('#vchart');box.querySelector('svg')?.remove();GT=null;$('#vtip').style.display='none';const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
-  const ds=P.ds,N=P.N,used=new Set(),styl=d=>{const c=col(d.col),dash=used.has(c);used.add(c);return {c,dash}};
-  const lead=l=>P.ord[l]?.[0],gap=(d,l)=>{const Ld=lead(l);if(!Ld||P.end(d.n,l)==null)return null;return P.end(d.n,l)-P.end(Ld.n,l)};
-  let s='',X,Y,m;
-  const bands=()=>{for(let l=1,a=null;l<=done+1;l++){const on=l<=done&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){s+=`<rect x="${X(a)-2}" y="${m.t-4}" width="${Math.max(4,X(l-1)-X(a)+4)}" height="${H-m.t-m.b+8}" fill="var(--sc)" opacity=".3"/>`;a=null}}};
-  const xt=()=>{const t=[...new Set([1,Math.round(N/2),N])];t.forEach((l,i)=>s+=`<text x="${X(l)}" y="${H-4}" text-anchor="${i===0?'start':i===t.length-1?'end':'middle'}">T${l}</text>`);if(!fin&&done>=1)s+=`<line x1="${X(done)}" x2="${X(done)}" y1="${m.t-4}" y2="${H-m.b+2}" stroke="var(--hot)" stroke-width="1.5"/>`};
+  const ds=P.ds,N=P.N,[a,b]=domain(),used=new Set(),styl=d=>{const c=col(d.col),dash=used.has(c);used.add(c);return {c,dash}};
+  const m={l:34,r:36,t:10,b:18},X=t=>m.l+(t-a)/Math.max(1,b-a)*(W-m.l-m.r),inW=t=>t>=a-1&&t<=b+1;
+  const te=l=>P.ord[l]?.[0]?P.end(P.ord[l][0].n,l):null;
+  const lapAt=t=>{let l=1;while(l<N&&lapStart(l+1)<=t)l++;return l};
+  let s=`<defs><clipPath id="pc"><rect x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}"/></clipPath></defs>`,Y,g='';
+  for(let l=1,a0=null;l<=done+1;l++){const on=l<=done&&P.neutral[l];if(on&&a0==null)a0=l;if(!on&&a0!=null){const x0=X(lapStart(a0)),x1=X(l<=N?lapStart(l):TEND);g+=`<rect x="${x0}" y="${m.t-4}" width="${Math.max(3,x1-x0)}" height="${H-m.t-m.b+8}" fill="var(--sc)" opacity=".3"/>`;a0=null}}
+  const vis=[];for(let l=1;l<=Math.max(1,done+1)&&l<=N;l++){const t=lapStart(l);if(t>=a&&t<=b)vis.push(l)}
+  const stp=[1,2,5,10,20,25].find(k=>vis.length/k<=6)||50;vis.filter(l=>l===1||l%stp===0).forEach(l=>s+=`<text x="${X(lapStart(l))}" y="${H-4}" text-anchor="middle">T${l}</text><line x1="${X(lapStart(l))}" x2="${X(lapStart(l))}" y1="${H-m.b}" y2="${H-m.b+3}" stroke="var(--mute)"/>`);
+  if(!fin&&inW(T))g+=`<line x1="${X(T)}" x2="${X(T)}" y1="${m.t-4}" y2="${H-m.b+2}" stroke="var(--hot)" stroke-width="1.5"/>`;
   const path=(pts,st,w)=>pts.length>1?`<path d="${pts.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('')}" fill="none" stroke="${st.c}" stroke-width="${w}" stroke-linejoin="round"${st.dash?' stroke-dasharray="5 3"':''}/>`:'';
-  let markY=null;
+  const lastIn=pts=>{for(let i=pts.length-1;i>=0;i--)if(pts[i][0]<=b+1)return pts[i];return null};
+  let markY,tipAt;
   if(VIEW==='pos'){
-    const nD=ds.length;m={l:24,r:34,t:10,b:18};X=l=>m.l+(l-1)/Math.max(1,N-1)*(W-m.l-m.r);Y=p=>m.t+(p-1)/Math.max(1,nD-1)*(H-m.t-m.b);
-    bands();[1,5,10,15,20].filter(p=>p<=nD).forEach(p=>s+=`<text x="${m.l-5}" y="${Y(p)+3}" text-anchor="end">P${p}</text><line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/>`);xt();
-    ds.forEach(d=>{const st=styl(d),pts=[];for(let l=1;l<=Math.min(done,d.N);l++){const p=P.pos[d.n][l];if(p!=null)pts.push([l,p])}s+=path(pts,st,1.6);
-      const q=pts[pts.length-1];if(!q)return;s+=d.N<done&&d.N<N?`<text x="${X(q[0])+3}" y="${Y(q[1])+3}">✕</text>`:`<text class="c" x="${X(q[0])+4}" y="${Y(q[1])+4}" fill="${st.c}">${esc(d.code)}</text>`});
-    markY=(d,l)=>d?P.pos[d.n][Math.min(l,d.N)]:1}
-  else if(live){
-    /* écart au leader relevé toutes les ~4 s : axe horizontal en temps de course, tours indiqués */
-    const top=rows.slice(0,5).map(r=>r.d),Tm=Math.max(1,TEND);
-    const ser=top.map(d=>{const pts=(TM.I[d.n]||[]).filter(q=>q[0]>=0&&q[0]<=T&&typeof q[1]==='number').map(q=>[q[0],q[1]]);return {d,st:styl(d),pts}});
-    const ymax=Math.max(5,Math.min(60,Math.max(0,...ser.flatMap(x=>x.pts.map(p=>p[1])))));
-    m={l:34,r:36,t:10,b:18};X=t=>m.l+t/Tm*(W-m.l-m.r);Y=g=>m.t+Math.min(Math.max(g,0),ymax)/ymax*(H-m.t-m.b);
-    for(let l=1,a=null;l<=done+1;l++){const on=l<=done&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const x0=X(lapStart(a)),x1=X(lapStart(l));s+=`<rect x="${x0}" y="${m.t-4}" width="${Math.max(4,x1-x0)}" height="${H-m.t-m.b+8}" fill="var(--sc)" opacity=".3"/>`;a=null}}
-    const step=ymax>40?10:ymax>15?5:2;for(let v=0;v<=ymax;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-5}" y="${Y(v)+3}" text-anchor="end">${v} s</text>`;
-    const tl=[...new Set([1,Math.round(N/2),N])];tl.forEach((l,i)=>s+=`<text x="${X(lapStart(l))}" y="${H-4}" text-anchor="${i===0?'start':i===tl.length-1?'end':'middle'}">T${l}</text>`);
-    if(!fin)s+=`<line x1="${X(T)}" x2="${X(T)}" y1="${m.t-4}" y2="${H-m.b+2}" stroke="var(--hot)" stroke-width="1.5"/>`;
-    ser.forEach(x=>{if(x.pts.length>1)s+=`<path d="${x.pts.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('')}" fill="none" stroke="${x.st.c}" stroke-width="2" stroke-linejoin="round"${x.st.dash?' stroke-dasharray="5 3"':''}/>`});
-    const labs=ser.filter(x=>x.pts.length).map(x=>{const p=x.pts[x.pts.length-1];return {x,X:X(p[0]),y:Y(p[1])}}).sort((a,b)=>a.y-b.y);
-    for(let i=1;i<labs.length;i++)labs[i].y=Math.max(labs[i].y,labs[i-1].y+12);
-    labs.forEach(l=>s+=`<text class="c" x="${l.X+4}" y="${l.y+4}" fill="${l.x.st.c}">${esc(l.x.d.code)}</text>`);
-    const gAt=(d,t)=>{const q=lastAt(TM.I[d.n],t);return q&&typeof q[1]==='number'?q[1]:0};
-    L.slice().reverse().forEach(e=>{const i=L.indexOf(e),d=whoOf(e.title),t=Math.max(0,Math.min(T,e.at)),v=d&&top.includes(d)?gAt(d,t):0;
-      const cx=X(t)-(T-t<Tm*0.01?10:0),cy=Y(v);s+=`<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
-    s+=`<line id="vxh" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" visibility="hidden"/>`;
-    GT={time:true,X,m,W,Tm,top,gAt};
-    box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Écart au premier des cinq premiers, mis à jour toutes les quelques secondes">${s}</svg>`);return}
+    const nD=ds.length;Y=p=>m.t+(p-1)/Math.max(1,nD-1)*(H-m.t-m.b);
+    [1,5,10,15,20].filter(p=>p<=nD).forEach(p=>s+=`<text x="${m.l-5}" y="${Y(p)+3}" text-anchor="end">P${p}</text><line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/>`);
+    const labs=[];
+    ds.forEach(d=>{const st=styl(d),pts=[];for(let l=1;l<=Math.min(done,d.N);l++){const p=P.pos[d.n][l],t=te(l);if(p!=null&&t!=null)pts.push([t,p])}g+=path(pts,st,1.6);
+      const q=lastIn(pts);if(!q||q[0]<a)return;labs.push(d.N<done&&d.N<N&&q===pts[pts.length-1]?`<text x="${X(q[0])+3}" y="${Y(q[1])+3}">✕</text>`:`<text class="c" x="${X(q[0])+4}" y="${Y(q[1])+4}" fill="${st.c}">${esc(d.code)}</text>`)});
+    s+=`<g clip-path="url(#pc)">${g}</g>`+labs.join('');
+    markY=(d,t)=>{const l=Math.min(done,lapAt(t));return d?P.pos[d.n][Math.min(l,d.N)]??null:1};
+    tipAt=t=>{const l=Math.min(done,lapAt(t));return `<b>Tour ${l} · ${clock(t)}</b><br>`+(P.ord[l]||[]).slice(0,5).map((d,i)=>`P${i+1} ${esc(d.code)}`).join('<br>')}}
   else{
-    const top=(rows.length?rows:P.ord[done]?.map(d=>({d}))||[]).slice(0,5).map(r=>r.d);
-    const ser=top.map(d=>{const pts=[];for(let l=1;l<=Math.min(done,d.N);l++){const g=gap(d,l);if(g!=null)pts.push([l,g])}return {d,st:styl(d),pts}});
-    const ymax=Math.max(5,Math.min(60,Math.max(0,...ser.flatMap(x=>x.pts.map(p=>p[1])))));
-    m={l:34,r:36,t:10,b:18};X=l=>m.l+(l-1)/Math.max(1,N-1)*(W-m.l-m.r);Y=g=>m.t+Math.min(g,ymax)/ymax*(H-m.t-m.b);
-    bands();const step=ymax>40?10:ymax>15?5:2;for(let v=0;v<=ymax;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-5}" y="${Y(v)+3}" text-anchor="end">${v} s</text>`;xt();
-    ser.forEach(x=>s+=path(x.pts,x.st,2));
-    const labs=ser.filter(x=>x.pts.length).map(x=>{const p=x.pts[x.pts.length-1];return {x,X:X(p[0]),y:Y(p[1])}}).sort((a,b)=>a.y-b.y);
+    const top=(rows.length?rows:(P.ord[done]||[]).map(d=>({d}))).slice(0,5).map(r=>r.d);
+    const lapGap=(d,l)=>{const Ld=P.ord[l]?.[0];if(!Ld||P.end(d.n,l)==null)return null;return P.end(d.n,l)-P.end(Ld.n,l)};
+    const ser=top.map(d=>{let pts;
+      if(hasI)pts=(TM.I[d.n]||[]).filter(q=>q[0]>=0&&q[0]<=T&&typeof q[1]==='number').map(q=>[q[0],q[1]]);
+      else{pts=[];for(let l=1;l<=Math.min(done,d.N);l++){const v=lapGap(d,l),t=te(l);if(v!=null&&t!=null)pts.push([t,v])}}
+      return {d,st:styl(d),pts}});
+    const inside=ser.flatMap(x=>x.pts.filter(p=>p[0]>=a&&p[0]<=b).map(p=>p[1]));
+    const ymax=Math.max(3,Math.min(60,Math.max(0,...inside)*1.08));Y=v=>m.t+Math.min(Math.max(v,0),ymax)/ymax*(H-m.t-m.b);
+    const step=ymax>40?10:ymax>15?5:ymax>6?2:1;for(let v=0;v<=ymax;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-5}" y="${Y(v)+3}" text-anchor="end">${v} s</text>`;
+    ser.forEach(x=>g+=path(x.pts,x.st,2));
+    const labs=ser.map(x=>{const q=lastIn(x.pts);return q&&q[0]>=a?{x,X:X(q[0]),y:Y(q[1])}:null}).filter(Boolean).sort((u,v)=>u.y-v.y);
     for(let i=1;i<labs.length;i++)labs[i].y=Math.max(labs[i].y,labs[i-1].y+12);
-    labs.forEach(l=>s+=`<text class="c" x="${l.X+4}" y="${l.y+4}" fill="${l.x.st.c}">${esc(l.x.d.code)}</text>`);
-    markY=(d,l)=>d&&top.includes(d)?(gap(d,Math.min(l,d.N))??0):0;
-    GT={X,m,W,N,done,top,gap}}
-  L.slice().reverse().forEach(e=>{const i=L.indexOf(e),d=whoOf(e.title),l=Math.max(1,Math.min(done,e.l||1)),v=markY(d,l);if(v==null)return;
-    const cx=X(l)-(l>=done?10:0),cy=Y(v);s+=`<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
+    s+=`<g clip-path="url(#pc)">${g}</g>`+labs.map(l=>`<text class="c" x="${l.X+4}" y="${l.y+4}" fill="${l.x.st.c}">${esc(l.x.d.code)}</text>`).join('');
+    const gAt=(d,t)=>{if(hasI){const q=lastAt(TM.I[d.n],t);return q&&typeof q[1]==='number'?q[1]:null}return lapGap(d,Math.min(done,lapAt(t)))};
+    markY=(d,t)=>d&&top.includes(d)?(gAt(d,t)??0):0;
+    tipAt=t=>`<b>Tour ${lapAt(t)} · ${clock(t)}</b><br>`+top.map(d=>({d,g:gAt(d,t)})).filter(o=>o.g!=null).sort((u,v)=>u.g-v.g).map(o=>`${esc(o.d.code)} ${o.g<0.05?'en tête':'+'+fr(o.g)+' s'}`).join('<br>')}
+  L.slice().reverse().forEach(e=>{const i=L.indexOf(e),d=whoOf(e.title),t=Math.max(0,Math.min(T,e.at));if(!inW(t))return;const v=markY(d,t);if(v==null)return;
+    const cx=X(t)-(b-t<(b-a)*0.02?10:0),cy=Y(v);s+=`<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
   s+=`<line id="vxh" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" visibility="hidden"/>`;
-  box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${VIEW==='gap'?'Écart au premier des cinq premiers':'Positions des pilotes'}, tour par tour">${s}</svg>`)}
-{const box=$('#vchart'),tip=$('#vtip');
-  const mv=e=>{if(!GT)return;const r=box.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
-    if(GT.time){const {X,m,W,Tm,top,gAt}=GT,t=Math.max(0,Math.min(T,(x-m.l)/Math.max(1,W-m.l-m.r)*Tm)),xh=box.querySelector('#vxh');if(!xh)return;
-      xh.setAttribute('x1',X(t));xh.setAttribute('x2',X(t));xh.setAttribute('visibility','visible');let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;
-      const rs=top.map(d=>({d,g:gAt(d,t)})).sort((a,b)=>a.g-b.g);
-      tip.innerHTML=`<b>Tour ${l} · ${clock(t)}</b><br>`+rs.map(o=>`${esc(o.d.code)} ${o.g<0.05?'en tête':'+'+fr(o.g)+' s'}`).join('<br>');tip.style.display='block';tip.style.left=Math.min(W-tip.offsetWidth,Math.max(0,X(t)+8))+'px';return}
-    const {X,m,W,N,done,top,gap}=GT;
-    const l=Math.max(1,Math.min(done,Math.round(1+(x-m.l)/Math.max(1,W-m.l-m.r)*(N-1)))),xh=box.querySelector('#vxh');if(!xh)return;
-    xh.setAttribute('x1',X(l));xh.setAttribute('x2',X(l));xh.setAttribute('visibility','visible');
-    const rs=top.map(d=>({d,g:gap(d,l)})).filter(o=>o.g!=null).sort((a,b)=>a.g-b.g);
-    tip.innerHTML=`<b>Tour ${l}</b><br>`+rs.map(o=>`${esc(o.d.code)} ${o.g<0.05?'en tête':'+'+fr(o.g)+' s'}`).join('<br>');tip.style.display='block';tip.style.left=Math.min(W-tip.offsetWidth,Math.max(0,X(l)+8))+'px'};
-  box.addEventListener('pointermove',mv);box.addEventListener('pointerdown',mv);box.addEventListener('pointerleave',()=>{tip.style.display='none';box.querySelector('#vxh')?.setAttribute('visibility','hidden')})}
+  GT={X,m,W,a,b,tipAt};
+  box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${VIEW==='gap'?'Écart au premier des cinq premiers':'Positions des pilotes'}, du départ à l'instant du rejeu">${s}</svg>`)}
+/* toucher : info-bulle ; glisser : revoir le passé ; pincer ou molette : zoom ; double-toucher ou « Tout voir » : tout afficher */
+{const box=$('#vchart'),tip=$('#vtip'),pts=new Map();let pan=null,pinch=null;
+  const tAt=x=>{const {m,W,a,b}=GT;return a+(x-m.l)/Math.max(1,W-m.l-m.r)*(b-a)};
+  const showTip=cx=>{if(!GT)return;const r=box.getBoundingClientRect(),x=cx-r.left,t=Math.max(GT.a,Math.min(Math.min(T,GT.b),tAt(x))),xh=box.querySelector('#vxh');if(!xh)return;
+    xh.setAttribute('x1',GT.X(t));xh.setAttribute('x2',GT.X(t));xh.setAttribute('visibility','visible');tip.innerHTML=GT.tipAt(t);tip.style.display='block';tip.style.left=Math.min(GT.W-tip.offsetWidth,Math.max(0,GT.X(t)+8))+'px'};
+  const hide=()=>{tip.style.display='none';box.querySelector('#vxh')?.setAttribute('visibility','hidden')};
+  box.addEventListener('pointerdown',e=>{if(!GT||e.target.closest('#zreset'))return;box.setPointerCapture(e.pointerId);pts.set(e.pointerId,e.clientX);
+    if(pts.size===2){const xs=[...pts.values()];pinch={d0:Math.max(10,Math.abs(xs[0]-xs[1])),dom:[GT.a,GT.b],t:tAt((xs[0]+xs[1])/2-box.getBoundingClientRect().left)};pan=null;hide()}
+    else{pan={x0:e.clientX,dom:[GT.a,GT.b],moved:false};showTip(e.clientX)}});
+  box.addEventListener('pointermove',e=>{if(!GT)return;if(pts.has(e.pointerId))pts.set(e.pointerId,e.clientX);
+    if(pinch&&pts.size===2){const xs=[...pts.values()],k=pinch.d0/Math.max(10,Math.abs(xs[0]-xs[1])),[a,b]=pinch.dom;setZW(pinch.t-(pinch.t-a)*k,pinch.t+(b-pinch.t)*k);return}
+    if(pan&&pts.has(e.pointerId)){const dx=e.clientX-pan.x0;if(Math.abs(dx)>8)pan.moved=true;
+      if(pan.moved&&ZW){hide();const [a,b]=pan.dom,dt=-dx/Math.max(1,GT.W-GT.m.l-GT.m.r)*(b-a);setZW(a+dt,b+dt);return}}
+    showTip(e.clientX)});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)pan=null};
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
+  box.addEventListener('wheel',e=>{if(!GT)return;e.preventDefault();const k=e.deltaY>0?1.25:0.8,t=tAt(e.clientX-box.getBoundingClientRect().left),[a,b]=[GT.a,GT.b];setZW(t-(t-a)*k,t+(b-t)*k)},{passive:false});
+  box.addEventListener('dblclick',()=>setZW(0,Infinity));
+  $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
 document.querySelectorAll('nav.sub button').forEach(b=>b.addEventListener('click',()=>{VIEW=b.dataset.v;
   document.querySelectorAll('nav.sub button').forEach(x=>x.setAttribute('aria-selected',x===b));
