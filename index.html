@@ -84,6 +84,9 @@ details.more p{margin:8px 0 0}
     <p class="kick" id="kick"></p>
     <div id="blocs"></div>
   </section>
+  <section id="presse" hidden>
+    <details class="more"><summary>Chronique de presse (rédigée à part, d'après des articles)</summary><div class="pr chron"></div></details>
+  </section>
   <section>
     <h2>Le fil de la course</h2>
     <p class="kick">Changements de leader, dépassements pour le podium, undercuts, neutralisations, pénalités et abandons, lus dans le chronométrage tour par tour.</p>
@@ -97,7 +100,7 @@ details.more p{margin:8px 0 0}
     </details>
   </section>
   <div class="note">
-    <p><b>Méthode.</b> La chronique est rédigée à partir des comptes rendus de presse cités. Tout le reste est calculé depuis le chronométrage OpenF1 par des règles fixes : chaque phrase repose sur un chiffre, rien n'est rédigé librement. Positions lues à chaque passage sur la ligne ; un dépassement n'est retenu que si aucun des deux pilotes ne passe par les stands dans le tour.</p>
+    <p><b>Méthode.</b> Les 7 blocs et tout le reste de la page sont calculés depuis le chronométrage et les classements OpenF1 par des règles fixes : chaque phrase repose sur un chiffre, rien n'est rédigé librement. La chronique de presse, quand elle existe, est présentée à part. Positions lues à chaque passage sur la ligne ; un dépassement n'est retenu que si aucun des deux pilotes ne passe par les stands dans le tour.</p>
     <p>Tour idéal en qualifs : somme des meilleurs secteurs du pilote sur la séance. Un tour annulé n'est cité que s'il aurait changé une place ou une élimination.</p>
     <p>Projet non officiel, sans lien avec la Formule 1. Données : OpenF1. <a href="saison.html">La saison en chiffres →</a> · <a href="direct.html">Course en direct (rejeu) →</a> · <a href="radar-duels.html">Radar des duels →</a></p>
   </div>
@@ -408,7 +411,7 @@ function recitBridge(A,QI){
 const API='https://api.openf1.org/v1/';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const get=async u=>{const r=await fetch(API+u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
-let SES={},R=null,A=null,Q=null,QI=null,CH=null,SK=null;
+let SES={},R=null,A=null,Q=null,QI=null,CH=null,CHM=null,SK=null;
 const say=t=>{$('#src').className='src';$('#src').textContent=t};
 async function loadSessions(){
   const y=new Date().getFullYear(),now=Date.now();
@@ -464,29 +467,75 @@ async function loadQuali(mk){
 }
 /* chronique : fichier écrit à partir de la presse, à côté de la page (recits/<session>.json) */
 const loadChron=sk=>fetch('recits/'+sk+'.json').then(r=>r.ok?r.json():null).catch(()=>null);
-async function loadAll(sk){SK=sk;R=await loadRace(sk);await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);CH=await loadChron(sk);say('Source : OpenF1, données historiques')}
+async function loadAll(sk){SK=sk;R=await loadRace(sk);await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);await sleep(300);say('Chargement : championnat…');CHM=await loadChamp(sk).catch(()=>null);CH=await loadChron(sk);say('Source : OpenF1, données historiques')}
 
 /* ---------- Les 7 blocs fixes du récit ---------- */
 const BLOCS=[['verdict','En une phrase'],['grille','La grille'],['depart','Le départ'],['strategie','La stratégie'],['tournant','Le tournant'],['gagnants','Gagnants et perdants'],['championnat','Le championnat']];
 let BL=[];
 function autoBloc(id){
   const rr=recitRace(A,R),br=recitBridge(A,QI),st=A.key.find(e=>e.title==='Départ'),top=(ord=>ord?ord.slice(0,4).map(d=>d.code):[])(A.ds.slice().sort((a,b)=>A.gr[a.n]-A.gr[b.n]));
+  const fin=A.ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place),w=fin[0],s2=fin[1];
   switch(id){
-    case 'verdict':return rr[0]?{texte:rr[0]}:null;
-    case 'grille':return QI?{texte:QI.P.slice(0,2).join(' '),preuve:{type:'qualif'}}:null;
+    case 'verdict':return rr[0]?{texte:rr[0],preuve:w&&s2?{type:'ecart',a:w.code,b:s2.code,de:1,a_tour:A.N}:null}:null;
+    case 'grille':{if(QI)return {texte:QI.P.slice(0,2).join(' '),preuve:{type:'qualif',n:6}};
+      return top.length?{texte:`Sur la grille : ${list(top.map((c,i)=>`P${i+1} ${c}`))}. Résultats des qualifications indisponibles.`,preuve:{type:'positions',pilotes:top,de:0,a_tour:5}}:null}
     case 'depart':return st?{texte:st.txt,preuve:{type:'positions',pilotes:top,de:0,a_tour:5}}:null;
-    case 'strategie':{const b=br.find(x=>x.startsWith('Stratégies'));return b?{texte:b,preuve:{type:'relais'}}:null}
-    case 'tournant':{const x=rr.find(s=>s.startsWith('Coup décisif'));return x?{texte:x}:null}
-    case 'gagnants':{const b=br.filter(x=>/remontée|chute/.test(x));return b.length?{texte:b.join(' ')}:null}
+    case 'strategie':{const b=br.find(x=>x.startsWith('Stratégies')),c=br.find(x=>x.startsWith('Dans le top 10'));return b?{texte:[b,c].filter(Boolean).join(' '),preuve:{type:'relais'}}:null}
+    case 'tournant':{const ld=A.lead,last=ld[ld.length-1],x=rr.find(s=>s.startsWith('Coup décisif'));
+      if(!last)return null;
+      if(ld.length===1)return {texte:`${last.d.code} mène du premier au dernier tour (${A.N} tours) : aucun changement de leader.`,preuve:w&&s2?{type:'ecart',a:w.code,b:s2.code,de:1,a_tour:A.N}:null};
+      const who=[...new Set(ld.slice(-3).map(l=>l.d.code))];
+      return {texte:x||`${last.d.code} prend définitivement la tête au tour ${last.a}.`,preuve:{type:'positions',pilotes:who,de:Math.max(0,last.a-8),a_tour:Math.min(A.N,last.a+5)}}}
+    case 'gagnants':{const b=br.filter(x=>/remontée|chute/.test(x)),mv=[];
+      const f=A.ds.filter(d=>!d.dnf).map(d=>({d,v:A.gr[d.n]-d.place})).sort((a,b)=>b.v-a.v);
+      if(f[0]&&f[0].v>=3)mv.push(f[0].d.code);if(f.length&&f[f.length-1].v<=-3)mv.push(f[f.length-1].d.code);
+      return {texte:b.length?b.join(' '):br[0],preuve:mv.length?{type:'positions',pilotes:mv,de:0,a_tour:A.N}:{type:'positions',pilotes:top.slice(0,3),de:0,a_tour:A.N}}}
+    case 'championnat':return champBloc();
     default:return null}}
+/* ---------- Championnat : classements officiels de la saison jusqu'à cette course ---------- */
+const CHAMP={};
+async function loadChamp(sk){
+  const cur=SES[sk];if(!cur)return null;const y=(cur.date_start||'').slice(0,4);
+  if(!CHAMP[y]){
+    const all=(await get('sessions?year='+y)).filter(x=>!x.is_cancelled&&(x.session_name==='Race'||x.session_name==='Sprint'));
+    const past=all.filter(x=>Date.parse(x.date_start)<Date.now()),ks=past.map(x=>x.session_key),want=new Set(ks);let res=[];
+    try{await sleep(300);res=(await get(`session_result?session_key>=${Math.min(...ks)}&session_key<=${Math.max(...ks)}`)).filter(r=>want.has(r.session_key));if(!res.length)throw 0}
+    catch(e){res=[];for(const x of past){await sleep(350);res.push(...await get('session_result?session_key='+x.session_key).catch(()=>[]))}}
+    CHAMP[y]={all,past,res}}
+  return CHAMP[y];
+}
+const PTS={Race:[25,18,15,12,10,8,6,4,2,1],Sprint:[8,7,6,5,4,3,2,1]};
+function champBloc(){
+  const cur=SES[SK];if(!CHM||!cur)return null;
+  const code=n=>R.drivers.find(d=>d.n===n)?.code||'n°'+n;
+  const by={};CHM.res.forEach(r=>(by[r.session_key]??=[]).push(r));
+  const upto=CHM.past.filter(x=>x.date_start<=cur.date_start&&by[x.session_key]);
+  const tally=ss=>{const p={};ss.forEach(x=>by[x.session_key].forEach(r=>{const v=Number.isFinite(r.points)?r.points:(!r.dsq&&r.position?PTS[x.session_name][r.position-1]||0:0);p[r.driver_number]=(p[r.driver_number]||0)+v}));
+    return Object.entries(p).map(([n,v])=>({n:+n,v})).sort((a,b)=>b.v-a.v)};
+  const after=tally(upto),before=tally(upto.filter(x=>x.meeting_key!==cur.meeting_key));
+  if(after.length<2)return null;
+  const [L,S]=after,gap=L.v-S.v,races=upto.filter(x=>x.session_name==='Race').length;
+  const lastRace=!CHM.all.some(x=>x.session_name==='Race'&&x.date_start>cur.date_start);
+  const P=[];
+  P.push(lastRace?`${code(L.n)} termine la saison en tête du championnat avec ${L.v} pts, ${gap} de plus que ${code(S.n)}.`:`Après ${races} Grand${races>1?'s':''} Prix, ${code(L.n)} mène le championnat avec ${L.v} pts, ${gap} d'avance sur ${code(S.n)}.`);
+  if(before.length>1){const bL=before[0],bg=before[0].v-before[1].v;
+    if(bL.n!==L.n)P.push(`Il prend la tête à ${code(bL.n)}, qui menait avant ce week-end.`);
+    else if(gap!==bg)P.push(`Son avance ${gap>bg?'grandit':'fond'} : ${bg} pts avant ce week-end.`)}
+  const wk=tally(upto.filter(x=>x.meeting_key===cur.meeting_key));
+  if(wk[0])P.push(`Meilleure récolte du week-end : ${code(wk[0].n)}, ${wk[0].v} pts${upto.some(x=>x.meeting_key===cur.meeting_key&&x.session_name==='Sprint')?' (sprint compris)':''}.`);
+  return {texte:P.join(' ')};
+}
 function renderBlocs(){
-  const bl=CH?.blocs||[];
-  BL=BLOCS.map(([id])=>{const b=bl.find(x=>x.id===id);return b?{...b,auto:false}:(()=>{const a=autoBloc(id);return a?{...a,auto:true}:null})()});
-  const old=CH&&!CH.blocs&&CH.resume?`<div class="chron"><h3>${esc(CH.titre||'La chronique')}</h3>${CH.resume.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`:'';
-  $('#blocs').innerHTML=old+BLOCS.map(([id,tt],i)=>{const b=BL[i];
-    return `<div class="bloc"><h3><span>${i+1}</span>${tt}</h3><p>${esc(b?b.texte:'Pas encore rédigé pour cette course.')}</p>${b?.auto?'<p class="auto">Calcul automatique, en attendant la rédaction de ce bloc.</p>':''}${b?.preuve?`<details class="proof" data-i="${i}"><summary>Voir la preuve</summary><div class="pbox"></div></details>`:''}</div>`}).join('')
-    +(CH?.sources?.length?`<p class="pcap">Récit rédigé d'après ${CH.sources.map(s=>`<a href="${esc(s.url)}">${esc(s.titre)}</a>`).join(', ')}. Preuves recalculées depuis le chronométrage OpenF1.</p>`:'');
+  BL=BLOCS.map(([id])=>{try{return autoBloc(id)}catch(e){return null}});
+  $('#blocs').innerHTML=BLOCS.map(([id,tt],i)=>{const b=BL[i];
+    return `<div class="bloc"><h3><span>${i+1}</span>${tt}</h3><p>${esc(b?b.texte:'Données insuffisantes pour ce bloc.')}</p>${b?.preuve?`<details class="proof" data-i="${i}"><summary>Voir la preuve</summary><div class="pbox"></div></details>`:''}</div>`}).join('');
   $('#blocs').querySelectorAll('details.proof').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)drawProof(d.querySelector('.pbox'),BL[+d.dataset.i].preuve)}));
+  /* chronique de presse : à part, repliée */
+  const pb=CH?.blocs||[],box=$('#presse');
+  if(pb.length||CH?.resume?.length){box.hidden=false;
+    box.querySelector('.pr').innerHTML=(pb.length?BLOCS.map(([id,tt])=>{const b=pb.find(x=>x.id===id);return b?`<p><b>${esc(tt)}.</b> ${esc(b.texte)}</p>`:''}).join(''):CH.resume.map(p=>`<p>${esc(p)}</p>`).join(''))
+      +(CH.sources?.length?`<p class="pcap">D'après ${CH.sources.map(s=>`<a href="${esc(s.url)}">${esc(s.titre)}</a>`).join(', ')}.</p>`:'')}
+  else box.hidden=true;
 }
 function line(box,ser,o){
   box.innerHTML=`<div class="leg">${ser.map(s=>`<span><i style="background:${s.dash?`repeating-linear-gradient(90deg,${s.col} 0 4px,transparent 4px 7px)`:s.col}"></i>${esc(s.name)}</span>`).join('')}</div><div class="pfig"></div><p class="pcap">${esc(o.cap||'')}</p>`;
@@ -529,7 +578,7 @@ function drawProof(box,p){
 function render(){
   const {ds,N,key,rest}=A,w=ds.filter(d=>!d.dnf).sort((a,b)=>a.place-b.place)[0];
   $('#head').textContent=w?`Victoire de ${w.code}`:'Course';
-  $('#kick').textContent=`${N} tours.`;
+  $('#kick').textContent=`${N} tours. Calculé depuis les données OpenF1.`;
   renderBlocs();
   const para=(el,P,na)=>{$(el).innerHTML=P.length?P.map(x=>`<p>${esc(x)}</p>`).join(''):`<p class="na">${esc(na)}</p>`};
   para('#rq',QI?QI.P:[],R.demo?'Pas de qualifs en mode simulé.':'Données de qualifications indisponibles pour ce week-end.');
