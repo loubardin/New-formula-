@@ -338,6 +338,8 @@ function analyse(R){
   ds.forEach(d=>{pos[d.n]=[];gapA[d.n]=[]});
   for(let l=1;l<=N;l++){const o=ds.filter(d=>l<=d.N).sort((a,b)=>end(a.n,l)-end(b.n,l));ord[l]=o;
     o.forEach((d,i)=>{pos[d.n][l]=i+1;gapA[d.n][l]=i?end(d.n,l)-end(o[i-1].n,l):Infinity})}
+  /* dernier tour : l'ordre officiel prime sur l'estimation des heures de passage (arrivées serrées) */
+  if(R.result&&ord[N]){ord[N].sort((a,b)=>(R.result[a.n]?.pos??99)-(R.result[b.n]?.pos??99));ord[N].forEach((d,i)=>pos[d.n][N]=i+1)}
   /* neutralisations : direction de course d'abord, puis tours anormalement lents */
   const neutral=[],periods=[];let cur=null;
   (R.rc||[]).forEach(x=>{if(x.lap==null)return;const s=x.msg||'';
@@ -380,7 +382,10 @@ function analyse(R){
   ds.forEach(d=>{const r=R.result?.[d.n];
     d.dnf=r?!!(r.dnf||r.dns||r.dsq):R.now!=null?(d.N===0?R.now>3*mAll:R.now-end(d.n,d.N)>2.2*mAll):(d.N===0||(d.N<N&&end(d.n,d.N)<winnerEnd-.5*mLate));
     d.off=r&&!d.dnf&&r.pos!=null?r.pos:null});
-  ds.filter(d=>!d.dnf).sort((a,b)=>(b.N-a.N)||(end(a.n,a.N)-end(b.n,b.N))).forEach((d,i)=>{d.tpos=i+1;d.place=d.off??d.tpos});
+  {const fo=ds.filter(d=>!d.dnf).sort((a,b)=>(b.N-a.N)||(end(a.n,a.N)-end(b.n,b.N)));
+    /* moins d'une seconde d'écart sur la ligne : l'estimation n'est pas fiable, l'ordre officiel prime (ce n'est pas une pénalité) */
+    for(let k=0;k<fo.length;k++)for(let i=1;i<fo.length;i++){const a=fo[i-1],b=fo[i];if(a.N===b.N&&a.off!=null&&b.off!=null&&b.off<a.off&&Math.abs(end(b.n,b.N)-end(a.n,a.N))<1){fo[i-1]=b;fo[i]=a}}
+    fo.forEach((d,i)=>{d.tpos=i+1;d.place=d.off??d.tpos})}
   /* relais */
   ds.forEach(d=>{const st=(R.stints?.[d.n]||[]).filter(s=>s.from<=Math.max(1,d.N));
     if(st.length)d.stints=st.map(s=>({c:s.c||'?',from:s.from,to:Math.min(s.to??d.N,d.N)}));
@@ -582,6 +587,8 @@ function prep(R){
   const end=(n,l)=>Lp(n)[l]?.end,t=(n,l)=>l===1?end(n,1):end(n,l)-end(n,l-1);
   const ord=[],pos={};ds.forEach(d=>pos[d.n]=[]);
   for(let l=1;l<=N;l++){ord[l]=ds.filter(d=>l<=d.N).sort((a,b)=>end(a.n,l)-end(b.n,l));ord[l].forEach((d,i)=>pos[d.n][l]=i+1)}
+  /* dernier tour : l'ordre officiel prime sur l'estimation des heures de passage (arrivées serrées) */
+  if(R.result&&ord[N]){ord[N].sort((a,b)=>(R.result[a.n]?.pos??99)-(R.result[b.n]?.pos??99));ord[N].forEach((d,i)=>pos[d.n][N]=i+1)}
   const known=ds.filter(d=>R.grid?.[d.n]!=null).sort((a,b)=>R.grid[a.n]-R.grid[b.n]);
   known.forEach((d,i)=>d.gr=i+1);ds.filter(d=>d.gr==null).sort((a,b)=>(end(a.n,1)??1e9)-(end(b.n,1)??1e9)).forEach((d,k)=>d.gr=known.length+k+1);
   const pitSet={},outs={};ds.forEach(d=>{pitSet[d.n]=new Set();outs[d.n]=[];for(let l=2;l<=d.N;l++)if(Lp(d.n)[l].out){outs[d.n].push(l);pitSet[d.n].add(l);pitSet[d.n].add(l-1)}});
