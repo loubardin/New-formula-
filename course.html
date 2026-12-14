@@ -739,10 +739,19 @@ function lap0(P){const {R,ds,tyre}=P,E=[],g=ds.slice().sort((a,b)=>a.gr-b.gr);
 
 /* ---------- Chargement OpenF1 ---------- */
 const API='https://api.openf1.org/v1/';
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const get=async u=>{let err;for(let k=0;k<5;k++){
-  if(k){say(`OpenF1 ne répond pas : nouvelle tentative ${k}/4…`);await sleep(1500*2**(k-1))}
-  try{const r=await fetch(API+u);if(r.ok)return r.json();err=new Error('HTTP '+r.status);if(r.status!==429&&r.status<500)throw err}
+/* mémoire : chaque réponse OpenF1 est gardée dans le navigateur (Cache Storage).
+   Une course passée ne change plus : rechargée depuis la mémoire, sans attendre le réseau.
+   Durées : liste des courses de l'année 1 h, classements officiels 1 jour (pénalités tardives), le reste 60 jours. */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let lastNet=true;
+const sleep=ms=>lastNet?wait(ms):Promise.resolve();
+const MEM='openf1-v1',ttl=u=>/^(sessions|meetings)\?year=/.test(u)?3600e3:/^session_result/.test(u)?86400e3:60*86400e3;
+const memGet=async u=>{try{const c=await caches.open(MEM),r=await c.match(API+u);if(!r)return null;const t=+r.headers.get('x-saved')||0;if(Date.now()-t>ttl(u))return null;return r.json()}catch(e){return null}};
+const memPut=async(u,j)=>{try{const c=await caches.open(MEM);await c.put(API+u,new Response(JSON.stringify(j),{headers:{'content-type':'application/json','x-saved':String(Date.now())}}))}catch(e){}};
+const get=async u=>{const m=await memGet(u);if(m){lastNet=false;return m}
+  lastNet=true;let err;for(let k=0;k<5;k++){
+  if(k){say(`OpenF1 ne répond pas : nouvelle tentative ${k}/4…`);await wait(1500*2**(k-1))}
+  try{const r=await fetch(API+u);if(r.ok){const j=await r.json();memPut(u,j);return j}err=new Error('HTTP '+r.status);if(r.status!==429&&r.status<500)throw err}
   catch(e){err=e;if(/^HTTP 4/.test(e.message)&&!/429/.test(e.message))throw e}}
   throw err};
 const say=t=>{$('#src').className='src';$('#src').textContent=t};
