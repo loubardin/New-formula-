@@ -118,6 +118,7 @@ const fmtLap=s=>{const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(3).padSt
 const nth=n=>n===1?'1er':n+'e';
 const laps=(a,b)=>b>a?`T${a}–${b}`:`T${a}`;
 const REASON=[[/LEAVING THE TRACK AND GAINING AN ADVANTAGE/,'avoir quitté la piste et gagné un avantage'],[/TRACK LIMITS/,'limites de piste'],[/CAUSING A COLLISION/,'avoir provoqué une collision'],[/SPEEDING IN THE PIT LANE/,'excès de vitesse dans la voie des stands'],[/UNSAFE RELEASE/,'relâchement dangereux au stand'],[/FORCING ANOTHER DRIVER OFF THE TRACK/,'avoir poussé un pilote hors de la piste']];
+const pnameRaw=p=>p.type==='SC'?'safety car':p.type==='RED'?'drapeau rouge':'VSC';
 const reason=s=>{for(const [r,t] of REASON)if(r.test(s))return t;return s.toLowerCase().trim()};
 
 /* ---------- Course simulée (repli si OpenF1 est injoignable) ---------- */
@@ -187,15 +188,20 @@ function analyse(R){
     else if(cur&&((cur.type==='VSC'&&/(VIRTUAL SAFETY CAR|VSC) ENDING/.test(s))||(cur.type==='SC'&&/SAFETY CAR IN THIS LAP/.test(s)))){cur.b=Math.max(cur.a,x.lap);periods.push(cur);cur=null}
     else if(x.flag==='RED'&&!periods.some(p=>p.type==='RED'&&p.a===x.lap))periods.push({type:'RED',a:x.lap,b:x.lap})});
   if(cur){cur.b=Math.min(N,cur.a+2);periods.push(cur)}
+  periods.sort((a,b)=>a.a-b.a);
+  for(let i=1;i<periods.length;i++){const p=periods[i-1],q=periods[i];
+    if(q.a<=p.b+1){if(q.type!==p.type){p.label=`${p.label||pnameRaw(p)} puis ${pnameRaw(q)}`;if(q.type==='SC'||q.type==='RED')p.type=q.type}p.b=Math.max(p.b,q.b);periods.splice(i--,1)}}
   periods.forEach(p=>{for(let l=p.a;l<=p.b;l++)neutral[l]=true});
+  const official=(R.rc||[]).length>0;
   let h=null;
   for(let l=2;l<=N+1;l++){const slow=l<=N&&m[l]>mAll*1.1&&!neutral[l]&&!neutral[l-1];
     if(slow){h??={a:l};h.b=l;neutral[l]=true}
-    else if(h){/* type devinés aux écarts : un safety car les écrase, un VSC les garde */
+    else if(h&&official)h=null;
+    else if(h){/* sans direction de course : type deviné aux écarts (un safety car les écrase, un VSC les garde) */
       const g=l2=>median((ord[l2]||[]).slice(1,10).map(d=>gapA[d.n][l2]));
       const before=g(Math.max(1,h.a-1)),after=g(h.b);h.type=after<before*.5?'SC':'VSC';h.guess=true;periods.push(h);h=null}}
   periods.sort((a,b)=>a.a-b.a);
-  const pname=p=>p.type==='SC'?'safety car':p.type==='RED'?'drapeau rouge':'VSC';
+  const pname=p=>p.label||pnameRaw(p);
   /* arrêts */
   const stops=[];
   ds.forEach(d=>{const used=new Set();outs[d.n].forEach(o=>{const i=o-1;let loss=0;
@@ -283,10 +289,12 @@ function analyse(R){
       if(!seen.has(key)||seen.get(key).w<it.w)seen.set(key,it)}}));
   seen.forEach(e=>add(e));
   // neutralisations
-  periods.forEach(p=>{const parts=[],why=ds.filter(d=>d.dnf&&(d.N===0?p.a<=2:d.N>=p.a-2&&d.N<=p.a));
+  const usedDnf=new Set();
+  periods.forEach(p=>{const parts=[],why=ds.filter(d=>d.dnf&&!usedDnf.has(d)&&(d.N===0?p.a<=2:d.N>=p.a-2&&d.N<=p.a+1));why.forEach(d=>usedDnf.add(d));
     if(why.length)parts.push(`Après l'abandon de ${list(why.map(d=>d.code))}.`);
     const st=stops.filter(s=>s.neut&&s.o>=p.a&&s.i<=p.b+1);
-    if(st.length)parts.push(`${list(st.map(s=>s.d.code))} ${st.length>1?"s'arrêtent":"s'arrête"} pendant la neutralisation : environ ${fr(median(st.map(s=>s.loss)),0)} s perdues au stand, contre ${fr(L0,0)} s en course normale.`);
+    const who=[...new Set(st.map(s=>s.d.code))];
+    if(st.length)parts.push(`${list(who)} ${who.length>1?"s'arrêtent":"s'arrête"} pendant la neutralisation : environ ${fr(median(st.map(s=>s.loss)),0)} s perdues au stand, contre ${fr(L0,0)} s en course normale.`);
     if(p.type==='SC'){const pre=ord[p.a-1],lb=Math.min(N,p.b+1);
       if(pre&&pre.length>1){const a=pre[0],b=pre[1],g0=end(b.n,p.a-1)-end(a.n,p.a-1),e1=end(a.n,lb),e2=end(b.n,lb);
         if(e1!=null&&e2!=null&&g0-(e2-e1)>2&&e2>e1)parts.push(`${a.code} voit fondre son avance sur ${b.code} : ${fr(g0)} s avant, ${fr(e2-e1)} s après.`)}}
