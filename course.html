@@ -128,16 +128,30 @@ ul.wl li{margin-bottom:6px}
 .tw.all tr.x10,#tower.all tr.x10{display:table-row}
 .tgl{font:600 14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;margin-top:10px;cursor:pointer}
 .gl{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
-.def{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:7;max-width:596px;margin:0 auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+.def{position:fixed;left:12px;right:12px;bottom:calc(132px + env(safe-area-inset-bottom,0px));z-index:7;max-width:596px;margin:0 auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
 .def b{font:700 18px "Barlow Condensed",sans-serif}
 .def p{margin:4px 0 0;font-size:14px}
 /* barre de rejeu */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-.bar .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
+.bar .wrap{padding-block:8px 10px}
+.ctl{display:flex;align-items:center;gap:10px;margin-top:6px}
+.sclock{flex:1;text-align:center;font:700 18px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--mute)}
+.scrub{position:relative;height:54px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;outline:none}
+.scrub:focus-visible .strack{outline:2px solid var(--ink);outline-offset:2px}
+.strack{position:absolute;left:0;right:0;top:4px;height:30px;border-radius:8px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.sneut,.sfill,.sticks{position:absolute;inset:0}
+.sneut span{position:absolute;top:0;bottom:0;background:var(--sc);opacity:.55}
+.sfill{right:auto;width:0;background:rgba(216,31,38,.18);border-right:2px solid var(--hot)}
+.sticks i{position:absolute;top:0;width:1px;height:8px;background:#c4c8cd}
+.sticks b{position:absolute;bottom:3px;transform:translateX(-50%);font:700 13px/1 "Barlow Condensed",sans-serif;color:var(--mute);pointer-events:none}
+.sticks b.first{transform:none}.sticks b.last{transform:translateX(-100%)}
+.sknob{position:absolute;top:0;width:4px;height:38px;margin-left:-2px;background:var(--hot);border-radius:2px;pointer-events:none}
+.sknob span{position:absolute;top:40px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font:700 13px/1 "Barlow Condensed",sans-serif;padding:3px 6px;border-radius:4px;white-space:nowrap}
+.feed .l small,.mom h4 small{display:block;font:600 12px/1.2 Inter,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.mom h4 small{display:inline;margin-right:6px}
 .bar button{font:600 15px Inter,sans-serif;min-width:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;padding:0 10px}
 #play{background:var(--ink);color:#fff;border-color:var(--ink);min-width:52px}
-input[type=range]{flex:1;accent-color:var(--hot);height:44px}
-.note{font-size:12px;color:var(--mute);padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
+.note{font-size:12px;color:var(--mute);padding-block:16px calc(150px + env(safe-area-inset-bottom,0px))}
 .note p{margin:0 0 8px}
 /* détail d'un duel */
 .shade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:8}
@@ -212,10 +226,16 @@ input[type=range]{flex:1;accent-color:var(--hot);height:44px}
 </main>
 
 <div class="bar"><div class="wrap">
-  <button id="play" aria-label="Lecture">▶&#xFE0E;</button>
-  <input type="range" id="lap" min="0" max="1" value="1" aria-label="Tour">
-  <button id="speed" aria-label="Vitesse">×1</button>
-  <button id="fin" aria-label="Aller à l'arrivée">Fin</button>
+  <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Moment de la course" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1">
+    <div class="strack"><div class="sneut" id="sneut"></div><div class="sfill" id="sfill"></div><div class="sticks" id="sticks"></div></div>
+    <div class="sknob" id="sknob"><span id="sbub">T –</span></div>
+  </div>
+  <div class="ctl">
+    <button id="play" aria-label="Lecture">▶&#xFE0E;</button>
+    <span class="sclock" id="sclock">–</span>
+    <button id="speed" aria-label="Vitesse">×1</button>
+    <button id="fin" aria-label="Aller à l'arrivée">Fin</button>
+  </div>
 </div></div>
 
 <div class="def" id="def" hidden role="dialog" aria-live="polite"><b></b><p></p></div>
@@ -1109,7 +1129,7 @@ function drawTrace(){
   const labs=ser.filter(se=>se.pts.length).map(se=>{const p=se.pts[se.pts.length-1];return {se,x:X(p[0]),y:Y(p[1])}}).sort((a,b)=>a.y-b.y);
   for(let i=1;i<labs.length;i++)labs[i].y=Math.max(labs[i].y,labs[i-1].y+14);
   labs.forEach(l=>s+=`<text class="lab" x="${l.x+6}" y="${l.y+4}">${esc(l.se.d.code)}</text>`);
-  FM.forEach((mo,i)=>{if(mo.l<S||mo.l>N)return;const g=(mo.d?gap(mo.d,mo.l):0)??0;const cx=X(mo.l),cy=Y(g);s+=`<circle cx="${cx}" cy="${cy}" r="9" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
+  FM.forEach((mo,i)=>{if(mo.l<S||mo.l>N)return;const g=(mo.d&&top.includes(mo.d)?gap(mo.d,mo.l):0)??0;const cx=X(mo.l),cy=Y(g);s+=`<circle cx="${cx}" cy="${cy}" r="9" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
   s+=`<line id="txh" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" visibility="hidden"/>`;
   box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Écart au leader des cinq premiers, tour par tour">${s}</svg>`);
   TR={X,m,W,S,N,top,gap};tip.style.display='none';
@@ -1128,7 +1148,7 @@ function renderStory(){
   if(!A){$('#moms').innerHTML='';$('#bil').innerHTML='';drawTrace();return}
   BI=bilan(A);MOM=moments(A,BI);FM=faits(A);
   $('#tkick').textContent=A.finished?'Écart au leader à chaque passage sur la ligne, pour les cinq premiers. En jaune : neutralisations. Numéros : les faits marquants, détaillés dessous.':`Jusqu'au tour ${A.N} : écart au leader des cinq premiers du moment. Numéros : les faits marquants jusqu'ici.`;
-  $('#moms').innerHTML=FM.length?FM.map((f,i)=>`<li><span class="num">${i+1}</span><div><h4><span>T${f.l}</span>${esc(f.title)}</h4><p>${gl(esc(f.txt))}</p></div></li>`).join(''):'<li class="na">Aucun fait marquant détecté.</li>';
+  $('#moms').innerHTML=FM.length?FM.map((f,i)=>`<li><span class="num">${i+1}</span><div><h4><span>T${f.l}</span>${(t=>t!=null?`<small>${clock(t)}</small>`:'')(A.ord?.[f.l]?.[0]?A.end(A.ord[f.l][0].n,f.l):null)}${esc(f.title)}</h4><p>${gl(esc(f.txt))}</p></div></li>`).join(''):'<li class="na">Aucun fait marquant détecté.</li>';
   drawTrace();
   const row=(b,big)=>{const d=b.d;
     if(b.early)return `<div class="brow"><b>${esc(d.code)}</b> <span class="m">ne prend pas le vrai départ.</span></div>`;
@@ -1205,11 +1225,11 @@ function renderTower(rows){
   if(!$('#sheet').hidden)renderSheet();
 }
 const wave=u=>{let h=0;for(const c of u)h=(h*31+c.charCodeAt(0))>>>0;let o='';for(let i=0;i<34;i++){h=h*16807%2147483647;o+=`<i style="height:${30+h%70}%"></i>`}return o};
-const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}</span><div class="rcard" style="--tc:${col(e.colr)}"><button class="rp" data-src="${esc(e.radio)}" aria-label="Écouter la radio de ${esc(e.code)}">▶&#xFE0E;</button><div class="rm"><div class="rh"><b>${esc(e.code)} · radio</b><span class="rt">${clock(e.at)}</span></div><div class="rw">${wave(e.radio)}</div>${RTX[e.radio]?`<p class="rx" lang="en">“${esc(RTX[e.radio])}”</p>`:RTX._loaded?'<p class="rx wait">Transcription pas encore disponible.</p>':''}</div></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">${e.l?'T'+e.l:'Grille'}</span><div><b>${esc(e.title)}</b><p>${gl(esc(e.txt))}</p></div></li>`;
+const item=(e,fresh)=>e.radio?`<li class="radio ${fresh?'fresh':''}"><span class="l">T${e.l}<small>${clock(e.at)}</small></span><div class="rcard" style="--tc:${col(e.colr)}"><button class="rp" data-src="${esc(e.radio)}" aria-label="Écouter la radio de ${esc(e.code)}">▶&#xFE0E;</button><div class="rm"><div class="rh"><b>${esc(e.code)} · radio</b><span class="rt">${clock(e.at)}</span></div><div class="rw">${wave(e.radio)}</div>${RTX[e.radio]?`<p class="rx" lang="en">“${esc(RTX[e.radio])}”</p>`:RTX._loaded?'<p class="rx wait">Transcription pas encore disponible.</p>':''}</div></div></li>`:`<li class="${e.key?'k':''} ${fresh?'fresh':''}"><span class="l">${e.l?'T'+e.l:'Grille'}${e.l?`<small>${clock(e.at)}</small>`:''}</span><div><b>${esc(e.title)}</b><p>${gl(esc(e.txt))}</p></div></li>`;
 function render(full){
   const {rows,lap}=stateAt(T),{N,neutral,ntype}=P;ROWS=rows;
   const fin=T>=TEND;
-  $('#lapno').innerHTML=fin?`T ${N} <small>/ ${N}</small>`:`T ${lap} <small>/ ${N} · ${clock(T)}</small>`;$('#lap').value=fin?N:lap;
+  $('#lapno').innerHTML=fin?`T ${N} <small>/ ${N}</small>`:`T ${lap} <small>/ ${N} · ${clock(T)}</small>`;paintScrub(fin?N:lap);
   const s=$('#status');
   if(fin){s.textContent='Arrivée';s.className='status f'}
   else if(neutral[lap]){s.textContent=ntype[lap]==='neutralisation'?'Neutralisation':cap(ntype[lap]);s.className='status n'}
@@ -1269,7 +1289,29 @@ function start(){if(T>=TEND)seek(0);$('#play').textContent='❚❚';
 $('#play').addEventListener('click',()=>{if(P)timer?stop():start()});
 $('#speed').addEventListener('click',()=>{speed=(speed+1)%SPEEDS.length;$('#speed').textContent=SPEEDS[speed][1];if(timer){stop();start()}});
 $('#fin').addEventListener('click',()=>{if(!P)return;stop();seek(TEND)});
-$('#lap').addEventListener('input',e=>{if(!P)return;stop();const l=+e.target.value,{ord,end}=P;seek(l>=P.N?TEND:l>1&&ord[l-1]?.[0]?end(ord[l-1][0].n,l-1):0)});
+/* barre du moment de la course : temps continu, tours affichés, neutralisations en jaune */
+const lapStart=l=>l<=1?0:(P.ord[l-1]?.[0]?P.end(P.ord[l-1][0].n,l-1):0);
+function buildScrub(){
+  if(!P||!TEND)return;const N=P.N,pc=t=>Math.max(0,Math.min(100,t/TEND*100));
+  const step=N>60?10:N>30?10:5,ls=[1];for(let l=step;l<N-step/2;l+=step)ls.push(l);ls.push(N);
+  $('#sticks').innerHTML=ls.map((l,i)=>`<i style="left:${pc(lapStart(l))}%"></i><b class="${i===0?'first':i===ls.length-1?'last':''}" style="left:${i===ls.length-1?100:pc(lapStart(l))}%">T${l}</b>`).join('');
+  let h='',a=null;for(let l=1;l<=N+1;l++){const on=l<=N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){h+=`<span style="left:${pc(lapStart(a))}%;width:${Math.max(.6,pc(lapStart(l))-pc(lapStart(a)))}%"></span>`;a=null}}
+  $('#sneut').innerHTML=h;const sc=$('#scrub');sc.setAttribute('aria-valuemax',N)}
+function paintScrub(lap){
+  const p=TEND?Math.max(0,Math.min(100,T/TEND*100)):0;$('#sfill').style.width=p+'%';$('#sknob').style.left=p+'%';
+  $('#sbub').textContent=T>=TEND?'Arrivée':`T${lap}`;$('#sclock').textContent=T>=TEND?`${P?.N??''} tours · ${clock(TEND)}`:`Tour ${lap} · ${clock(T)}`;
+  const b=$('#sbub'),w=$('#scrub').clientWidth,x=p/100*w,bw=b.offsetWidth;b.style.transform=`translateX(${x<bw/2?-x:x>w-bw/2?-(bw-(w-x)):-bw/2}px)`;b.style.left='0';
+  $('#scrub').setAttribute('aria-valuenow',lap);$('#scrub').setAttribute('aria-valuetext',T>=TEND?'Arrivée':`Tour ${lap}, ${clock(T)}`)}
+{const sc=$('#scrub');let drag=false,raf=0,want=0;
+  const at=e=>{const r=sc.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*TEND};
+  const go=()=>{raf=0;seek(want)};
+  sc.addEventListener('pointerdown',e=>{if(!P)return;stop();drag=true;sc.setPointerCapture(e.pointerId);want=at(e);if(!raf)raf=requestAnimationFrame(go)});
+  sc.addEventListener('pointermove',e=>{if(!drag)return;want=at(e);if(!raf)raf=requestAnimationFrame(go)});
+  const end=()=>{drag=false};sc.addEventListener('pointerup',end);sc.addEventListener('pointercancel',end);
+  sc.addEventListener('keydown',e=>{if(!P)return;const cur=stateAt(T).lap;let l=null;
+    if(e.key==='ArrowRight'||e.key==='ArrowUp')l=cur+1;else if(e.key==='ArrowLeft'||e.key==='ArrowDown')l=cur-1;else if(e.key==='Home')l=1;else if(e.key==='End'){stop();seek(TEND);e.preventDefault();return}
+    if(l==null)return;e.preventDefault();stop();seek(l>P.N?TEND:lapStart(Math.max(1,l)))});
+  new ResizeObserver(()=>{if(P)paintScrub(stateAt(T).lap)}).observe(sc)}
 const AU=new Audio();let curBtn=null;
 const paint=f=>{if(!curBtn)return;const bars=curBtn.closest('.rcard').querySelectorAll('.rw i');bars.forEach((b,i)=>b.classList.toggle('on',i<f*bars.length))};
 AU.addEventListener('timeupdate',()=>{if(AU.duration)paint(AU.currentTime/AU.duration);if(curBtn)curBtn.closest('.rcard').querySelector('.rt').textContent=clock(AU.currentTime)+' / '+clock(AU.duration||0)});
@@ -1281,12 +1323,12 @@ $('#feed').addEventListener('click',e=>{const b=e.target.closest('.rp');if(!b)re
   if(curBtn!==b){curBtn=b;AU.src=b.dataset.src}
   AU.play().then(()=>b.textContent='❚❚').catch(()=>{const c=b.closest('.rcard');c.classList.add('err');c.querySelector('.rt').textContent='audio indisponible'})});
 
-function ready(rf,tm){RF=rf;P=prep(rf);TM=tm;$('#lap').max=P.N;const sp=tm?streamPasses(P,tm):null;P.stream=!!sp;
+function ready(rf,tm){RF=rf;P=prep(rf);TM=tm;const sp=tm?streamPasses(P,tm):null;P.stream=!!sp;
   EV=lap0(P);if(sp)EV.push(...sp);for(let l=1;l<=P.N;l++)EV.push(...eventsAt(P,l));
   const lead=at=>{const o=P.ord;let l=1;while(l<P.N&&o[l]?.[0]&&P.end(o[l][0].n,l)<=at)l++;return l};
   (rf.radio||[]).forEach(r=>{const d=P.ds.find(x=>x.n==r.n);if(!d)return;const l=lead(Math.max(0,r.at));EV.push({l,at:Math.max(0,r.at),title:`Radio ${d.code}`,code:d.code,colr:d.col,radio:r.url,key:(P.pos[d.n]?.[Math.max(1,l-1)]??99)<=5&&!!RTX[r.url]})});
   EV.sort((a,b)=>a.at-b.at);
-  const w=P.ord[P.N]?.[0];TEND=w?P.end(w.n,P.N)+STEP:0;T=TEND;lastKey=null;closeSheet();render(true)}
+  const w=P.ord[P.N]?.[0];TEND=w?P.end(w.n,P.N)+STEP:0;T=TEND;buildScrub();lastKey=null;closeSheet();render(true)}
 async function loadAll(sk){SK=sk;const rf=await loadRace(sk);await sleep(300);const tm=await loadTiming(sk,rf.t0).catch(()=>null);
   await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);
   if(Q){rf.quali={};Q.res.forEach(r=>rf.quali[r.n]=r.dur)}
