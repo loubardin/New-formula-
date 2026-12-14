@@ -84,9 +84,6 @@ details.more p{margin:8px 0 0}
     <p class="kick" id="kick"></p>
     <div id="blocs"></div>
   </section>
-  <section id="presse" hidden>
-    <details class="more"><summary>Chronique de presse (rédigée à part, d'après des articles)</summary><div class="pr chron"></div></details>
-  </section>
   <section>
     <h2>Le fil de la course</h2>
     <p class="kick">Changements de leader, dépassements pour le podium, undercuts, neutralisations, pénalités et abandons, lus dans le chronométrage tour par tour.</p>
@@ -100,7 +97,7 @@ details.more p{margin:8px 0 0}
     </details>
   </section>
   <div class="note">
-    <p><b>Méthode.</b> Les 7 blocs et tout le reste de la page sont calculés depuis le chronométrage et les classements OpenF1 par des règles fixes : chaque phrase repose sur un chiffre, rien n'est rédigé librement. La chronique de presse, quand elle existe, est présentée à part. Positions lues à chaque passage sur la ligne ; un dépassement n'est retenu que si aucun des deux pilotes ne passe par les stands dans le tour.</p>
+    <p><b>Méthode.</b> Les 7 blocs et tout le reste de la page sont calculés depuis le chronométrage et les classements OpenF1 par des règles fixes : chaque phrase repose sur un chiffre, rien n'est rédigé librement. Positions lues à chaque passage sur la ligne ; un dépassement n'est retenu que si aucun des deux pilotes ne passe par les stands dans le tour.</p>
     <p>Tour idéal en qualifs : somme des meilleurs secteurs du pilote sur la séance. Un tour annulé n'est cité que s'il aurait changé une place ou une élimination.</p>
     <p>Projet non officiel, sans lien avec la Formule 1. Données : OpenF1. <a href="saison.html">La saison en chiffres →</a> · <a href="direct.html">Course en direct (rejeu) →</a> · <a href="radar-duels.html">Radar des duels →</a></p>
   </div>
@@ -465,9 +462,7 @@ async function loadQuali(mk){
   laps.forEach(l=>{if(l.is_pit_out_lap)return;(out.laps[l.driver_number]??=[]).push({s:[l.duration_sector_1,l.duration_sector_2,l.duration_sector_3]})});
   return out;
 }
-/* chronique : fichier écrit à partir de la presse, à côté de la page (recits/<session>.json) */
-const loadChron=sk=>fetch('recits/'+sk+'.json').then(r=>r.ok?r.json():null).catch(()=>null);
-async function loadAll(sk){SK=sk;R=await loadRace(sk);await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);await sleep(300);say('Chargement : championnat…');CHM=await loadChamp(sk).catch(()=>null);CH=await loadChron(sk);say('Source : OpenF1, données historiques')}
+async function loadAll(sk){SK=sk;R=await loadRace(sk);await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);await sleep(300);say('Chargement : championnat…');CHM=await loadChamp(sk).catch(()=>null);say('Source : OpenF1, données historiques')}
 
 /* ---------- Les 7 blocs fixes du récit ---------- */
 const BLOCS=[['verdict','En une phrase'],['grille','La grille'],['depart','Le départ'],['strategie','La stratégie'],['tournant','Le tournant'],['gagnants','Gagnants et perdants'],['championnat','Le championnat']];
@@ -530,12 +525,6 @@ function renderBlocs(){
   $('#blocs').innerHTML=BLOCS.map(([id,tt],i)=>{const b=BL[i];
     return `<div class="bloc"><h3><span>${i+1}</span>${tt}</h3><p>${esc(b?b.texte:'Données insuffisantes pour ce bloc.')}</p>${b?.preuve?`<details class="proof" data-i="${i}"><summary>Voir la preuve</summary><div class="pbox"></div></details>`:''}</div>`}).join('');
   $('#blocs').querySelectorAll('details.proof').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)drawProof(d.querySelector('.pbox'),BL[+d.dataset.i].preuve)}));
-  /* chronique de presse : à part, repliée */
-  const pb=CH?.blocs||[],box=$('#presse');
-  if(pb.length||CH?.resume?.length){box.hidden=false;
-    box.querySelector('.pr').innerHTML=(pb.length?BLOCS.map(([id,tt])=>{const b=pb.find(x=>x.id===id);return b?`<p><b>${esc(tt)}.</b> ${esc(b.texte)}</p>`:''}).join(''):CH.resume.map(p=>`<p>${esc(p)}</p>`).join(''))
-      +(CH.sources?.length?`<p class="pcap">D'après ${CH.sources.map(s=>`<a href="${esc(s.url)}">${esc(s.titre)}</a>`).join(', ')}.</p>`:'')}
-  else box.hidden=true;
 }
 function line(box,ser,o){
   box.innerHTML=`<div class="leg">${ser.map(s=>`<span><i style="background:${s.dash?`repeating-linear-gradient(90deg,${s.col} 0 4px,transparent 4px 7px)`:s.col}"></i>${esc(s.name)}</span>`).join('')}</div><div class="pfig"></div><p class="pcap">${esc(o.cap||'')}</p>`;
