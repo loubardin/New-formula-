@@ -311,7 +311,11 @@ function lap0(P){const {R,ds,tyre}=P,E=[],g=ds.slice().sort((a,b)=>a.gr-b.gr);
 /* ---------- Chargement ---------- */
 const API='https://api.openf1.org/v1/';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const get=async u=>{const r=await fetch(API+u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+const get=async u=>{let err;for(let k=0;k<5;k++){
+  if(k)await new Promise(z=>setTimeout(z,1500*2**(k-1)));
+  try{const r=await fetch(API+u);if(r.ok)return r.json();err=new Error('HTTP '+r.status);if(r.status!==429&&r.status<500)throw err}
+  catch(e){err=e;if(/^HTTP 4/.test(e.message)&&!/429/.test(e.message))throw e}}
+  throw err};
 const say=t=>{$('#src').className='src';$('#src').textContent=t};
 let SES={},P=null,TM=null,EV=[],T=0,TEND=0,timer=null,speed=0,shown=0;
 const SPEEDS=[[1,'×1'],[2,'×2'],[10,'×10'],[30,'×30']],STEP=1;
@@ -442,7 +446,7 @@ $('#sess').addEventListener('change',async e=>{stop();try{await loadAll(e.target
 (async()=>{
   try{const sk=await loadSessions();await loadAll(sk)}
   catch(e){ready(demo(),null);$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
-    $('#src').className='src warn';$('#src').textContent='Course simulée : OpenF1 n\'est pas joignable depuis cet aperçu. Hébergée sur GitHub Pages, la page rejoue les vraies courses.'}
+    $('#src').className='src warn';$('#src').textContent='OpenF1 n\'a pas répondu ('+e.message+(/429/.test(e.message)?' : trop de requêtes':'')+'). Course simulée en attendant : rechargez dans une minute.'}
 })();
 }
 </script>

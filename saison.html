@@ -302,7 +302,7 @@ new ResizeObserver(()=>drawChart()).observe($('#fig'));
 
 async function show(y){
   try{const D=await loadYear(y);A=analyse(D);render(y);say(`Source : OpenF1, classements officiels ${y}`)}
-  catch(e){$('#src').className='src warn';$('#src').textContent='OpenF1 n\'est pas joignable ('+e.message+'). Hébergée sur GitHub Pages, la page charge les vrais résultats.'}
+  catch(e){$('#src').className='src warn';$('#src').textContent='OpenF1 n\'a pas répondu ('+e.message+(/429/.test(e.message)?' : trop de requêtes':'')+'). Rechargez dans une minute.'}
 }
 const Y0=new Date().getFullYear();
 $('#year').innerHTML=Array.from({length:Y0-2022},(_,i)=>Y0-i).map(y=>`<option value="${y}">Saison ${y}</option>`).join('');

@@ -422,7 +422,11 @@ function recitBridge(A,QI){
 /* ---------- Chargement OpenF1 ---------- */
 const API='https://api.openf1.org/v1/';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const get=async u=>{const r=await fetch(API+u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+const get=async u=>{let err;for(let k=0;k<5;k++){
+  if(k)await new Promise(z=>setTimeout(z,1500*2**(k-1)));
+  try{const r=await fetch(API+u);if(r.ok)return r.json();err=new Error('HTTP '+r.status);if(r.status!==429&&r.status<500)throw err}
+  catch(e){err=e;if(/^HTTP 4/.test(e.message)&&!/429/.test(e.message))throw e}}
+  throw err};
 let SES={},R=null,A=null,Q=null,QI=null,CH=null,CHM=null,SK=null;
 const say=t=>{$('#src').className='src';$('#src').textContent=t};
 async function loadSessions(){
@@ -616,7 +620,7 @@ $('#sess').addEventListener('change',async e=>{try{await loadAll(e.target.value)
 (async()=>{
   try{const sk=await loadSessions();await loadAll(sk)}
   catch(e){R=demo();R.demo=true;Q=null;CH=null;$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
-    $('#src').className='src warn';$('#src').textContent='Course simulée : OpenF1 n\'est pas joignable depuis cet aperçu. Hébergée sur GitHub Pages, la page charge les vraies courses.'}
+    $('#src').className='src warn';$('#src').textContent='OpenF1 n\'a pas répondu ('+e.message+(/429/.test(e.message)?' : trop de requêtes':'')+'). Course simulée en attendant : rechargez dans une minute.'}
   run();
 })();
 }
