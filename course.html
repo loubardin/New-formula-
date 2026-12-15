@@ -490,6 +490,11 @@ body{font-size:16px}
 .sknob span b i{font-style:normal;font-size:.5em;opacity:.6;margin-left:2px}
 .sknob span small{display:block;font:600 13px/1.2 Inter,sans-serif;opacity:.8;margin-top:3px;font-variant-numeric:tabular-nums}
 .scrub.drag .sknob span{display:block}
+.lad .dot{transition:transform .3s ease}
+.lad .att .dot{transform:scale(var(--k-attk,1.35))}
+.k-no-ax .lad .ax,.k-no-grid .lad .gl0{display:none}
+.lad .lhd{z-index:150}
+.lad{z-index:0;isolation:isolate}
 </style>
 
 <header class="hdr">
@@ -1543,7 +1548,7 @@ function pitLoss(){const {stops,t,pitSet,neutral,end}=P,v=[];
     for(let l=i-4;l<=o+4;l++)if(l>=2&&!pitSet[n].has(l)&&!neutral[l]&&Number.isFinite(t(n,l)))ref.push(t(n,l));
     if(ref.length<2||!Number.isFinite(t(n,i))||!Number.isFinite(t(n,o)))return;const x=t(n,i)+t(n,o)-2*median(ref);if(x>8&&x<45)v.push(x)});
   return v.length?{v:median(v),n:v.length}:{v:22,n:0}}
-let SELD=null;
+let SELD=null,HWIN=null,SMG=null;
 /* duel avec la voiture de devant : différence de temps sur le dernier secteur et le dernier tour bouclés
    (négatif = il revient, positif = il décroche) ; tours au stand et neutralisés exclus */
 function secEnds(n,l){const L=P.Lp(n)[l];if(!L||!L.s||L.end==null)return null;const st=Number.isFinite(L.dur)?L.end-L.dur:P.end(n,l-1);
@@ -1562,18 +1567,23 @@ const KSPEC=[
   ['dot','Taille des points',.4,2,.05],['trail','Épaisseur des traces (Historique)',.3,3,.1],['grid','Épaisseur de la grille',0,3,.25],['lk','Traits nom → point',0,3,.25],
   ['Espaces'],
   ['sp','Espace entre les infos',0,2.5,.1],['pad','Espace point → nom',.4,2.5,.1],['sep','Écart minimal entre deux noms',.7,1.8,.05],
+  ['Échelle'],
+  ['dotx','Position des points (vers la gauche ↔ droite)',.3,2.5,.05],['attk','Grossissement du point en duel (< 1 s)',1,2,.05,1.35],
+  ['Historique'],
+  ['hlaps','Durée affichée',1,20,1,5,'tours'],['smooth','Lissage des traces',4,40,2,16,'s'],
   ['Afficher'],
-  ['show_pos','Place'],['show_gap','Écart au leader'],['show_iv','Intervalle'],['show_tr','Secteur et tour'],['show_tyc','Pneus']];
-const KDEF={};KSPEC.forEach(r=>{if(r.length===5)KDEF[r[0]]=1;else if(r.length===2)KDEF[r[0]]=true});
+  ['show_pos','Place'],['show_gap','Écart au leader'],['show_iv','Intervalle'],['show_tr','Secteur et tour'],['show_tyc','Pneus'],['show_ax','Graduations de l\'axe'],['show_grid','Lignes de la grille'],['show_neu','Zones voiture de sécurité (Historique)']];
+const KDEF={};KSPEC.forEach(r=>{if(r.length>=5)KDEF[r[0]]=r[5]??1;else if(r.length===2)KDEF[r[0]]=true});
 let K={...KDEF};try{Object.assign(K,JSON.parse(localStorage.getItem('f1-reglages')||'{}'))}catch(e){}
-function kApply(save){const R=document.documentElement;KSPEC.forEach(r=>{if(r.length===5)R.style.setProperty('--k-'+r[0],K[r[0]]);else if(r.length===2)R.classList.toggle('k-no-'+r[0].slice(5),!K[r[0]])});
+function kApply(save){const R=document.documentElement;if(K.smooth!==kApply._sm){SMG=null;kApply._sm=K.smooth}if(K.hlaps!==kApply._hl){HWIN=null;kApply._hl=K.hlaps}KSPEC.forEach(r=>{if(r.length>=5)R.style.setProperty('--k-'+r[0],K[r[0]]);else if(r.length===2)R.classList.toggle('k-no-'+r[0].slice(5),!K[r[0]])});
   if(save)try{localStorage.setItem('f1-reglages',JSON.stringify(K))}catch(e){}
   if(P){const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}}
 function kBuild(){$('#kbody').innerHTML=KSPEC.map(r=>r.length===1?`<h4>${r[0]}</h4>`:r.length===2?`<label class="kchk"><input type="checkbox" data-k="${r[0]}"${K[r[0]]?' checked':''}> ${r[1]}</label>`
-  :`<label class="krow"><span>${r[1]}</span><input type="range" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${K[r[0]]}" data-k="${r[0]}"><output>${Math.round(K[r[0]]*100)} %</output></label>`).join('')}
+  :`<label class="krow"><span>${r[1]}</span><input type="range" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${K[r[0]]}" data-k="${r[0]}"><output>${kFmt(r,K[r[0]])}</output></label>`).join('')}
+function kFmt(r,v){return r[6]?`${v} ${r[6]}`:`${Math.round(v*100)} %`}
 function kOpen(on){if(on)kBuild();$('#ksheet').hidden=!on}
 $('#kbody').addEventListener('input',e=>{const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;
-  if(i.type==='checkbox')K[k]=i.checked;else{K[k]=+i.value;i.nextElementSibling.textContent=Math.round(K[k]*100)+' %'}kApply(true)});
+  if(i.type==='checkbox')K[k]=i.checked;else{K[k]=+i.value;i.nextElementSibling.textContent=kFmt(KSPEC.find(r=>r[0]===k),K[k])}kApply(true)});
 $('#kreset').addEventListener('click',()=>{K={...KDEF};kApply(true);kBuild()});
 $('#kclose').addEventListener('click',()=>kOpen(false));
 kApply(false);
@@ -1604,7 +1614,7 @@ function renderLad(box,rows,force,hist){
     nUp=ab.length;nDn=be.length;list=inn}
   let num=list.filter(o=>o.g!=null),out=list.filter(o=>o.g==null);
   const LH=Math.max(19,Math.min(hist?46:34,Math.floor((H-42-(Z?34:nUp?18:0)-(nDn?18:0))/Math.max(1,list.length))));lad.style.setProperty('--lh',LH+'px');
-  const lf=K.name*(hist?Math.max(12,Math.min(16,LH*.55)):Math.max(12,Math.min(LH*.8,(W-LH*1.6-34-LH*.7-10)/13))),lw=hist?Math.round(Math.min(W*0.68,lf*13+lf*.9+12)):0,dx=hist?W-lw-4:Math.round(LH*1.6+34),RH=hist?Math.round(lf*1.5):LH;
+  const dxL=Math.round((LH*1.6+34)*K.dotx),lf=K.name*(hist?Math.max(12,Math.min(16,LH*.55)):Math.max(12,Math.min(LH*.8,(W-dxL-LH*.7-10)/13))),lw=hist?Math.round(Math.min(W*0.68,lf*13+lf*.9+12)):0,dx=hist?W-lw-4:dxL,RH=hist?Math.round(lf*1.5):LH;
   lad.style.setProperty('--dx',dx+'px');lad.style.setProperty('--lf',lf.toFixed(1)+'px');
   const above=num.filter(o=>o.g<lo-1e-6),below=num.filter(o=>o.g>hi+1e-6),inside=num.filter(o=>o.g>=lo-1e-6&&o.g<=hi+1e-6),bot=below.concat(out);
   const tp=(Z&&ZMODE==='carte'?34:(nUp?18:0))+6+Math.round(lf*.62),y0=16+tp+(above.length?above.length*RH+8:0),y1=H-14-(nDn?18:0)-bot.length*RH-(bot.length?10:0),Y=g=>y0+(g-lo)/Math.max(.1,hi-lo)*(y1-y0);
@@ -1622,7 +1632,7 @@ function renderLad(box,rows,force,hist){
   pos.forEach((p,k)=>{const d=p.o.d,id=d.n,i=p.o.i;seen.add(String(id));let el=E[id];
     if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lk"></span><span class="lb"></span>`;lad.appendChild(el);E[id]=el}
     const ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&p.o.g-ahead.o.g<1&&!inPit(id,T)&&!inPit(ahead.o.d.n,T);
-    el.style.transform=`translateY(${p.y}px)`;el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att&&!p.off&&!p.o.pre);el.classList.toggle('off',!!p.off);
+    el.style.transform=`translateY(${p.y}px)`;el.style.zIndex=String(100-Math.min(99,i));el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att&&!p.off&&!p.o.pre);el.classList.toggle('off',!!p.off);
     const off=p.ly-p.y,pit=inPit(id,T),ty=P.tyre(id,lapNow),tr=p.o.tr;
     el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
     const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.opacity=Math.abs(off)>3?'1':'0';
@@ -1643,9 +1653,9 @@ function renderLad(box,rows,force,hist){
       if(cd._h!==h){cd.innerHTML=h;cd._h=h}}}
   if(!hist)return;
   /* traînées : écart lissé sur la fenêtre choisie, interrompues seulement pendant un arrêt */
-  HWIN??=5*lapT;const win=Math.min(HWIN,Math.max(30,T)),t0=Math.max(0,T-win),x0=44,X=t=>x0+(t-t0)/Math.max(1,T-t0)*(dx-x0);
+  HWIN??=K.hlaps*lapT;const win=Math.min(HWIN,Math.max(30,T)),t0=Math.max(0,T-win),x0=44,X=t=>x0+(t-t0)/Math.max(1,T-t0)*(dx-x0);
   let sv='';
-  for(let l=1,a=null;l<=P.N+1;l++){const on=l<=P.N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const xa=Math.max(x0,X(lapStart(a))),xb=Math.min(dx,X(l<=P.N?lapStart(l):TEND));if(xb>xa)sv+=`<rect x="${xa}" y="${y0-8}" width="${xb-xa}" height="${y1-y0+16}" fill="var(--sc)" opacity=".16"/>`;a=null}}
+  for(let l=1,a=null;l<=P.N+1;l++){const on=K.show_neu&&l<=P.N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const xa=Math.max(x0,X(lapStart(a))),xb=Math.min(dx,X(l<=P.N?lapStart(l):TEND));if(xb>xa)sv+=`<rect x="${xa}" y="${y0-8}" width="${xb-xa}" height="${y1-y0+16}" fill="var(--sc)" opacity=".16"/>`;a=null}}
   let lx=-99;for(let l=1;l<=P.N;l++){const t=lapStart(l);if(t>t0&&t<=T){const x=X(t);sv+=`<line x1="${x}" x2="${x}" y1="${y0-8}" y2="${y1+8}" stroke="var(--faint)"/>`;if(dx-x>26&&x-lx>34){sv+=`<text x="${x+3}" y="${H-4}">T${l}</text>`;lx=x}}}
   const hot=new Set(num.slice(0,3).map(o=>o.d));if(hitD)hot.add(hitD);
   const shown=new Set(inside.map(o=>o.d));
@@ -1658,10 +1668,10 @@ function renderLad(box,rows,force,hist){
 $('#v-ladder').addEventListener('click',e=>{const b=$('#v-ladder');if(b._moved)return;const c=e.target.closest('.car'),n=c?+c.dataset.n:null;SELD=(n==null||n===SELD)?null:n;b._ahi=null;drawLadder(stateAt(T).rows,false)});
 
 /* ---------- Historique : l'échelle des écarts, avec la trace du passé à gauche ---------- */
-let HWIN=null,SMG=null;
+
 function smGap(n){/* écart au leader lissé sur 16 s, hors passages au stand (ne lit que le passé de chaque instant) */
   SMG??={};if(SMG[n])return SMG[n];const a=(TM?.I?.[n]||[]).filter(q=>q[0]>=0&&typeof q[1]==='number'&&!inPit(n,q[0])),o=[];let j=0,sum=0;
-  for(let i=0;i<a.length;i++){if(i&&a[i][0]-a[i-1][0]>12){j=i;sum=0}sum+=a[i][1];while(a[i][0]-a[j][0]>16){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SMG[n]=o}
+  for(let i=0;i<a.length;i++){if(i&&a[i][0]-a[i-1][0]>12){j=i;sum=0}sum+=a[i][1];while(a[i][0]-a[j][0]>K.smooth){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SMG[n]=o}
 function drawHist(rows,force){if(VIEW==='hist'&&P)renderLad($('#v-hist'),rows,force,true)}
 const GZ={ladder:null,hist:null},GDEF=20;
 /* qui voir : à la carte (zoom libre), top 3, top 6, top 10, tous */
