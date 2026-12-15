@@ -1368,7 +1368,7 @@ function drawMap(force){
   if(VIEW!=='map'||!P)return;if(!SK){$('#mapmsg').textContent='Carte indisponible pour la course simulée.';return}const box=$('#v-map'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
   if(MAP.sk!==SK){MAP.sk=SK;MAP.outline=null;MAP.ch={};MAP.err=null}
   if(!MAP.outline){$('#mapmsg').textContent=MAP.err?`Carte indisponible (${MAP.err}).`:'Chargement du tracé…';mapOutline();return}
-  const k=Math.floor(T/CHS);mapChunk(k);if(T%CHS>CHS-30)mapChunk(k+1);
+  const k=Math.floor(T/CHS);mapChunk(k);if(T%CHS>CHS-60)mapChunk(k+1);
   /* tracé ajusté à l'écran, tourné d'un quart si cela l'agrandit */
   const xs=MAP.outline.map(p=>p[0]),ys=MAP.outline.map(p=>p[1]),bx=[Math.min(...xs),Math.max(...xs)],by=[Math.min(...ys),Math.max(...ys)];
   const w0=bx[1]-bx[0],h0=by[1]-by[0],rot=(w0>h0)!==(W>H),cw=rot?h0:w0,chh=rot?w0:h0,sc=Math.min((W-40)/cw,(H-40)/chh);
@@ -1376,8 +1376,15 @@ function drawMap(force){
   let svg=box.querySelector('svg');
   if(force||!svg||svg.dataset.k!==SK+'|'+W+'|'+H){svg?.remove();box.insertAdjacentHTML('afterbegin',`<svg data-k="${SK}|${W}|${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte du circuit et position des voitures"><path d="${MAP.outline.map((p,i)=>(i?'L':'M')+tf(p[0],p[1]).map(v=>v.toFixed(1)).join(' ')).join('')}Z" fill="none" stroke="var(--line)" stroke-width="9" stroke-linejoin="round"/><g id="cars"></g></svg>`);svg=box.querySelector('svg')}
   const last=lastFacts()[0],hitD=last&&T-last.at<20?whoOf(last.title,last.txt):null,rows=ROWS.length?ROWS:stateAt(T).rows;let n=0;
-  svg.querySelector('#cars').innerHTML=rows.slice().reverse().map((r,ri)=>{const p=carAt(r.d.n,T);if(!p)return '';n++;const [x,y]=tf(p[0],p[1]),i=rows.length-1-ri,c=col(r.d.col);
-    return `${hitD===r.d?`<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="var(--grn)" stroke-width="3"/>`:''}<circle cx="${x}" cy="${y}" r="${i<3?7:5.5}" fill="${c}" stroke="#fff" stroke-width="1.5"/>${i<10?`<text x="${x+8}" y="${y+4}" fill="${c}">${esc(r.d.code)}</text>`:''}`}).join('');
+  const cars=svg.querySelector('#cars');MAP.els??={};if(cars.dataset.k!==svg.dataset.k){cars.innerHTML='';MAP.els={};cars.dataset.k=svg.dataset.k}
+  const seen=new Set();
+  rows.forEach((r,i)=>{const p=carAt(r.d.n,T),id=r.d.n;let el=MAP.els[id];
+    if(!el){const c=col(r.d.col);el=document.createElementNS('http://www.w3.org/2000/svg','g');el.innerHTML=`<circle class="ring" r="11" fill="none" stroke="var(--grn)" stroke-width="3" visibility="hidden"/><circle class="dt" r="6" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="9" y="4" fill="${c}">${esc(r.d.code)}</text>`;cars.appendChild(el);MAP.els[id]=el}
+    if(!p){el.setAttribute('visibility','hidden');return}seen.add(id);n++;const [x,y]=tf(p[0],p[1]);
+    el.setAttribute('visibility','visible');el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    el.querySelector('.dt').setAttribute('r',i<3?7:5.5);el.querySelector('text').setAttribute('visibility',i<10?'visible':'hidden');el.querySelector('.ring').setAttribute('visibility',hitD===r.d?'visible':'hidden')});
+  /* le leader passe au premier plan */
+  const lead=rows[0]&&MAP.els[rows[0].d.n];if(lead&&cars.lastChild!==lead)cars.appendChild(lead);
   $('#mapmsg').textContent=n?'':MAP.busy.size?'Chargement des positions…':MAP.err?`Positions indisponibles (${MAP.err}).`:'Pas de position à cet instant.'}
 new ResizeObserver(()=>{if(P){drawLadder(stateAt(T).rows,true);drawMap(true)}}).observe($('#view'));
 
@@ -1520,10 +1527,14 @@ $('#close').addEventListener('click',closeSheet);$('#shade').addEventListener('c
 
 /* ---------- Rejeu ---------- */
 function seek(t){T=Math.max(0,Math.min(TEND,t));render(true)}
-function stop(){clearInterval(timer);timer=null;$('#play').innerHTML='▶&#xFE0E;'}
-function start(){if(T>=TEND)seek(0);$('#play').textContent='❚❚';
-  const k=SPEEDS[speed][0],tick=Math.max(100,1000/k);
-  timer=setInterval(()=>{if(T>=TEND){stop();return render(true)}T=Math.min(TEND,T+k*tick/1000);render(false)},tick)}
+function stop(){cancelAnimationFrame(timer);timer=null;$('#play').innerHTML='▶&#xFE0E;'}
+/* le temps de course avance à chaque image ; carte à chaque image, le reste 10 fois par seconde */
+function start(){if(T>=TEND)seek(0);$('#play').textContent='❚❚';const k=SPEEDS[speed][0];let last=performance.now(),acc=1;
+  const loop=now=>{if(!timer)return;const dt=Math.min(0.25,(now-last)/1000);last=now;T=Math.min(TEND,T+dt*k);acc+=dt;
+    if(T>=TEND){stop();render(true);return}
+    if(acc>=0.1){acc=0;render(false)}else if(VIEW==='map')drawMap();
+    timer=requestAnimationFrame(loop)};
+  timer=requestAnimationFrame(loop)}
 $('#play').addEventListener('click',()=>{if(P)timer?stop():start()});
 $('#speed').addEventListener('click',()=>{speed=(speed+1)%SPEEDS.length;$('#speed').textContent=SPEEDS[speed][1];if(timer){stop();start()}});
 $('#fin').addEventListener('click',()=>{if(!P)return;stop();seek(TEND)});
