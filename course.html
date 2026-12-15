@@ -1382,7 +1382,7 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-const CAP={hist:'L\'échelle avec la trace des derniers tours. Pincer en hauteur : zoom sur les écarts ; en largeur : plus ou moins de passé.',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader, jusqu\'à 15 s. Pincer ou glisser pour régler l\'échelle ; double-toucher pour revenir.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+const CAP={hist:'L\'échelle avec la trace des derniers tours. Pincer en hauteur : zoom sur les écarts ; en largeur : plus ou moins de passé.',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader (pilotes à moins de 15 s). Pincer ou glisser pour régler l\'échelle ; double-toucher pour revenir.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
 $('#cap').textContent=CAP.ladder;
 function setView(v){VIEW=v;$('#cap').textContent=CAP[v]||'';
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
@@ -1413,8 +1413,8 @@ function renderLad(box,rows,force,hist){
     let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;l=Math.max(1,l-1);const L=P.ord[l]?.[0];return L&&P.end(d.n,l)!=null?Math.max(0,P.end(d.n,l)-P.end(L.n,l)):null};
   let list=rows.map((r,i)=>{const g=i===0?0:hist?sg(r.d,T):(typeof r.gap==='number'?Math.max(0,r.gap):null);
     const g1=i===0?null:sg(r.d,T-lapT),tr=g!=null&&g1!=null&&T>lapT*1.5&&!inPit(r.d.n,T)&&!inPit(r.d.n,T-lapT)?g-g1:null;return {r,i,d:r.d,g,tr}});
-  const key=hist?'hist':'ladder',Z=GZ[key],gmx=Math.max(0,...list.filter(o=>o.g!=null).map(o=>o.g));
-  const lo=Z?Z[0]:0,hi=Z?Z[1]:Math.max(hist?2:3,Math.min(GDEF,gmx*1.06));let nUp=0,nDn=0;
+  const key=hist?'hist':'ladder',Z=GZ[key],gmx=Math.max(0,...list.filter(o=>o.g!=null&&o.g<=GDEF).map(o=>o.g));
+  const lo=Z?Z[0]:0,hi=Z?Z[1]:Math.max(hist?2:3,Math.min(GDEF,gmx*1.1+0.3));let nUp=0,nDn=0;
   {const ab=list.filter(o=>o.g!=null&&o.g<lo-1e-6),be=list.filter(o=>o.g==null||o.g>hi+1e-6),inn=list.filter(o=>!ab.includes(o)&&!be.includes(o));
     nUp=Math.max(0,ab.length-1);nDn=Math.max(0,be.length-2);list=ab.slice(-1).concat(inn,be.slice(0,2))}
   const num=list.filter(o=>o.g!=null),out=list.filter(o=>o.g==null);
@@ -1428,10 +1428,10 @@ function renderLad(box,rows,force,hist){
   if(force||lad.dataset.gk!==gk){lad.querySelectorAll('.ax,.gl0').forEach(e=>e.remove());lad.dataset.gk=gk;
     for(let v=Math.ceil(lo/step-1e-9)*step;v<=hi+1e-9;v+=step)lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px;${hist?`right:${W-dx}px`:''}"></div><div class="ax" style="top:${Y(v)}px">${Math.abs(v)<1e-9?'0':fr(v,step<1?1:0)} s</div>`)}
   const pos=above.map((o,k)=>({o,y:16+tp+LH/2+k*LH,off:true})).concat(inside.map(o=>({o,y:Y(o.g)})));bot.forEach((o,k)=>pos.push({o,y:y1+10+LH/2+k*LH,lap:o.g==null,off:o.g!=null}));
-  {const sep=LH,lo2=16+tp,hi2=H-8;let cl=pos.map(p=>({ps:[p],c:p.y}));
+  const sep=Math.round(LH*.84);{const lo2=16+tp,hi2=H-8;let cl=pos.map(p=>({ps:[p],c:p.y}));
     for(let ch=true;ch;){ch=false;for(let i=0;i<cl.length-1;i++){const a=cl[i],b=cl[i+1];if((b.c-(b.ps.length-1)*sep/2)-(a.c+(a.ps.length-1)*sep/2)<sep){const ps=a.ps.concat(b.ps);cl.splice(i,2,{ps,c:ps.reduce((u,p)=>u+p.y,0)/ps.length});ch=true;break}}}
     cl.forEach(k=>{const h=(k.ps.length-1)*sep/2,c=Math.max(lo2+h,Math.min(hi2-h,k.c));k.ps.forEach((p,j)=>p.ly=c-h+j*sep)})}
-  let ly=-1e9;pos.forEach(p=>{p.ly=Math.max(p.ly,ly+LH);ly=p.ly});let lim=H-8;for(let k=pos.length-1;k>=0;k--){pos[k].ly=Math.min(pos[k].ly,lim);lim=pos[k].ly-LH}
+  let ly=-1e9;pos.forEach(p=>{p.ly=Math.max(p.ly,ly+sep);ly=p.ly});let lim=H-8;for(let k=pos.length-1;k>=0;k--){pos[k].ly=Math.min(pos[k].ly,lim);lim=pos[k].ly-sep}
   const seen=new Set(),lapNow=Math.min(P.N,(rows[0]?.done||0)+1);
   pos.forEach((p,k)=>{const d=p.o.d,id=d.n,i=p.o.i;seen.add(String(id));let el=E[id];
     if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lk"></span><span class="lb"></span>`;lad.appendChild(el);E[id]=el}
