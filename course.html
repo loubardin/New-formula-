@@ -427,6 +427,10 @@ body{font-size:16px}
 .krow output{font:500 11px Inter,sans-serif;color:var(--mute2);text-align:right;font-variant-numeric:tabular-nums}
 .kchk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px}
 .kchk input{width:20px;height:20px;accent-color:var(--ink)}
+.zsel{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.zsel::-webkit-scrollbar{display:none}
+.zsel button{flex:none;font:600 13px Inter,sans-serif;color:var(--ink);background:var(--panel);border:0;border-radius:15px;min-height:30px;padding:0 12px;cursor:pointer}
+.zsel button[aria-pressed="true"]{background:var(--ink);color:#fff}
 </style>
 
 <header class="hdr">
@@ -1457,8 +1461,8 @@ function drawLive(rows,lap,force){
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
 const CAP={hist:'Écart au leader et son évolution · pincer en hauteur : zoom · en largeur : durée',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart au leader · toucher un pilote : arrêt simulé · pincer : zoom',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
-$('#cap').textContent=CAP.ladder;
-function setView(v){VIEW=v;$('#cap').textContent=CAP[v]||'';
+$('#cap').textContent=CAP.ladder;setTimeout(renderZsel);
+function setView(v){VIEW=v;$('#cap').textContent=CAP[v]||'';renderZsel();
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
   const chart=['lead','focus','pos'].includes(v);$('#vbar').hidden=v!=='focus';$('#view').classList.toggle('tb',v==='focus');$('#vchart').hidden=!chart;$('#v-ladder').hidden=v!=='ladder';$('#v-hist').hidden=v!=='hist';$('#v-map').hidden=v!=='map';$('#v-class').hidden=v!=='class';$('#v-recit').hidden=v!=='recit';
   renderTools();if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true);drawLadder(st.rows,true);drawHist(st.rows,true);drawMap(true)}}
@@ -1523,7 +1527,9 @@ function renderLad(box,rows,force,hist){
     if(sel){const L=pitLoss();if(sel.g!=null&&!inPit(SELD,T)){const gg=sel.g+L.v,oth=list.filter(o=>o!==sel&&o.g!=null).sort((a,b)=>a.g-b.g),ah=oth.filter(o=>o.g<=gg),bh=oth.filter(o=>o.g>gg);GH={sel,gg,L,pos:ah.length+1,a:ah[ah.length-1],b:bh[0]}}else GH={sel,L,pit:true}}}
   const key=hist?'hist':'ladder',Z=GZ[key],jump=Math.abs(T-(box._aht??T))>120,mem=jump||!box._mem?new Set():box._mem;list.forEach(o=>{if(o.g==null||o.g>GDEF*1.25)mem.delete(o.d.n);else if(o.g<=GDEF)mem.add(o.d.n)});box._mem=mem;
   const gmx=Math.max(0,GH?.gg||0,...list.filter(o=>o.g!=null&&mem.has(o.d.n)).map(o=>o.g));
-  const lo=Z?Z[0]:0,hi=Z?Z[1]:autoHi(box,gmx);let nUp=0,nDn=0;
+  let lo,hi;
+  if(ZMODE!=='carte'){const nm=list.filter(o=>o.g!=null),top=ZMODE==='all'?nm:nm.filter(o=>o.i<ZMODE);lo=0;hi=fitHi(box,Math.max(GH?.gg||0,...top.map(o=>o.g),0))}
+  else{lo=Z?Z[0]:0;hi=Z?Z[1]:autoHi(box,gmx)}let nUp=0,nDn=0;
   const GI=list.map(o=>o.g);
   {const ab=list.filter(o=>o.g!=null&&o.g<lo-1e-6),be=list.filter(o=>o.g==null||o.g>hi+1e-6),inn=list.filter(o=>!ab.includes(o)&&!be.includes(o));
     nUp=ab.length;nDn=be.length;list=inn}
@@ -1533,7 +1539,7 @@ function renderLad(box,rows,force,hist){
   lad.style.setProperty('--dx',dx+'px');lad.style.setProperty('--lf',lf.toFixed(1)+'px');
   const above=num.filter(o=>o.g<lo-1e-6),below=num.filter(o=>o.g>hi+1e-6),inside=num.filter(o=>o.g>=lo-1e-6&&o.g<=hi+1e-6),bot=below.concat(out);
   const tp=Z?34:(nUp?18:0),y0=16+tp+(above.length?above.length*RH+8:0),y1=H-14-(nDn?18:0)-bot.length*RH-(bot.length?10:0),Y=g=>y0+(g-lo)/Math.max(.1,hi-lo)*(y1-y0);
-  box._geo={y0,y1,lo,hi,dx,key};{let m=box.querySelector('.more');if(!m){box.insertAdjacentHTML('beforeend','<div class="more up"></div><div class="more dn"></div>')}const u=box.querySelector('.more.up'),dn=box.querySelector('.more.dn');u.textContent=nUp?`↑ ${nUp} pilote${nUp>1?'s':''} devant · glisser vers le bas`:'';dn.textContent=nDn?`↓ ${nDn} pilote${nDn>1?'s':''} derrière · glisser vers le haut`:'';u.hidden=!nUp;dn.style.bottom=(SB+2)+'px';u.style.left=Z?'12px':'auto';u.style.right=Z?'auto':'12px';u.style.top=Z?'12px':'2px';dn.hidden=!nDn}if(VIEW===key){const lr=$('#lreset');lr.hidden=!Z;lr.style.left='auto';lr.style.right='12px';lr.style.top='4px';lr.style.bottom='auto'}
+  box._geo={y0,y1,lo,hi,dx,key};{let m=box.querySelector('.more');if(!m){box.insertAdjacentHTML('beforeend','<div class="more up"></div><div class="more dn"></div>')}const u=box.querySelector('.more.up'),dn=box.querySelector('.more.dn');u.textContent=nUp?`↑ ${nUp} pilote${nUp>1?'s':''} devant · glisser vers le bas`:'';dn.textContent=nDn?`↓ ${nDn} pilote${nDn>1?'s':''} derrière · glisser vers le haut`:'';u.hidden=!nUp;dn.style.bottom=(SB+2)+'px';u.style.left=Z?'12px':'auto';u.style.right=Z?'auto':'12px';u.style.top=Z?'12px':'2px';dn.hidden=!nDn}if(VIEW===key){const lr=$('#lreset');lr.hidden=!Z||ZMODE!=='carte';lr.style.left='auto';lr.style.right='12px';lr.style.top='4px';lr.style.bottom='auto'}
   const gmax=hi,step=[0.1,0.2,0.5,1,2,5,10,20,30,60].find(k=>(hi-lo)/k<=6)||120,gk=[lo,hi,H,W,above.length,bot.length].join('|');
   if(force||lad.dataset.gk!==gk){lad.querySelectorAll('.ax,.gl0').forEach(e=>e.remove());lad.dataset.gk=gk;
     for(let v=Math.ceil(lo/step-1e-9)*step;v<=hi+1e-9;v+=step)lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px;${hist?`right:${W-dx}px`:''}"></div><div class="ax" style="top:${Y(v)}px">${Math.abs(v)<1e-9?'0':fr(v,step<1?1:0)} s</div>`)}
@@ -1586,6 +1592,15 @@ function smGap(n){/* écart au leader lissé sur 16 s, hors passages au stand (n
   for(let i=0;i<a.length;i++){if(i&&a[i][0]-a[i-1][0]>12){j=i;sum=0}sum+=a[i][1];while(a[i][0]-a[j][0]>16){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SMG[n]=o}
 function drawHist(rows,force){if(VIEW==='hist'&&P)renderLad($('#v-hist'),rows,force,true)}
 const GZ={ladder:null,hist:null},GDEF=20;
+/* qui voir : à la carte (zoom libre), top 3, top 6, top 10, tous */
+let ZMODE='carte';try{const z=localStorage.getItem('f1-zmode');if(z)ZMODE=z==='carte'||z==='all'?z:+z}catch(e){}
+function zSave(){try{localStorage.setItem('f1-zmode',String(ZMODE))}catch(e){}}
+const ZOPTS=[['carte','À la carte'],[3,'Top 3'],[6,'Top 6'],[10,'Top 10'],['all','Tous']];
+function renderZsel(){if(VIEW!=='ladder'&&VIEW!=='hist')return;$('#cap').innerHTML='<span class="zsel">'+ZOPTS.map(([v,l])=>`<button type="button" data-z="${v}" aria-pressed="${v===ZMODE}">${l}</button>`).join('')+'</span>'}
+$('#cap').addEventListener('click',e=>{const b=e.target.closest('button[data-z]');if(!b)return;const v=b.dataset.z;ZMODE=v==='carte'||v==='all'?v:+v;zSave();
+  ['ladder','hist'].forEach(k=>{GZ[k]=null;const bx=$('#v-'+k);bx._fhi=null;bx._ahi=null});renderZsel();const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)});
+function fitHi(box,g){const need=g*1.06+0.25,st=need<3?.25:need<10?.5:need<30?1:5,c=Math.max(1,Math.ceil(need/st)*st),p=box._fhi,jump=Math.abs(T-(box._fht??T))>120;
+  const h=p==null||jump||c>p||c<p*0.85?c:p;box._fhi=h;box._fht=T;return h}
 /* échelle auto : paliers ronds + hystérésis, pour qu'elle ne bouge pas à chaque instant */
 const HSTEPS=[2,3,4,5,6,8,10,12,15,20,25,30,40,50,60];
 function autoHi(box,g){const need=g*1.08+0.2,c=HSTEPS.find(v=>v>=need)||HSTEPS[HSTEPS.length-1],p=box._ahi,jump=Math.abs(T-(box._aht??T))>120;let h;
@@ -1593,7 +1608,7 @@ function autoHi(box,g){const need=g*1.08+0.2,c=HSTEPS.find(v=>v>=need)||HSTEPS[H
   else if(c<p&&g<p*0.6){box._shr??=T;h=T-box._shr>45?c:p;if(h===c)box._shr=null}
   else{h=p;box._shr=null}
   box._ahi=h;box._aht=T;return h}
-function setGZ(key,lo,hi){const span=Math.max(0.5,hi-lo);lo=Math.max(0,lo);hi=lo+span;GZ[key]=span>=200?null:[lo,hi];const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}
+function setGZ(key,lo,hi){if(ZMODE!=='carte'){ZMODE='carte';zSave();renderZsel()}const span=Math.max(0.5,hi-lo);lo=Math.max(0,lo);hi=lo+span;GZ[key]=span>=200?null:[lo,hi];const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}
 function gestures(box,key){const pts=new Map();let pin=null,pan=null,lastTap=0;
   const full=()=>Math.max(60,T),setW=w=>{HWIN=Math.max(30,Math.min(full(),w));drawHist(stateAt(T).rows,true)};
   const cur=()=>{const g=box._geo;return g?[g.lo,g.hi]:[0,GDEF]},gy=cy=>{const g=box._geo,r=box.getBoundingClientRect();return g?g.lo+(cy-r.top-g.y0)/Math.max(1,g.y1-g.y0)*(g.hi-g.lo):0};
