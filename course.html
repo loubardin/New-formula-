@@ -47,7 +47,11 @@ body{display:flex;flex-direction:column;height:100dvh}
 .lad .lb small{font:600 11px Inter,sans-serif;color:var(--mute);margin-left:6px}
 .lad .lb em{font:600 10px Inter,sans-serif;font-style:normal;color:#7a5a00;background:#fff4cc;border-radius:3px;padding:1px 4px;margin-left:6px}
 .lad .train{position:absolute;left:68px;width:4px;background:var(--grn);border-radius:2px;opacity:.7}
-.lad .hit .dot{box-shadow:0 0 0 4px rgba(10,143,55,.35)}
+.lad .hit .dot{box-shadow:0 0 0 5px rgba(17,20,24,.18)}
+.lad .att .dot{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--grn)}
+.lad .lk{position:absolute;left:76px;width:10px;border-left:1px solid var(--grey);border-bottom:1px solid var(--grey);visibility:hidden}
+.lad .dot{left:64px}
+.lad .lb{left:92px}
 @media(prefers-reduced-motion:reduce){.lad .car,.lad .lb{transition:none}}
 /* carte */
 #v-map svg{position:absolute;inset:0;width:100%;height:100%}
@@ -1336,7 +1340,7 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-const CAP={lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader à cet instant. Un trait vert : deux voitures à moins d\'une seconde.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+const CAP={lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader à cet instant, à l\'échelle. Cercle vert : à moins d\'une seconde de la voiture devant.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
 $('#cap').textContent=CAP.lead;
 function setView(v){VIEW=v;$('#cap').textContent=CAP[v]||'';
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
@@ -1357,26 +1361,28 @@ document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.c
 const LAD={};
 function inPit(n,t){return P.stops.some(s=>s.d.n===n&&s.date&&RF.t0&&t>=(s.date-RF.t0)/1000-2&&t<=(s.date-RF.t0)/1000+(s.lane||24))}
 function drawLadder(rows,force){
-  if(VIEW!=='ladder'||!P)return;const box=$('#v-ladder'),H=box.clientHeight,W=box.clientWidth;if(!H)return;
+  if(VIEW!=='ladder'||!P)return;const box=$('#v-ladder'),H=box.clientHeight;if(!H)return;
   if(force||!box.querySelector('.lad')){box.innerHTML='<div class="lad"></div>';for(const k in LAD)delete LAD[k]}
-  const lad=box.querySelector('.lad'),top=16,bot=16,last=lastFacts()[0],hitD=last&&T-last.at<20?whoOf(last.title,last.txt):null;
-  const gs=rows.map((r,i)=>({r,g:i===0?0:typeof r.gap==='number'?r.gap:null})),num=gs.filter(o=>o.g!=null),gmax=Math.max(10,...num.map(o=>o.g));
-  const lapped=gs.filter(o=>o.g==null),y0=top,y1=H-bot-(lapped.length?Math.min(90,lapped.length*16+10):0);
-  const Y=g=>y0+Math.sqrt(Math.max(0,g)/gmax)*(y1-y0);
-  if(!lad.dataset.ax||force||lad.dataset.gm!==String(Math.round(gmax))){lad.querySelectorAll('.ax,.gl0').forEach(e=>e.remove());lad.dataset.gm=String(Math.round(gmax));lad.dataset.ax=1;
-    [0,1,2,5,10,20,30,60,90].filter(v=>v<=gmax).forEach(v=>lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px"></div><div class="ax" style="top:${Y(v)}px">${v} s</div>`))}
-  lad.querySelectorAll('.train').forEach(e=>e.remove());
-  for(let i=1;i<num.length;i++){const a=num[i-1],b=num[i];if(b.g-a.g<1&&!inPit(a.r.d.n,T)&&!inPit(b.r.d.n,T))lad.insertAdjacentHTML('beforeend',`<div class="train" style="top:${Y(a.g)}px;height:${Math.max(2,Y(b.g)-Y(a.g))}px"></div>`)}
-  /* étiquettes sans chevauchement : poussées vers le bas si trop proches */
-  const pos=[];num.forEach(o=>pos.push({o,y:Y(o.g)}));let ly=-99;pos.forEach(p=>{p.ly=Math.max(p.y,ly+15);ly=p.ly});
-  lapped.forEach((o,k)=>pos.push({o,y:y1+18+k*16,ly:y1+18+k*16,lap:true}));
+  const lad=box.querySelector('.lad'),last=lastFacts()[0],hitD=last&&T-last.at<20?whoOf(last.title,last.txt):null,LH=19;
+  const gs=rows.map((r,i)=>({r,i,g:i===0?0:typeof r.gap==='number'?r.gap:null})),num=gs.filter(o=>o.g!=null),lapped=gs.filter(o=>o.g==null);
+  /* échelle proportionnelle : 1 s occupe toujours la même hauteur */
+  const gmax=Math.max(3,...num.map(o=>o.g))*1.04,y0=14,y1=H-14-lapped.length*LH-(lapped.length?10:0),Y=g=>y0+Math.max(0,g)/gmax*(y1-y0);
+  const step=[0.5,1,2,5,10,20,30,60].find(k=>gmax/k<=6)||120,gk=String(Math.round(gmax*10))+'|'+H;
+  if(force||lad.dataset.gk!==gk){lad.querySelectorAll('.ax,.gl0').forEach(e=>e.remove());lad.dataset.gk=gk;
+    for(let v=0;v<=gmax;v+=step)lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px"></div><div class="ax" style="top:${Y(v)}px">${v===0?'0':fr(v,v%1?1:0)} s</div>`)}
+  /* étiquettes : placées à hauteur du point, écartées vers le bas puis remontées si elles débordent */
+  const pos=num.map(o=>({o,y:Y(o.g)}));lapped.forEach((o,k)=>pos.push({o,y:y1+10+LH/2+k*LH,lap:true}));
+  let ly=-1e9;pos.forEach(p=>{p.ly=Math.max(p.y,ly+LH);ly=p.ly});
+  let lim=H-10;for(let k=pos.length-1;k>=0;k--){pos[k].ly=Math.min(pos[k].ly,lim);lim=pos[k].ly-LH}
   const seen=new Set();
-  pos.forEach(p=>{const d=p.o.r.d,id=d.n;seen.add(String(id));let el=LAD[id];
-    if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lb"></span>`;lad.appendChild(el);LAD[id]=el}
-    el.style.transform=`translateY(${p.y}px)`;el.classList.toggle('hit',hitD===d);
-    const pit=inPit(id,T),i=rows.indexOf(p.o.r);
-    el.querySelector('.lb').style.transform=`translateY(calc(${p.ly-p.y}px - 50%))`;
-    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(p.o.g)+' s'}</small>${pit?'<em>stand</em>':''}`});
+  pos.forEach((p,k)=>{const d=p.o.r.d,id=d.n,i=p.o.i;seen.add(String(id));let el=LAD[id];
+    if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lk"></span><span class="lb"></span>`;lad.appendChild(el);LAD[id]=el}
+    const ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&p.o.g-ahead.o.g<1&&!inPit(id,T)&&!inPit(ahead.o.r.d.n,T);
+    el.style.transform=`translateY(${p.y}px)`;el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att);
+    const off=p.ly-p.y,pit=inPit(id,T);
+    el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
+    const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.visibility=Math.abs(off)>3?'visible':'hidden';
+    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(Math.max(0,p.o.g))+' s'}</small>${pit?'<em>stand</em>':''}`});
   Object.keys(LAD).forEach(k=>{if(!seen.has(k)){LAD[k].remove();delete LAD[k]}})}
 $('#v-ladder').addEventListener('click',e=>{const c=e.target.closest('.car');if(!c)return;FOCUS=+c.dataset.n;setView('focus')});
 
