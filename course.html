@@ -390,7 +390,7 @@ body{font-size:16px}
 .lad .lb>span:first-child{font-weight:600;font-size:.74em;margin-right:.12em;vertical-align:.08em}
 .lad .lb small{font:500 .54em Inter,sans-serif;color:var(--mute);margin-left:.5em;vertical-align:.12em}
 .lad .lb u.iv{font:700 .54em Inter,sans-serif;background:none;color:var(--ink);border:1.5px solid var(--line);padding:.1em .45em;margin-left:.45em;vertical-align:.12em}
-.lad .lb u.iv.close{background:#e3f5e9;border-color:#e3f5e9;color:#0a7a32}
+.lad .lb u.iv.close{background:color-mix(in srgb,var(--grn) 16%,var(--bg));border-color:transparent;color:var(--grn)}
 .lad .lb .tr{font:600 .46em Inter,sans-serif;margin-left:.5em;vertical-align:.2em;opacity:.9}
 .lad .lb .tyc{font:600 .4em Inter,sans-serif;min-width:2.3em;height:2.3em;border-width:.22em;color:var(--mute);margin-left:.7em;vertical-align:.1em}
 .lad .lb em{font:600 .46em Inter,sans-serif;vertical-align:.2em}
@@ -496,13 +496,60 @@ body{font-size:16px}
 .lad .lhd{z-index:150}
 .lad{z-index:0;isolation:isolate}
 </style>
+<style id="ustyle"></style>
+<style>
+/* ===== Éditeur graphique ===== */
+.ed{flex:none;height:var(--edh,42dvh);display:flex;flex-direction:column;background:#fff;border-top:1px solid #d5d9df;box-shadow:0 -4px 14px rgba(0,0,0,.08);font:14px/1.3 Inter,system-ui,sans-serif;color:#111418;position:relative;z-index:20}
+.ed[hidden]{display:none}
+.edgrip{height:16px;cursor:ns-resize;touch-action:none;display:grid;place-items:center}
+.edgrip::after{content:"";width:44px;height:5px;border-radius:3px;background:#c9ced5}
+.edtop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px 6px}
+.edtabs{display:flex;gap:4px}
+.edtabs button,.edact button,.edbtn,.edseg button{font:600 13px Inter,sans-serif;border:1px solid #e2e5e9;background:#f4f5f7;color:#111418;border-radius:9px;min-height:32px;padding:0 10px;cursor:pointer}
+.edtabs button[aria-pressed="true"],.edseg button[aria-pressed="true"]{background:#111418;color:#fff;border-color:#111418}
+.edact{display:flex;gap:4px}.edact button{min-width:36px;font-size:16px}.edact .ok{background:#2f7cf6;border-color:#2f7cf6;color:#fff;font-size:13px}
+.edbody{flex:1;overflow-y:auto;padding:0 12px 16px;-webkit-overflow-scrolling:touch}
+.edbody[hidden]{display:none}
+.edpick{display:flex;gap:6px;align-items:center;position:sticky;top:0;background:#fff;padding:2px 0 6px;z-index:2}
+.edpick select{flex:1;font:600 14px Inter,sans-serif;min-height:34px;border:1px solid #d5d9df;border-radius:9px;padding:0 8px;background:#fff;color:#111418}
+.edhint{font-size:12px;color:#7a828d;margin:0 0 4px}
+.ed h5{margin:10px 0 2px;font:600 10.5px Inter,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:#8b929c}
+.edrow{display:flex;align-items:center;gap:8px;min-height:38px}
+.edrow>label{flex:0 0 34%;font-size:13px}
+.edrow input[type=range]{flex:1;accent-color:#111418;margin:0}
+.edrow output{flex:0 0 52px;text-align:right;font:500 12px Inter,sans-serif;color:#7a828d;font-variant-numeric:tabular-nums}
+.edrow select{flex:1;min-height:32px;border:1px solid #d5d9df;border-radius:8px;background:#fff;font:14px Inter,sans-serif;color:#111418}
+.ednum{display:flex;align-items:center;gap:4px;flex:1}
+.ednum button{width:34px;height:32px;border:1px solid #e2e5e9;background:#f4f5f7;border-radius:8px;font-size:16px;cursor:pointer;color:#111418}
+.ednum input{width:64px;height:32px;border:1px solid #d5d9df;border-radius:8px;text-align:center;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.edcol{display:flex;align-items:center;gap:6px;flex:1}
+.edcol input[type=color]{width:44px;height:32px;padding:0;border:1px solid #d5d9df;border-radius:8px;background:none}
+.edcol button{border:0;background:none;color:#7a828d;font-size:12px;cursor:pointer;text-decoration:underline}
+.edcol small{color:#9aa1ab;font-size:11.5px}
+.edtg{display:flex;gap:6px;flex:1}
+.edtg button{flex:1;font:600 13px Inter,sans-serif;border:1px solid #e2e5e9;background:#f4f5f7;border-radius:8px;min-height:32px;cursor:pointer;color:#111418}
+.edtg button[aria-pressed="true"]{background:#111418;color:#fff}
+.edfoot{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+body.editing #pages,body.editing .hdr,body.editing .bar{cursor:pointer}
+body.editing .lad .lhd,body.editing .more,body.editing .ghost i{pointer-events:auto}
+body.editing .sknob span{display:block}
+/* couleurs qui suivent le thème (fond sombre possible) */
+.seg button[aria-selected="true"],.hd .seg button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
+.zsel button{background:var(--panel);color:var(--ink)}
+.zsel button[aria-pressed="true"],#play,.lreset{background:var(--ink);color:var(--bg)}
+.sknob span,.gcard{background:var(--ink);color:var(--bg)}
+.ghost .gr{background:var(--bg)}
+.sknob{background:var(--bg)}
+body.editing .hdr::before{content:"Mode édition · touchez un élément";position:absolute;right:8px;top:-1px;font:600 9px Inter,sans-serif;color:#2f7cf6;z-index:30}
+.hdr{position:relative}
+</style>
 
 <header class="hdr">
   <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="ladder" aria-selected="true">Échelle</button><button role="tab" data-v="hist">Historique</button><button role="tab" data-v="map">Carte</button></div><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
   <p class="cap" id="cap"></p>
   <div class="src" id="src">Chargement…</div>
 </header>
-<div class="menu" id="menu" hidden><button type="button" data-v="class">Classement</button><button type="button" data-v="recit">Récit</button><button type="button" data-v="lead">Courbes d'écart</button><button type="button" data-v="focus">Focus pilote</button><button type="button" data-v="pos">Positions</button><button type="button" data-act="kset">Réglages d'affichage</button><a href="./#saison" target="_top">Saison</a></div>
+<div class="menu" id="menu" hidden><button type="button" data-v="class">Classement</button><button type="button" data-v="recit">Récit</button><button type="button" data-v="lead">Courbes d'écart</button><button type="button" data-v="focus">Focus pilote</button><button type="button" data-v="pos">Positions</button><button type="button" data-act="kset">Modifier le graphisme</button><a href="./#saison" target="_top">Saison</a></div>
 <main id="pages">
   <section class="view" id="view">
     <div class="vbar" id="vbar" hidden><div class="vtools" id="vtools"></div></div>
@@ -526,10 +573,6 @@ body{font-size:16px}
     <div class="filhd wrap"><b>Le fil</b><span><button type="button" class="tgl sm" id="feedAll"></button> <button type="button" class="tgl sm" id="filclose">Fermer</button></span></div>
     <ol class="feed wrap" id="feed"></ol>
   </section>
-  <section class="ksheet" id="ksheet" hidden aria-label="Réglages d'affichage">
-    <div class="khd"><b>Réglages d'affichage</b><span><button type="button" class="tgl sm" id="kreset">Tout réinitialiser</button> <button type="button" class="tgl sm" id="kclose">Fermer</button></span></div>
-    <div class="kbody" id="kbody"></div>
-  </section>
 </main>
 
 <div class="bar"><div class="wrap brow">
@@ -541,6 +584,17 @@ body{font-size:16px}
   <div class="lapbox"><b id="lapbig">T –</b><button id="speed" aria-label="Vitesse">×1</button></div>
   <span id="sclock" hidden></span><span class="status" id="status" hidden></span><button id="fin" hidden>Fin</button>
 </div></div>
+
+<section class="ed" id="ed" hidden aria-label="Éditeur graphique">
+  <div class="edgrip" id="edGrip" title="Glisser pour agrandir ou réduire"></div>
+  <div class="edtop">
+    <div class="edtabs" id="edTabs"><button type="button" data-t="el" aria-pressed="true">Élément</button><button type="button" data-t="theme">Couleurs</button><button type="button" data-t="data">Infos</button></div>
+    <span class="edact"><button type="button" id="edUndo" title="Annuler">↶</button><button type="button" id="edRedo" title="Rétablir">↷</button><button type="button" id="edClose" class="ok">OK</button></span>
+  </div>
+  <div class="edbody" id="edEl"></div>
+  <div class="edbody" id="edTheme" hidden></div>
+  <div class="edbody" id="edData" hidden><div class="edrow"><button type="button" class="edbtn" id="kreset">Réinitialiser ces réglages</button></div><div class="kbody" id="kbody"></div></div>
+</section>
 
 <div class="def" id="def" hidden role="dialog" aria-live="polite"><b></b><p></p></div>
 <div class="shade" id="shade" hidden></div>
@@ -1537,7 +1591,7 @@ $('#vtools').addEventListener('change',e=>{if(e.target.id==='focsel'){FOCUS=+e.t
 document.querySelectorAll('#chips button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
 const menuOpen=o=>{$('#menu').hidden=!o;$('#menuBtn').setAttribute('aria-expanded',o)};
 $('#menuBtn').addEventListener('click',e=>{e.stopPropagation();menuOpen($('#menu').hidden)});
-$('#menu').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setView(b.dataset.v);if(e.target.closest('[data-act=kset]')){if(VIEW!=='ladder'&&VIEW!=='hist')setView('ladder');kOpen(true)}menuOpen(false)});
+$('#menu').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setView(b.dataset.v);if(e.target.closest('[data-act=kset]')){edOpen('el')}menuOpen(false)});
 document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#menuBtn'))menuOpen(false)});
 
 /* ---------- Échelle des écarts : l'instant, sur toute la hauteur ---------- */
@@ -1581,11 +1635,11 @@ function kApply(save){const R=document.documentElement;if(K.smooth!==kApply._sm)
 function kBuild(){$('#kbody').innerHTML=KSPEC.map(r=>r.length===1?`<h4>${r[0]}</h4>`:r.length===2?`<label class="kchk"><input type="checkbox" data-k="${r[0]}"${K[r[0]]?' checked':''}> ${r[1]}</label>`
   :`<label class="krow"><span>${r[1]}</span><input type="range" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${K[r[0]]}" data-k="${r[0]}"><output>${kFmt(r,K[r[0]])}</output></label>`).join('')}
 function kFmt(r,v){return r[6]?`${v} ${r[6]}`:`${Math.round(v*100)} %`}
-function kOpen(on){if(on)kBuild();$('#ksheet').hidden=!on}
+function kOpen(on){if(on){kBuild();edOpen('data')}}
 $('#kbody').addEventListener('input',e=>{const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;
   if(i.type==='checkbox')K[k]=i.checked;else{K[k]=+i.value;i.nextElementSibling.textContent=kFmt(KSPEC.find(r=>r[0]===k),K[k])}kApply(true)});
 $('#kreset').addEventListener('click',()=>{K={...KDEF};kApply(true);kBuild()});
-$('#kclose').addEventListener('click',()=>kOpen(false));
+
 kApply(false);
 function drawLadder(rows,force){if(VIEW==='ladder'&&P)renderLad($('#v-ladder'),rows,force,false)}
 /* Échelle (tous les pilotes, écart à l'instant) et Historique (10 premiers, écart lissé + traînée du passé) */
@@ -1954,5 +2008,119 @@ $('#sess').addEventListener('change',async e=>{stop();try{await loadAll(e.target
   catch(e){Q=null;CHM=null;ready(demo(),null);$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
     $('#src').className='src warn';$('#src').textContent='OpenF1 n\'a pas répondu ('+e.message+(/429/.test(e.message)?' : trop de requêtes':'')+'). Course simulée en attendant : rechargez dans une minute.'}
 })();
+/* ================= Éditeur graphique : chaque élément se sélectionne au doigt, se déplace, se redimensionne, se recolore =================
+   Les réglages s'écrivent dans une feuille de style (#ustyle) : ils survivent aux redessins de l'appli. Mémorisés sur l'appareil. */
+const EG=[
+ ['hdr','En-tête',''],
+ ['title','Titre de la course','.racew select','t'],['tabs','Onglets (fond)','.hd .seg','b'],['tab','Onglet','.hd .seg button','t'],['tabon','Onglet actif','.hd .seg button[aria-selected="true"]','t'],['dots','Bouton ⋯','.hd .dots','t'],
+ ['zbtn','Boutons Top','.zsel button','t'],['zon','Bouton Top actif','.zsel button[aria-pressed="true"]','t'],
+ ['lad','Échelle et Historique',''],
+ ['lhd','Titres de colonnes','.lad .lhd','t'],['pos','Place (P1…)','.lad .lb:not(.lhd)>span:first-child','t'],['code','Code pilote','.lad .lb:not(.lhd) .cd','t'],
+ ['gap','Écart au leader','.lad .lb:not(.lhd) small','t'],['ivc','Pastille < 1 s','.lad .lb:not(.lhd) u.iv.close','t'],['iv','Pastille d\'intervalle','.lad .lb:not(.lhd) u.iv','t'],
+ ['ds','Secteur','.lad .lb:not(.lhd) .ds','t'],['dl','Tour','.lad .lb:not(.lhd) .dl','t'],['tyc','Pneu','.lad .lb:not(.lhd) .tyc','t'],['lb','Ligne pilote entière','.lad .lb:not(.lhd)','t'],
+ ['dot','Points des pilotes','.lad .dot','b'],['lk','Traits nom → point','.lad .lk','b'],['ax','Graduations','.lad .ax','t'],['gl','Lignes de grille','.lad .gl0','b'],
+ ['more','Compteur « pilotes derrière »','.more','t'],['lreset','Bouton « Échelle auto »','#lreset','t'],
+ ['trail','Traces (Historique)','#v-hist svg.trails path','v'],['tlines','Repères de tours (Historique)','#v-hist svg.trails line','v'],['ttext','Numéros de tours (Historique)','#v-hist svg.trails text','v'],
+ ['gring','Fantôme d\'arrêt','.ghost .gr','t'],['gline','Ligne du fantôme','.ghost .gl','b'],['gcard','Carte « s\'il s\'arrêtait »','.gcard','t'],
+ ['map','Carte',''],['mtrack','Tracé du circuit','#v-map svg>path','v'],['mcar','Points des voitures','#v-map .dt','v'],['mtxt','Noms sur la carte','#v-map text','v'],
+ ['bas','Bas de l\'écran',''],
+ ['tick','Ligne du dernier fait','.tick','t'],['ticktt','Texte du dernier fait','.tick .tt','t'],
+ ['play','Bouton lecture','#play','t'],['track','Barre du temps','.strack','b'],['fill','Partie écoulée','#sfill','b'],['knob','Poignée','.sknob','b'],['bub','Bulle de glissement','#sbub','t'],
+ ['lap','Tour en cours','#lapbig','t'],['speed','Vitesse','#speed','t']].filter(g=>g[2]!==''||true);
+const EGS=EG.filter(g=>g[2]);
+const THEME=[['bg','Fond de page'],['ink','Texte principal'],['mute','Texte secondaire'],['mute2','Texte discret'],['line','Lignes et bordures'],['panel','Fonds de boutons'],['grn','Vert (gain, duel)'],['hot','Rouge (perte)'],['sc','Jaune (voiture de sécurité)']];
+const FONTS=[['','Police d\'origine'],['"Barlow Condensed"','Barlow Condensed'],['Inter','Inter'],['system-ui','Système'],['"Helvetica Neue",Helvetica,Arial','Helvetica'],['"Avenir Next",Avenir','Avenir Next'],['"Avenir Next Condensed","Arial Narrow"','Avenir Condensed'],['"DIN Alternate","DIN Condensed"','DIN'],['Futura','Futura'],['Georgia,serif','Georgia'],['Menlo,"Courier New",monospace','Menlo (chasse fixe)']];
+let DZ={theme:{},el:{}},ESEL='code',EH=[],EI=-1,EDIT=false;
+try{const j=JSON.parse(localStorage.getItem('f1-design')||'null');if(j&&j.el)DZ=j}catch(e){}
+function eCss(){const o=[],th=DZ.theme,tv=Object.keys(th).filter(k=>th[k]).map(k=>`--${k}:${th[k]}`);
+  if(tv.length)o.push(`:root{${tv.join(';')}}`);if(th.bg)o.push(`html,body,.bar,.hdr{background:${th.bg}!important}`);
+  EGS.forEach(([id,,sel,kind])=>{const p=DZ.el[id];if(!p)return;const d=[];
+    if(p.x||p.y)d.push(`translate:${p.x||0}px ${p.y||0}px`);if(p.s!=null&&p.s!==100)d.push(`scale:${p.s/100}`);if(p.r)d.push(`rotate:${p.r}deg`);
+    if(p.ff)d.push(`font-family:${p.ff}`);if(p.fw)d.push(`font-weight:${p.fw}`);if(p.fz!=null&&p.fz!==100)d.push(`font-size:${p.fz/100}em`);
+    if(p.it)d.push('font-style:italic');if(p.up!=null)d.push(`text-transform:${p.up?'uppercase':'none'}`);if(p.ls!=null)d.push(`letter-spacing:${p.ls}em`);
+    if(p.c)d.push(kind==='v'?(id==='mtxt'||id==='ttext'?`fill:${p.c}`:`stroke:${p.c}`):`color:${p.c}`);
+    if(p.bg)d.push(kind==='v'?`fill:${p.bg}`:`background:${p.bg}`);
+    if(p.bw!=null)d.push(kind==='v'?`stroke-width:${p.bw}px`:`border-width:${p.bw}px;border-style:solid`);if(p.bc)d.push(kind==='v'?`stroke:${p.bc}`:`border-color:${p.bc}`);
+    if(p.br!=null)d.push(`border-radius:${p.br}px`);if(p.op!=null&&p.op!==100)d.push(`opacity:${p.op/100}`);
+    if(p.sh)d.push(kind==='v'?`filter:drop-shadow(0 ${p.sh}px ${p.sh*2}px rgba(0,0,0,.35))`:`box-shadow:0 ${p.sh}px ${p.sh*3}px rgba(0,0,0,.25)`);
+    if(p.pd!=null)d.push(`padding:${p.pd}px`);if(p.hide)d.push('display:none');
+    if(d.length)o.push(`${sel}{${d.map(x=>x.replace(/;/g,' !important;')+' !important').join(';')}}`)});
+  const g=EGS.find(g=>g[0]===ESEL);if(EDIT&&g)o.push(`body.editing ${g[2]}{outline:2px dashed #2f7cf6!important;outline-offset:2px}`);
+  $('#ustyle').textContent=o.join('\n')}
+function eSave(){try{localStorage.setItem('f1-design',JSON.stringify(DZ))}catch(e){}}
+function eCommit(){const j=JSON.stringify(DZ);if(EH[EI]===j)return;EH=EH.slice(0,EI+1);EH.push(j);if(EH.length>200)EH.shift();EI=EH.length-1;eSave();eBtns()}
+function eBtns(){$('#edUndo').disabled=EI<=0;$('#edRedo').disabled=EI>=EH.length-1}
+function eHist(d){const i=EI+d;if(i<0||i>=EH.length)return;EI=i;DZ=JSON.parse(EH[i]);eSave();eCss();eBuildEl();eBuildTheme();eBtns()}
+const eP=()=>(DZ.el[ESEL]??={});
+function eFirst(){const g=EGS.find(g=>g[0]===ESEL);return g?document.querySelector(g[2]):null}
+const hex=c=>{const m=String(c||'').match(/\d+(\.\d+)?/g);if(!m||m.length<3)return '#000000';return '#'+m.slice(0,3).map(v=>(+v).toString(16).padStart(2,'0')).join('')};
+function eBuildEl(){const g=EGS.find(g=>g[0]===ESEL)||EGS[0],p=DZ.el[g[0]]||{},kind=g[3],el=eFirst(),cs=el?getComputedStyle(el):null;
+  let opts='',grp='';EG.forEach(([id,l,sel])=>{if(!sel){if(grp)opts+='</optgroup>';opts+=`<optgroup label="${l}">`;grp=l}else opts+=`<option value="${id}"${id===g[0]?' selected':''}>${l}</option>`});opts+='</optgroup>';
+  const num=(k,l,st,v)=>`<div class="edrow"><label>${l}</label><div class="ednum"><button type="button" data-n="${k}" data-d="-${st}">−</button><input inputmode="decimal" data-k="${k}" value="${v}"><button type="button" data-n="${k}" data-d="${st}">+</button></div></div>`;
+  const rng=(k,l,mn,mx,st,v,u)=>`<div class="edrow"><label>${l}</label><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${v}"><output>${v}${u}</output></div>`;
+  const colr=(k,l,cur)=>`<div class="edrow"><label>${l}</label><div class="edcol"><input type="color" data-k="${k}" value="${p[k]||hex(cur)}">${p[k]?`<button type="button" data-clr="${k}">d'origine</button>`:'<small>d\'origine</small>'}</div></div>`;
+  const v=kind==='v';
+  $('#edEl').innerHTML=`<div class="edpick"><select id="edSel" aria-label="Élément">${opts}</select></div>
+   <p class="edhint">Touchez un élément de l'appli pour le choisir. Faites-le glisser pour le déplacer, pincez-le pour le redimensionner.${el?'':' (Cet élément n\'est pas visible dans la vue actuelle.)'}</p>
+   <h5>Position et proportions</h5>${num('x','Horizontal (px)',1,p.x||0)}${num('y','Vertical (px)',1,p.y||0)}
+   ${rng('s','Taille',10,400,5,p.s??100,' %')}${rng('r','Rotation',-180,180,1,p.r||0,'°')}
+   ${v?'':`<h5>Texte</h5><div class="edrow"><label>Police</label><select data-k="ff">${FONTS.map(([f,l])=>`<option value='${f}'${(p.ff||'')===f?' selected':''}>${l}</option>`).join('')}</select></div>
+   <div class="edrow"><label>Graisse</label><select data-k="fw">${['',200,300,400,500,600,700,800,900].map(w=>`<option value="${w}"${String(p.fw||'')===String(w)?' selected':''}>${w===''?'d\'origine':w===400?'400 normal':w===700?'700 gras':w}</option>`).join('')}</select></div>
+   ${rng('fz','Taille du texte',30,300,5,p.fz??100,' %')}${rng('ls','Espacement des lettres',-0.1,0.5,0.01,p.ls??0,' em')}
+   <div class="edrow"><label>Style</label><div class="edtg"><button type="button" data-t="it" aria-pressed="${!!p.it}"><i>Italique</i></button><button type="button" data-t="up" aria-pressed="${!!p.up}">MAJUSCULES</button></div></div>`}
+   <h5>Couleurs</h5>${colr('c',v?'Trait':'Texte',cs&&(v?cs.stroke:cs.color))}${colr('bg',v?'Remplissage':'Fond',cs&&(v?cs.fill:cs.backgroundColor))}
+   <h5>Contour</h5>${colr('bc',v?'Couleur du trait':'Couleur',cs&&(v?cs.stroke:cs.borderTopColor))}${rng('bw',v?'Épaisseur du trait':'Épaisseur',0,v?14:8,v?.2:.5,p.bw??(cs?parseFloat(v?cs.strokeWidth:cs.borderTopWidth)||0:0),' px')}
+   ${v?'':rng('br','Arrondi',0,40,1,p.br??(cs?parseFloat(cs.borderTopLeftRadius)||0:0),' px')+rng('pd','Marge intérieure',0,20,1,p.pd??(cs?parseFloat(cs.paddingTop)||0:0),' px')}
+   <h5>Effets</h5>${rng('op','Opacité',0,100,5,p.op??100,' %')}${rng('sh','Ombre',0,12,1,p.sh||0,' px')}
+   <div class="edrow"><label>Visible</label><div class="edtg"><button type="button" data-t="hide" aria-pressed="${!p.hide}">${p.hide?'Masqué':'Affiché'}</button></div></div>
+   <div class="edfoot"><button type="button" class="edbtn" id="edResetEl">Réinitialiser cet élément</button></div>`}
+function eBuildTheme(){const cs=getComputedStyle(document.documentElement);
+  $('#edTheme').innerHTML='<h5>Thèmes prêts</h5><div class="edfoot" style="margin-top:4px"><button type="button" class="edbtn" data-preset="clair">Clair</button><button type="button" class="edbtn" data-preset="sombre">Sombre</button><button type="button" class="edbtn" data-preset="papier">Papier</button><button type="button" class="edbtn" data-preset="contraste">Contraste fort</button></div><h5>Couleurs de l\'appli</h5>'+THEME.map(([k,l])=>`<div class="edrow"><label>${l}</label><div class="edcol"><input type="color" data-th="${k}" value="${DZ.theme[k]||hex(cs.getPropertyValue('--'+k).trim().replace(/^#(..)(..)(..)$/,(m,a,b,c)=>`rgb(${parseInt(a,16)},${parseInt(b,16)},${parseInt(c,16)})`))}">${DZ.theme[k]?`<button type="button" data-thclr="${k}">d'origine</button>`:'<small>d\'origine</small>'}</div></div>`).join('')
+   +`<h5>Sauvegarde</h5><div class="edfoot"><button type="button" class="edbtn" id="edCopy">Copier tous mes réglages</button><button type="button" class="edbtn" id="edPaste">Coller des réglages</button><button type="button" class="edbtn" id="edResetAll">Tout réinitialiser</button></div><p class="edhint" id="edMsg"></p>`}
+function eSet(k,v){const p=eP();if(v===''||v==null)delete p[k];else p[k]=v;if(!Object.keys(p).length)delete DZ.el[ESEL];eCss()}
+function eSelect(id){ESEL=id;eCss();eBuildEl();eTab('el')}
+function eTab(t){$('#edTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('#edEl').hidden=t!=='el';$('#edTheme').hidden=t!=='theme';$('#edData').hidden=t!=='data';if(t==='data')kBuild();if(t==='theme')eBuildTheme()}
+function edOpen(t){EDIT=true;document.body.classList.add('editing');$('#ed').hidden=false;if(EH.length===0){EH=[JSON.stringify(DZ)];EI=0}eBtns();eCss();eBuildEl();eTab(t||'el')}
+function edClose(){EDIT=false;document.body.classList.remove('editing');$('#ed').hidden=true;eCss()}
+$('#edTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)eTab(b.dataset.t)});
+$('#edClose').addEventListener('click',edClose);$('#edUndo').addEventListener('click',()=>eHist(-1));$('#edRedo').addEventListener('click',()=>eHist(1));
+$('#edEl').addEventListener('change',e=>{if(e.target.id==='edSel'){eSelect(e.target.value);return}const k=e.target.dataset.k;if(!k)return;
+  if(k==='ff'||k==='fw'){eSet(k,e.target.value===''?null:(k==='fw'?+e.target.value:e.target.value))}else if(e.target.type==='color')eSet(k,e.target.value);
+  else if(e.target.inputMode==='decimal')eSet(k,+e.target.value||0);eCommit();if(e.target.type==='color')eBuildEl()});
+$('#edEl').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;if(t.type==='range'){eSet(k,+t.value);const o=t.nextElementSibling;o.textContent=t.value+o.textContent.replace(/^-?[\d.]+/,'')}else if(t.type==='color')eSet(k,t.value)});
+$('#edEl').addEventListener('click',e=>{const n=e.target.closest('[data-n]'),tg=e.target.closest('[data-t]'),cl=e.target.closest('[data-clr]');
+  if(n){const k=n.dataset.n,v=+((eP()[k]||0)+ +n.dataset.d).toFixed(1);eSet(k,v);n.parentNode.querySelector('input').value=v;eCommit()}
+  if(tg){const k=tg.dataset.t,p=eP();if(k==='hide')eSet('hide',p.hide?null:true);else eSet(k,p[k]?null:true);eCommit();eBuildEl()}
+  if(cl){eSet(cl.dataset.clr,null);eCommit();eBuildEl()}
+  if(e.target.id==='edResetEl'){delete DZ.el[ESEL];eCss();eCommit();eBuildEl()}});
+$('#edEl').addEventListener('pointerup',e=>{if(e.target.type==='range')eCommit()});
+$('#edTheme').addEventListener('input',e=>{const k=e.target.dataset.th;if(k){DZ.theme[k]=e.target.value;eCss()}});
+$('#edTheme').addEventListener('change',e=>{if(e.target.dataset.th){eCommit();eBuildTheme()}});
+const PRESETS={clair:{},sombre:{bg:'#0f1216',ink:'#f2f4f7',mute:'#aab1bb',mute2:'#7d8590',line:'#2a2f36',panel:'#1d2228',grn:'#35c46a',hot:'#ff5a5f',sc:'#f2b705'},
+  papier:{bg:'#f6f1e7',ink:'#1d1a16',mute:'#6b6257',mute2:'#9c9285',line:'#e3dacb',panel:'#ece4d6',grn:'#2f7d32',hot:'#b3261e',sc:'#c98a00'},
+  contraste:{bg:'#ffffff',ink:'#000000',mute:'#222222',mute2:'#444444',line:'#9a9a9a',panel:'#e6e6e6',grn:'#007a1f',hot:'#c4000b',sc:'#b37f00'}};
+$('#edTheme').addEventListener('click',async e=>{const pr=e.target.closest('[data-preset]');if(pr){DZ.theme={...PRESETS[pr.dataset.preset]};eCss();eCommit();eBuildTheme();return}const c=e.target.closest('[data-thclr]');if(c){delete DZ.theme[c.dataset.thclr];eCss();eCommit();eBuildTheme()}
+  if(e.target.id==='edResetAll'){DZ={theme:{},el:{}};K={...KDEF};kApply(true);eCss();eCommit();eBuildTheme();eBuildEl()}
+  if(e.target.id==='edCopy'){const j=JSON.stringify({design:DZ,reglages:K});try{await navigator.clipboard.writeText(j);$('#edMsg').textContent='Copié : collez-le dans un message.'}catch(_){$('#edMsg').textContent=j}}
+  if(e.target.id==='edPaste'){const t=prompt('Collez ici des réglages copiés :');if(!t)return;try{const j=JSON.parse(t);if(j.design)DZ=j.design;if(j.reglages){K={...KDEF,...j.reglages};kApply(true)}eCss();eCommit();eBuildTheme();eBuildEl();$('#edMsg').textContent='Réglages appliqués.'}catch(_){$('#edMsg').textContent='Texte non reconnu.'}}});
+/* poignée : hauteur du panneau (l'appli se réduit au-dessus, rien n'est masqué) */
+{let y0=null,h0=0;const g=$('#edGrip');g.addEventListener('pointerdown',e=>{g.setPointerCapture(e.pointerId);y0=e.clientY;h0=$('#ed').offsetHeight});
+ g.addEventListener('pointermove',e=>{if(y0==null)return;const h=Math.max(120,Math.min(innerHeight*.75,h0-(e.clientY-y0)));document.body.style.setProperty('--edh',h+'px')});
+ g.addEventListener('pointerup',()=>{y0=null})}
+/* sélection, glissement et pincement directement sur l'appli */
+{const pts=new Map();let drag=null;
+ const hit=t=>{for(const g of EGS)if(t.closest&&t.closest(g[2]))return g[0];return null};
+ const inApp=t=>!t.closest('#ed')&&!t.closest('#menu');
+ document.addEventListener('pointerdown',e=>{if(!EDIT||!inApp(e.target))return;e.preventDefault();e.stopPropagation();
+   pts.set(e.pointerId,[e.clientX,e.clientY]);
+   if(pts.size===1){const id=hit(e.target)||ESEL;if(id!==ESEL)eSelect(id);const p=DZ.el[ESEL]||{};drag={x:e.clientX,y:e.clientY,px:p.x||0,py:p.y||0,moved:false}}
+   else if(pts.size===2){const a=[...pts.values()],p=DZ.el[ESEL]||{};drag={pinch:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1,s0:p.s??100}}},true);
+ document.addEventListener('pointermove',e=>{if(!EDIT||!pts.has(e.pointerId)||!drag)return;e.preventDefault();e.stopPropagation();pts.set(e.pointerId,[e.clientX,e.clientY]);
+   if(drag.pinch&&pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);eSet('s',Math.round(Math.max(10,Math.min(400,drag.s0*d/drag.pinch))));return}
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;eSet('x',Math.round(drag.px+dx));eSet('y',Math.round(drag.py+dy))},true);
+ const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(!EDIT)return;e.stopPropagation();if(!pts.size&&drag){if(drag.moved||drag.pinch){eCommit();eBuildEl()}drag=null}};
+ document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+ ['click','touchstart','mousedown','dblclick','wheel'].forEach(ev=>document.addEventListener(ev,e=>{if(EDIT&&inApp(e.target)&&e.target.closest('body')){if(ev!=='wheel'&&ev!=='touchstart')e.preventDefault();if(ev==='touchstart'&&e.cancelable)e.preventDefault();e.stopPropagation()}},{capture:true,passive:false}))}
+eCss();
 }
 </script>
