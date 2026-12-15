@@ -1417,7 +1417,7 @@ function renderLad(box,rows,force,hist){
   let list=rows.map((r,i)=>{const g=i===0?0:hist?sg(r.d,T):(typeof r.gap==='number'?Math.max(0,r.gap):null);
     const g1=i===0?null:sg(r.d,T-lapT),tr=g!=null&&g1!=null&&T>lapT*1.5&&!inPit(r.d.n,T)&&!inPit(r.d.n,T-lapT)?g-g1:null;return {r,i,d:r.d,g,tr}});
   const key=hist?'hist':'ladder',Z=GZ[key],gmx=Math.max(0,...list.filter(o=>o.g!=null&&o.g<=GDEF).map(o=>o.g));
-  const lo=Z?Z[0]:0,hi=Z?Z[1]:Math.max(hist?2:3,Math.min(GDEF,gmx*1.1+0.3));let nUp=0,nDn=0;
+  const lo=Z?Z[0]:0,hi=Z?Z[1]:autoHi(box,gmx);let nUp=0,nDn=0;
   {const ab=list.filter(o=>o.g!=null&&o.g<lo-1e-6),be=list.filter(o=>o.g==null||o.g>hi+1e-6),inn=list.filter(o=>!ab.includes(o)&&!be.includes(o));
     nUp=Math.max(0,ab.length-1);nDn=Math.max(0,be.length-2);list=ab.slice(-1).concat(inn,be.slice(0,2))}
   const num=list.filter(o=>o.g!=null),out=list.filter(o=>o.g==null);
@@ -1466,6 +1466,10 @@ function smGap(n){/* écart au leader lissé sur 16 s, hors passages au stand (n
   for(let i=0;i<a.length;i++){if(i&&a[i][0]-a[i-1][0]>12){j=i;sum=0}sum+=a[i][1];while(a[i][0]-a[j][0]>16){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SMG[n]=o}
 function drawHist(rows,force){if(VIEW==='hist'&&P)renderLad($('#v-hist'),rows,force,true)}
 const GZ={ladder:null,hist:null},GDEF=15;
+/* échelle auto : paliers ronds + hystérésis, pour qu'elle ne bouge pas à chaque instant */
+const HSTEPS=[2,3,4,5,6,8,10,12,15];
+function autoHi(box,g){const need=g*1.08+0.2,c=HSTEPS.find(v=>v>=need)||GDEF,p=box._ahi;
+  const h=p==null||c>p||g<p*0.55||Math.abs(T-(box._aht??T))>120?c:p;box._ahi=h;box._aht=T;return h}
 function setGZ(key,lo,hi){const span=Math.max(0.5,hi-lo);lo=Math.max(0,lo);hi=lo+span;GZ[key]=span>=200?null:[lo,hi];const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}
 function gestures(box,key){const pts=new Map();let pin=null,pan=null,lastTap=0;
   const full=()=>Math.max(60,T),setW=w=>{HWIN=Math.max(30,Math.min(full(),w));drawHist(stateAt(T).rows,true)};
