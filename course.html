@@ -461,11 +461,39 @@ body{font-size:16px}
 .scrub{height:44px}
 .lapbox b{font-size:24px}
 .lapbox button{min-height:24px}
+/* tout ce qui n'est pas le schéma : petit, sur le moins de lignes possible */
+.hd{padding:4px 10px 0 12px;gap:8px;align-items:center}
+.racew{flex:0 1 auto;max-width:34%}
+.racew select{font-size:19px!important;min-height:30px!important;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding-right:16px!important}
+.racew .car{font-size:11px}
+.hd .seg{flex:1;margin:0;padding:2px;border-radius:10px}
+.hd .seg button{font-size:12.5px;padding:6px 0;border-radius:8px}
+.hd .dots{flex:none;min-width:30px;min-height:30px;padding:0;font-size:18px}
+.cap{margin:4px 12px 0}
+.zsel{gap:4px}
+.zsel button{min-height:24px;font-size:11.5px;padding:0 9px;border-radius:12px}
+.src:empty{display:none}
+.tick{min-height:32px;gap:6px}
+.tick .tt{font-size:12.5px}
+.tick .tt b{font-size:14px}
+.tick .tl{font-size:11px}
+.bar .wrap.brow{padding:2px 12px calc(4px + env(safe-area-inset-bottom,0px));gap:10px}
+#play{width:38px;height:38px;min-width:38px;border-radius:19px;font-size:14px}
+.scrub{height:38px}
+.sknob{top:10px;width:18px;height:18px;margin-left:-9px;border-radius:9px}
+.lapbox{flex-direction:row;align-items:baseline;gap:6px}
+.lapbox b{font-size:19px}
+.lapbox button{min-height:20px;font-size:12px}
+/* grosse bulle au-dessus du pouce pendant le glissement */
+.sknob span{display:none;position:absolute;left:0;top:auto;bottom:62px;padding:8px 14px 7px;border-radius:14px;background:var(--ink);color:#fff;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap;pointer-events:none}
+.sknob span b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif}
+.sknob span b i{font-style:normal;font-size:.5em;opacity:.6;margin-left:2px}
+.sknob span small{display:block;font:600 13px/1.2 Inter,sans-serif;opacity:.8;margin-top:3px;font-variant-numeric:tabular-nums}
+.scrub.drag .sknob span{display:block}
 </style>
 
 <header class="hdr">
-  <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
-  <div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="ladder" aria-selected="true">Échelle</button><button role="tab" data-v="hist">Historique</button><button role="tab" data-v="map">Carte</button></div>
+  <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="ladder" aria-selected="true">Échelle</button><button role="tab" data-v="hist">Historique</button><button role="tab" data-v="map">Carte</button></div><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
   <p class="cap" id="cap"></p>
   <div class="src" id="src">Chargement…</div>
 </header>
@@ -1577,7 +1605,7 @@ function renderLad(box,rows,force,hist){
   const lf=K.name*(hist?Math.max(12,Math.min(16,LH*.55)):Math.max(12,Math.min(LH*.8,(W-LH*1.6-34-LH*.7-10)/13))),lw=hist?Math.round(Math.min(W*0.68,lf*13+lf*.9+12)):0,dx=hist?W-lw-4:Math.round(LH*1.6+34),RH=hist?Math.round(lf*1.5):LH;
   lad.style.setProperty('--dx',dx+'px');lad.style.setProperty('--lf',lf.toFixed(1)+'px');
   const above=num.filter(o=>o.g<lo-1e-6),below=num.filter(o=>o.g>hi+1e-6),inside=num.filter(o=>o.g>=lo-1e-6&&o.g<=hi+1e-6),bot=below.concat(out);
-  const tp=(Z&&ZMODE==='carte'?34:(nUp?18:0))+14,y0=16+tp+(above.length?above.length*RH+8:0),y1=H-14-(nDn?18:0)-bot.length*RH-(bot.length?10:0),Y=g=>y0+(g-lo)/Math.max(.1,hi-lo)*(y1-y0);
+  const tp=(Z&&ZMODE==='carte'?34:(nUp?18:0))+6+Math.round(lf*.62),y0=16+tp+(above.length?above.length*RH+8:0),y1=H-14-(nDn?18:0)-bot.length*RH-(bot.length?10:0),Y=g=>y0+(g-lo)/Math.max(.1,hi-lo)*(y1-y0);
   box._geo={y0,y1,lo,hi,dx,key};
   {let hd=lad.querySelector('.lhd');if(!hd){lad.insertAdjacentHTML('beforeend','<div class="lb lhd"><span>Pl</span><span class="cd">Pilote</span><small>au 1er</small><u class="iv">devant</u><b class="ds">sect.</b><b class="dl">tour</b><i class="tyc">pneu</i></div>');hd=lad.querySelector('.lhd')}hd.style.top=(Z&&ZMODE==='carte'?36:0)+'px'}{let m=box.querySelector('.more');if(!m){box.insertAdjacentHTML('beforeend','<div class="more up"></div><div class="more dn"></div>')}const u=box.querySelector('.more.up'),dn=box.querySelector('.more.dn');u.textContent=nUp?`↑ ${nUp} pilote${nUp>1?'s':''} devant · glisser vers le bas`:'';dn.textContent=nDn?`↓ ${nDn} pilote${nDn>1?'s':''} derrière · glisser vers le haut`:'';u.hidden=!nUp;dn.style.bottom=(SB+2)+'px';u.style.left=Z?'12px':'auto';u.style.right=Z?'auto':'12px';u.style.top=Z?'12px':'2px';dn.hidden=!nDn}if(VIEW===key){const lr=$('#lreset');lr.hidden=!Z||ZMODE!=='carte';lr.style.left='auto';lr.style.right='12px';lr.style.top='4px';lr.style.bottom='auto'}
   const gmax=hi,step=[0.1,0.2,0.5,1,2,5,10,20,30,60].find(k=>(hi-lo)/k<=6)||120,gk=[lo,hi,H,W,above.length,bot.length].join('|');
@@ -1870,7 +1898,7 @@ function buildScrub(){
   $('#sneut').innerHTML=h;const sc=$('#scrub');sc.setAttribute('aria-valuemax',N)}
 function paintScrub(lap){
   const p=TEND?Math.max(0,Math.min(100,T/TEND*100)):0;$('#sfill').style.width=p+'%';$('#sknob').style.left=p+'%';
-  $('#sbub').textContent=T>=TEND?'Arrivée':`T${lap}`;$('#lapbig').textContent=T>=TEND?'Arrivée':`T${lap}`;$('#sclock').textContent=T>=TEND?`${P?.N??''} tours · ${clock(TEND)}`:`Tour ${lap} · ${clock(T)}`;
+  $('#sbub').innerHTML=T>=TEND?`<b>Arrivée</b><small>${clock(TEND)}</small>`:`<b>T${lap}<i>/${P?.N??''}</i></b><small>${clock(T)}</small>`;$('#lapbig').textContent=T>=TEND?'Arrivée':`T${lap}`;$('#sclock').textContent=T>=TEND?`${P?.N??''} tours · ${clock(TEND)}`:`Tour ${lap} · ${clock(T)}`;
   const b=$('#sbub'),w=$('#scrub').clientWidth,x=p/100*w,bw=b.offsetWidth;b.style.transform=`translateX(${x<bw/2?-x:x>w-bw/2?-(bw-(w-x)):-bw/2}px)`;b.style.left='0';
   $('#scrub').setAttribute('aria-valuenow',lap);$('#scrub').setAttribute('aria-valuetext',T>=TEND?'Arrivée':`Tour ${lap}, ${clock(T)}`)}
 {const sc=$('#scrub');let drag=false,raf=0,want=0;
