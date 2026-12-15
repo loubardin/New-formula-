@@ -1385,7 +1385,7 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-const CAP={hist:'L\'échelle avec la trace des derniers tours. Pincer en hauteur : zoom sur les écarts ; en largeur : plus ou moins de passé.',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader (pilotes à moins de 15 s). Pincer ou glisser pour régler l\'échelle ; double-toucher pour revenir.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+const CAP={hist:'L\'échelle avec la trace des derniers tours. Pincer en hauteur : zoom sur les écarts ; en largeur : plus ou moins de passé.',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader, à l\'échelle (jusqu\'à 20 s). Pincer ou glisser pour régler l\'échelle ; double-toucher pour revenir.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
 $('#cap').textContent=CAP.ladder;
 function setView(v){VIEW=v;$('#cap').textContent=CAP[v]||'';
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
@@ -1419,12 +1419,9 @@ function renderLad(box,rows,force,hist){
   const key=hist?'hist':'ladder',Z=GZ[key],gmx=Math.max(0,...list.filter(o=>o.g!=null&&o.g<=GDEF).map(o=>o.g));
   const lo=Z?Z[0]:0,hi=Z?Z[1]:autoHi(box,gmx);let nUp=0,nDn=0;
   {const ab=list.filter(o=>o.g!=null&&o.g<lo-1e-6),be=list.filter(o=>o.g==null||o.g>hi+1e-6),inn=list.filter(o=>!ab.includes(o)&&!be.includes(o));
-    if(hist){nUp=ab.length;nDn=be.length;list=inn}else{nUp=Math.max(0,ab.length-1);nDn=Math.max(0,be.length-2);list=ab.slice(-1).concat(inn,be.slice(0,2));box._be=be;box._inn=inn.length}}
+    nUp=ab.length;nDn=be.length;list=inn}
   let num=list.filter(o=>o.g!=null),out=list.filter(o=>o.g==null);
   const LH=Math.max(19,Math.min(hist?46:34,Math.floor((H-28-(Z?34:nUp?18:0)-(nDn?18:0))/Math.max(1,list.length))));lad.style.setProperty('--lh',LH+'px');
-  if(!hist&&box._be&&box._be.length>2){const aboveH=(nUp||list.some(o=>o.g!=null&&o.g<lo-1e-6))?LH+8:0,Hs=Math.max(H*0.4,box._inn*LH*1.6);
-    const fit=Math.floor((H-28-(Z?34:nUp?18:0)-aboveH-Hs-10-18)/LH),k=Math.max(2,Math.min(box._be.length,fit));
-    if(k>2){list=list.filter(o=>!box._be.includes(o)).concat(box._be.slice(0,k));nDn=box._be.length-k;num=list.filter(o=>o.g!=null);out=list.filter(o=>o.g==null)}}
   const lf=hist?Math.max(13,Math.min(18,LH*.6)):LH*.86,lw=hist?Math.round(Math.min(W*0.46,lf*9.2+lf*.9+8)):0,dx=hist?W-lw-4:Math.round(LH*1.6+34),RH=hist?Math.round(lf*1.5):LH;
   lad.style.setProperty('--dx',dx+'px');lad.style.setProperty('--lf',lf.toFixed(1)+'px');
   const above=num.filter(o=>o.g<lo-1e-6),below=num.filter(o=>o.g>hi+1e-6),inside=num.filter(o=>o.g>=lo-1e-6&&o.g<=hi+1e-6),bot=below.concat(out);
@@ -1469,9 +1466,9 @@ function smGap(n){/* écart au leader lissé sur 16 s, hors passages au stand (n
   SMG??={};if(SMG[n])return SMG[n];const a=(TM?.I?.[n]||[]).filter(q=>q[0]>=0&&typeof q[1]==='number'&&!inPit(n,q[0])),o=[];let j=0,sum=0;
   for(let i=0;i<a.length;i++){if(i&&a[i][0]-a[i-1][0]>12){j=i;sum=0}sum+=a[i][1];while(a[i][0]-a[j][0]>16){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SMG[n]=o}
 function drawHist(rows,force){if(VIEW==='hist'&&P)renderLad($('#v-hist'),rows,force,true)}
-const GZ={ladder:null,hist:null},GDEF=15;
+const GZ={ladder:null,hist:null},GDEF=20;
 /* échelle auto : paliers ronds + hystérésis, pour qu'elle ne bouge pas à chaque instant */
-const HSTEPS=[2,3,4,5,6,8,10,12,15];
+const HSTEPS=[2,3,4,5,6,8,10,12,15,20];
 function autoHi(box,g){const need=g*1.08+0.2,c=HSTEPS.find(v=>v>=need)||GDEF,p=box._ahi;
   const h=p==null||c>p||g<p*0.55||Math.abs(T-(box._aht??T))>120?c:p;box._ahi=h;box._aht=T;return h}
 function setGZ(key,lo,hi){const span=Math.max(0.5,hi-lo);lo=Math.max(0,lo);hi=lo+span;GZ[key]=span>=200?null:[lo,hi];const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}
