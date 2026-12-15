@@ -331,6 +331,25 @@ body{font-size:16px}
 #v-hist text{font:13px Inter,sans-serif;fill:var(--mute)}
 #v-hist text.c{font-family:"Barlow Condensed",sans-serif;font-weight:700}
 #v-hist text.v{font-family:Inter,sans-serif;font-weight:600}
+/* Échelle et Historique : même composant */
+.lad{--dx:72px}
+.lad .dot{left:var(--dx)}
+.lad .lk{left:calc(var(--dx) + 12px)}
+.lad .lb{left:calc(var(--dx) + var(--lh)*.7)}
+.lad .lb .tr{font:700 calc(var(--lh)*.52) Inter,sans-serif;margin-left:7px}
+.lad .lb .tr.up{color:var(--grn)}.lad .lb .tr.dn{color:var(--hot)}
+.lad .lb .tyc{display:inline-grid;place-items:center;min-width:calc(var(--lh)*.66);height:calc(var(--lh)*.66);border-radius:50%;border:3px solid #9aa0a6;font:700 calc(var(--lh)*.34) Inter,sans-serif;font-style:normal;color:var(--ink);margin-left:7px;vertical-align:middle;box-sizing:border-box}
+.lad .lb .tyc.S{border-color:#e8002d}.lad .lb .tyc.M{border-color:#f2c230}.lad .lb .tyc.H{border-color:#b9bdc2}.lad .lb .tyc.I{border-color:#3ddc6e}.lad .lb .tyc.W{border-color:#2f7cf6}
+#v-hist .lad .car,#v-hist .lad .lb{transition:transform .35s ease}
+#v-hist svg.trails{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#v-hist svg.trails text{font:12px Inter,sans-serif;fill:var(--mute)}
+/* tailles des étiquettes en proportion de --lf */
+.lad .lb{font-size:var(--lf,20px)}
+.lad .lb small{font-size:.7em}
+.lad .lb .tr{font-size:.6em}
+.lad .lb .tyc{min-width:1.15em;height:1.15em;font-size:.48em;border-width:.22em;margin-left:.3em}
+.lad .lb .tyc{min-width:2.3em;height:2.3em;font-size:.5em;border-width:.42em}
+.lad .lb em{font-size:.5em}
 </style>
 
 <header class="hdr">
@@ -1375,30 +1394,49 @@ document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.c
 /* ---------- Échelle des écarts : l'instant, sur toute la hauteur ---------- */
 const LAD={};
 function inPit(n,t){return P.stops.some(s=>s.d.n===n&&s.date&&RF.t0&&t>=(s.date-RF.t0)/1000-2&&t<=(s.date-RF.t0)/1000+(s.lane||24))}
-function drawLadder(rows,force){
-  if(VIEW!=='ladder'||!P)return;const box=$('#v-ladder'),H=box.clientHeight;if(!H)return;
-  if(force||!box.querySelector('.lad')){box.innerHTML='<div class="lad"></div>';for(const k in LAD)delete LAD[k]}
-  const lad=box.querySelector('.lad'),last=lastFacts()[0],hitD=last&&T-last.at<20?whoOf(last.title,last.txt):null,LH=Math.max(19,Math.min(32,Math.floor((H-28)/Math.max(1,rows.length))));lad.style.setProperty('--lh',LH+'px');
-  const gs=rows.map((r,i)=>({r,i,g:i===0?0:typeof r.gap==='number'?r.gap:null})),num=gs.filter(o=>o.g!=null),lapped=gs.filter(o=>o.g==null);
-  /* échelle proportionnelle : 1 s occupe toujours la même hauteur */
-  const gmax=Math.max(3,...num.map(o=>o.g))*1.04,y0=14,y1=H-14-lapped.length*LH-(lapped.length?10:0),Y=g=>y0+Math.max(0,g)/gmax*(y1-y0);
-  const step=[0.5,1,2,5,10,20,30,60].find(k=>gmax/k<=6)||120,gk=String(Math.round(gmax*10))+'|'+H;
+function drawLadder(rows,force){if(VIEW==='ladder'&&P)renderLad($('#v-ladder'),rows,force,false)}
+/* Échelle (tous les pilotes, écart à l'instant) et Historique (10 premiers, écart lissé + traînée du passé) */
+function renderLad(box,rows,force,hist){
+  const H=box.clientHeight,W=box.clientWidth;if(!H||!W)return;
+  if(force||!box.querySelector('.lad')){box.innerHTML=(hist?'<svg class="trails"></svg>':'')+'<div class="lad"></div>';box._els={}}
+  const lad=box.querySelector('.lad'),E=box._els,last=lastFacts()[0],hitD=last&&T-last.at<20?whoOf(last.title,last.txt):null;
+  const hasI=TM&&Object.keys(TM.I||{}).length>0,lapT=median(P.m.filter(Number.isFinite))||90,lead=rows[0]?.d;
+  const sg=(d,t)=>{if(d===lead&&t>=T-1)return 0;if(hasI){const q=lastAt(smGap(d.n),t);if(q&&t-q[0]<30)return Math.max(0,q[1])}
+    let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;l=Math.max(1,l-1);const L=P.ord[l]?.[0];return L&&P.end(d.n,l)!=null?Math.max(0,P.end(d.n,l)-P.end(L.n,l)):null};
+  const list=(hist?rows.slice(0,10):rows).map((r,i)=>{const g=i===0?0:hist?sg(r.d,T):(typeof r.gap==='number'?Math.max(0,r.gap):null);
+    const g1=i===0?null:sg(r.d,T-lapT),tr=g!=null&&g1!=null&&T>lapT*1.5&&!inPit(r.d.n,T)&&!inPit(r.d.n,T-lapT)?g-g1:null;return {r,i,d:r.d,g,tr}});
+  const num=list.filter(o=>o.g!=null),out=list.filter(o=>o.g==null);
+  const LH=Math.max(19,Math.min(hist?46:34,Math.floor((H-28)/Math.max(1,list.length))));lad.style.setProperty('--lh',LH+'px');
+  const lw=hist?Math.round(Math.min(W*0.5,LH*7.6)):0,dx=hist?W-lw-4:Math.round(LH*1.6+34),lf=hist?Math.min(LH*.86,lw/9.6):LH*.86;
+  lad.style.setProperty('--dx',dx+'px');lad.style.setProperty('--lf',lf.toFixed(1)+'px');
+  const gmax=Math.max(hist?2:3,...num.map(o=>o.g))*1.06,y0=16,y1=H-14-out.length*LH-(out.length?10:0),Y=g=>y0+Math.max(0,g)/gmax*(y1-y0);
+  const step=[0.5,1,2,5,10,20,30,60].find(k=>gmax/k<=6)||120,gk=String(Math.round(gmax*10))+'|'+H+'|'+W;
   if(force||lad.dataset.gk!==gk){lad.querySelectorAll('.ax,.gl0').forEach(e=>e.remove());lad.dataset.gk=gk;
-    for(let v=0;v<=gmax;v+=step)lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px"></div><div class="ax" style="top:${Y(v)}px">${v===0?'0':fr(v,v%1?1:0)} s</div>`)}
-  /* étiquettes : placées à hauteur du point, écartées vers le bas puis remontées si elles débordent */
-  const pos=num.map(o=>({o,y:Y(o.g)}));lapped.forEach((o,k)=>pos.push({o,y:y1+10+LH/2+k*LH,lap:true}));
-  let ly=-1e9;pos.forEach(p=>{p.ly=Math.max(p.y,ly+LH);ly=p.ly});
-  let lim=H-10;for(let k=pos.length-1;k>=0;k--){pos[k].ly=Math.min(pos[k].ly,lim);lim=pos[k].ly-LH}
-  const seen=new Set();
-  pos.forEach((p,k)=>{const d=p.o.r.d,id=d.n,i=p.o.i;seen.add(String(id));let el=LAD[id];
-    if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lk"></span><span class="lb"></span>`;lad.appendChild(el);LAD[id]=el}
-    const ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&p.o.g-ahead.o.g<1&&!inPit(id,T)&&!inPit(ahead.o.r.d.n,T);
+    for(let v=0;v<=gmax;v+=step)lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px;${hist?`right:${W-dx}px`:''}"></div><div class="ax" style="top:${Y(v)}px">${v===0?'0':fr(v,v%1?1:0)} s</div>`)}
+  const pos=num.map(o=>({o,y:Y(o.g)}));out.forEach((o,k)=>pos.push({o,y:y1+10+LH/2+k*LH,lap:true}));
+  let ly=-1e9;pos.forEach(p=>{p.ly=Math.max(p.y,ly+LH);ly=p.ly});let lim=H-8;for(let k=pos.length-1;k>=0;k--){pos[k].ly=Math.min(pos[k].ly,lim);lim=pos[k].ly-LH}
+  const seen=new Set(),lapNow=Math.min(P.N,(rows[0]?.done||0)+1);
+  pos.forEach((p,k)=>{const d=p.o.d,id=d.n,i=p.o.i;seen.add(String(id));let el=E[id];
+    if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lk"></span><span class="lb"></span>`;lad.appendChild(el);E[id]=el}
+    const ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&p.o.g-ahead.o.g<1&&!inPit(id,T)&&!inPit(ahead.o.d.n,T);
     el.style.transform=`translateY(${p.y}px)`;el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att);
-    const off=p.ly-p.y,pit=inPit(id,T);
+    const off=p.ly-p.y,pit=inPit(id,T),ty=P.tyre(id,lapNow),tr=p.o.tr;
     el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
     const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.visibility=Math.abs(off)>3?'visible':'hidden';
-    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(Math.max(0,p.o.g))+' s'}</small>${pit?'<em>stand</em>':''}`});
-  Object.keys(LAD).forEach(k=>{if(!seen.has(k)){LAD[k].remove();delete LAD[k]}})}
+    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(p.o.g)}</small>${tr!=null&&Math.abs(tr)>=0.1?`<b class="tr ${tr<0?'up':'dn'}">${tr<0?'▲':'▼'}${fr(Math.abs(tr))}</b>`:''}${ty?`<i class="tyc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')}">${ty.age}</i>`:''}${pit?'<em>stand</em>':''}`});
+  Object.keys(E).forEach(k=>{if(!seen.has(k)){E[k].remove();delete E[k]}});
+  if(!hist)return;
+  /* traînées : écart lissé sur la fenêtre choisie, interrompues seulement pendant un arrêt */
+  HWIN??=3*lapT;const win=Math.min(HWIN,Math.max(30,T)),t0=Math.max(0,T-win),x0=44,X=t=>x0+(t-t0)/Math.max(1,T-t0)*(dx-x0);
+  let sv='';
+  for(let l=1,a=null;l<=P.N+1;l++){const on=l<=P.N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const xa=Math.max(x0,X(lapStart(a))),xb=Math.min(dx,X(l<=P.N?lapStart(l):TEND));if(xb>xa)sv+=`<rect x="${xa}" y="${y0-8}" width="${xb-xa}" height="${y1-y0+16}" fill="var(--sc)" opacity=".16"/>`;a=null}}
+  let lx=-99;for(let l=1;l<=P.N;l++){const t=lapStart(l);if(t>t0&&t<=T){const x=X(t);sv+=`<line x1="${x}" x2="${x}" y1="${y0-8}" y2="${y1+8}" stroke="var(--faint)"/>`;if(dx-x>26&&x-lx>34){sv+=`<text x="${x+3}" y="${H-4}">T${l}</text>`;lx=x}}}
+  const hot=new Set(num.slice(0,3).map(o=>o.d));if(hitD)hot.add(hitD);
+  num.slice().reverse().forEach(o=>{const d=o.d,pts=[];
+    const n=Math.max(12,Math.min(240,Math.round(win/4)));for(let k=0;k<=n;k++){const t=t0+(T-t0)*k/n;if(inPit(d.n,t)){pts.push(null);continue}const v=sg(d,t);pts.push(v==null?null:[t,v])}
+    let p='',on=false;pts.forEach(q=>{if(!q){on=false;return}p+=(on?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1);on=true});
+    if(p)sv+=`<path d="${p}" fill="none" stroke="${col(d.col)}" stroke-width="${hot.has(d)?3.4:2.2}" stroke-linejoin="round" stroke-linecap="round" opacity="${hot.has(d)?1:.5}"/>`});
+  box.querySelector('svg.trails').innerHTML=sv}
 $('#v-ladder').addEventListener('click',e=>{const c=e.target.closest('.car');if(!c)return;FOCUS=+c.dataset.n;setView('focus')});
 
 /* ---------- Historique : l'échelle des écarts, avec la trace du passé à gauche ---------- */
@@ -1406,36 +1444,7 @@ let HWIN=null,SMG=null;
 function smGap(n){/* écart au leader lissé sur 16 s, hors passages au stand (ne lit que le passé de chaque instant) */
   SMG??={};if(SMG[n])return SMG[n];const a=(TM?.I?.[n]||[]).filter(q=>q[0]>=0&&typeof q[1]==='number'&&!inPit(n,q[0])),o=[];let j=0,sum=0;
   for(let i=0;i<a.length;i++){if(i&&a[i][0]-a[i-1][0]>12){j=i;sum=0}sum+=a[i][1];while(a[i][0]-a[j][0]>16){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SMG[n]=o}
-function drawHist(rows,force){
-  if(VIEW!=='hist'||!P)return;const box=$('#v-hist'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
-  const hasI=TM&&Object.keys(TM.I||{}).length>0,lapT=median(P.m.filter(Number.isFinite))||90;HWIN??=3*lapT;
-  const win=Math.min(HWIN,Math.max(30,T)),t0=Math.max(0,T-win),t1=Math.max(t0+1,T);
-  const lead=rows[0]?.d,lapGapAt=(d,t)=>{let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;l=Math.max(1,l-1);const L=P.ord[l]?.[0];return L&&P.end(d.n,l)!=null?P.end(d.n,l)-P.end(L.n,l):null};
-  const now=d=>{if(d===lead)return 0;if(hasI){const q=lastAt(smGap(d.n),T);return q?Math.max(0,q[1]):null}return lapGapAt(d,T)};
-  const cars=rows.map((r,i)=>({d:r.d,i,g:now(r.d),pit:inPit(r.d.n,T)})),num=cars.filter(c=>c.g!=null),out=cars.filter(c=>c.g==null);
-  const LH=Math.max(19,Math.min(32,Math.floor((H-28)/Math.max(1,cars.length)))),fs=Math.round(LH*.8);
-  const gmax=Math.max(3,...num.map(c=>c.g))*1.04,y0=14,y1=H-14-out.length*LH-(out.length?10:0),Y=g=>y0+Math.max(0,g)/gmax*(y1-y0);
-  const lw=Math.round(fs*6.9),xN=W-lw-12,x0=44,X=t=>x0+(t-t0)/(t1-t0)*(xN-x0);
-  let s='';const step=[0.5,1,2,5,10,20,30,60].find(k=>gmax/k<=6)||120;
-  for(let v=0;v<=gmax;v+=step)s+=`<line x1="${x0}" x2="${xN}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--faint)"/><text x="${x0-6}" y="${Y(v)+4}" text-anchor="end">${v===0?'0':fr(v,v%1?1:0)} s</text>`;
-  for(let l=1,a=null;l<=P.N+1;l++){const on=l<=P.N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const xa=Math.max(x0,X(lapStart(a))),xb=Math.min(xN,X(l<=P.N?lapStart(l):TEND));if(xb>xa)s+=`<rect x="${xa}" y="${y0-6}" width="${xb-xa}" height="${y1-y0+12}" fill="var(--sc)" opacity=".16"/>`;a=null}}
-  for(let l=1;l<=P.N;l++){const t=lapStart(l);if(t>=t0&&t<=t1){const x=X(t);s+=`<line x1="${x}" x2="${x}" y1="${y0-6}" y2="${y1+6}" stroke="var(--faint)"/>`;if(xN-x>24)s+=`<text x="${x+3}" y="${H-4}">T${l}</text>`}}
-  s+=`<line x1="${xN}" x2="${xN}" y1="${y0-6}" y2="${y1+6}" stroke="var(--grey)"/>`;
-  const ev=lastFacts()[0],evD=ev&&T-ev.at<20?whoOf(ev.title,ev.txt):null,hot=new Set(num.slice(0,3).map(c=>c.d));if(evD)hot.add(evD);
-  /* traces : couleur de l'écurie, plus pâles hors des trois premiers */
-  num.slice().reverse().forEach(c=>{let pts;
-    if(hasI)pts=smGap(c.d.n).filter(q=>q[0]>=t0-8&&q[0]<=T);else{pts=[];for(let l=1;l<=c.d.N;l++){const t=P.ord[l]?.[0]?P.end(P.ord[l][0].n,l):null;if(t!=null&&t>=t0&&t<=T){const v=lapGapAt(c.d,t+1);if(v!=null)pts.push([t,v])}}}
-    if(c.d===lead)pts=pts.map(q=>[q[0],q[1]]);
-    let d='',p=null;pts.forEach(q=>{const x=Math.max(x0,X(q[0]));d+=(p&&q[0]-p[0]<=12?'L':'M')+x.toFixed(1)+' '+Y(q[1]).toFixed(1);p=q});
-    if(d){d+=`L${xN} ${Y(c.g).toFixed(1)}`;s+=`<path d="${d}" fill="none" stroke="${col(c.d.col)}" stroke-width="${hot.has(c.d)?3:2}" stroke-linejoin="round" stroke-linecap="round" opacity="${hot.has(c.d)?1:.45}"/>`}});
-  /* maintenant : points et étiquettes en grand, sans chevauchement */
-  const pos=num.map(c=>({c,y:Y(c.g)}));out.forEach((c,k)=>pos.push({c,y:y1+10+LH/2+k*LH,lap:true}));
-  let ly=-1e9;pos.forEach(p=>{p.ly=Math.max(p.y,ly+LH);ly=p.ly});let lim=H-8;for(let k=pos.length-1;k>=0;k--){pos[k].ly=Math.min(pos[k].ly,lim);lim=pos[k].ly-LH}
-  pos.forEach((p,k)=>{const c=p.c,cl=col(c.d.col),ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&c.g-ahead.c.g<1&&!c.pit;
-    if(!p.lap){if(Math.abs(p.ly-p.y)>3)s+=`<path d="M${xN+6} ${p.y}L${xN+12} ${p.ly}" stroke="var(--grey)" fill="none"/>`;
-      s+=`${att?`<circle cx="${xN}" cy="${p.y}" r="${LH*.42}" fill="none" stroke="var(--grn)" stroke-width="2.5"/>`:''}<circle cx="${xN}" cy="${p.y}" r="${LH*.27}" fill="${cl}" stroke="#fff" stroke-width="1.5"/>`}
-    s+=`<text class="c" x="${xN+16}" y="${p.ly+fs*.36}" style="font-size:${fs}px"><tspan style="fill:${cl}">P${c.i+1}</tspan><tspan dx="5" style="fill:var(--ink)">${esc(c.d.code)}</tspan><tspan class="v" dx="6" style="fill:var(--mute);font-size:${Math.round(fs*.62)}px">${c.i===0?'leader':p.lap?'':'+'+fr(c.g)}${c.pit?' · stand':''}</tspan></text>`});
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Écarts avec le leader et leur évolution récente">${s}</svg>`}
+function drawHist(rows,force){if(VIEW==='hist'&&P)renderLad($('#v-hist'),rows,force,true)}
 {const box=$('#v-hist'),pts=new Map();let pin=null,lastTap=0;
   const full=()=>Math.max(60,T),setW=w=>{HWIN=Math.max(30,Math.min(full(),w));drawHist(stateAt(T).rows,true)};
   box.addEventListener('wheel',e=>{e.preventDefault();setW((HWIN||270)*(e.deltaY>0?1.25:0.8))},{passive:false});
