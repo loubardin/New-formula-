@@ -24,6 +24,8 @@ iframe[hidden]{display:none}
 <main id="main"></main>
 <script>
 {
+/* version du site : à chaque publication, version.json change ; l'appli se recharge alors d'elle-même (le cache du téléphone est contourné) */
+const BUILD='202612150057';
 const SRC={course:'course.html',saison:'saison.html'};
 const TITLE={course:'Course',saison:'Saison'};
 const course=new URLSearchParams(location.search).get('course');
@@ -31,7 +33,7 @@ const frames={},main=document.getElementById('main');
 function show(t){
   if(!SRC[t])t='course';
   if(!frames[t]){const f=document.createElement('iframe');f.title=TITLE[t];
-    f.src=SRC[t]+(t==='course'&&course?'?course='+encodeURIComponent(course):'');
+    f.src=SRC[t]+'?v='+BUILD+(t==='course'&&course?'&course='+encodeURIComponent(course):'');
     main.appendChild(f);frames[t]=f}
   Object.entries(frames).forEach(([k,f])=>f.hidden=k!==t);
   
@@ -40,5 +42,8 @@ function show(t){
 }
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1)||'course');
+const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(j&&j.v&&j.v!==BUILD){const q=new URLSearchParams(location.search);if(q.get('v')===j.v)return;q.set('v',j.v);location.replace(location.pathname+'?'+q+location.hash)}}).catch(()=>{});
+check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 }
 </script>
