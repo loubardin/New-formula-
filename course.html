@@ -366,8 +366,8 @@ body{font-size:16px}
 .ghost{position:absolute;inset:0;pointer-events:none}
 .ghost .gl{position:absolute;width:0;border-left:2px dashed;opacity:.7;transition:top .5s ease,height .5s ease}
 .ghost .gr{transition:top .5s ease}
-.ghost .gr{position:absolute;border:3px dashed;border-radius:50%;display:grid;place-items:center;font-family:Inter,sans-serif;font-weight:800;font-style:normal;box-sizing:border-box;z-index:2;transform:translate(-50%,-50%);background:var(--bg,#fff);animation:ghin .6s ease}
-@keyframes ghin{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}}
+.ghost .gr{position:absolute;border:3px dashed;border-radius:50%;display:grid;place-items:center;font-family:Inter,sans-serif;font-weight:800;font-style:normal;box-sizing:border-box;z-index:2;transform:translate(-50%,-50%);background:var(--bg,#fff)}
+.lad.fast .car,.lad.fast .lb,.lad.fast .lk,.lad.fast .ghost i{transition-duration:.1s!important;transition-timing-function:linear!important}
 .lad.hassel .car:not(.sel):not(.nb) .lb{opacity:.35}
 .lad.hassel .car:not(.sel):not(.nb) .dot{opacity:.35}
 .lad .car.sel .dot{box-shadow:0 0 0 3px var(--bg,#fff),0 0 0 5px var(--ink)}
@@ -1472,6 +1472,7 @@ function renderLad(box,rows,force,hist){
     const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.opacity=Math.abs(off)>3?'1':'0';
     el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(p.o.g)}</small>${i>0&&GI[i]!=null&&GI[i-1]!=null?`<u class="iv${GI[i]-GI[i-1]<1?' close':''}">↑ ${fr(Math.max(0,GI[i]-GI[i-1]))}</u>`:''}${tr!=null&&Math.abs(tr)>=0.1?`<b class="tr ${tr<0?'up':'dn'}">${tr<0?'▲':'▼'}${fr(Math.abs(tr))}</b>`:''}${ty?`<i class="tyc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')}">${ty.age}</i>`:''}${pit?'<em>stand</em>':''}`});
   Object.keys(E).forEach(k=>{if(!seen.has(k)){E[k].remove();delete E[k]}});
+  lad.classList.toggle('fast',!!timer&&SPEEDS[speed][0]>=10);
   if(!hist){lad.classList.toggle('hassel',!!GH);pos.forEach(p=>{const el=E[p.o.d.n];if(!el)return;el.classList.toggle('sel',!!GH&&GH.sel.d===p.o.d);el.classList.toggle('nb',!!GH&&!!(GH.a?.d===p.o.d||GH.b?.d===p.o.d))});
     let gh=lad.querySelector('.ghost');if(!gh){lad.insertAdjacentHTML('beforeend','<div class="ghost"><i class="gl"></i><i class="gr"></i></div>');gh=lad.querySelector('.ghost')}
     const vis=GH&&!GH.pit&&GH.gg>=lo&&GH.gg<=hi&&GH.sel.g>=lo-1e-6;gh.hidden=!vis;
