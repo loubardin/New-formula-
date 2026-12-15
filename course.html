@@ -282,11 +282,43 @@ header.hdr{border-bottom:0}
 .lapbox b{font:700 22px/1 "Barlow Condensed",sans-serif}
 .lapbox button{border:0;background:none;font:600 12px Inter,sans-serif;color:var(--mute);min-height:22px;min-width:0;padding:0;cursor:pointer}
 .filsheet{top:12%}
+/* ---------- lisibilité : tailles pour le doigt et l'œil ---------- */
+body{font-size:16px}
+.hd select{font-size:30px;min-height:44px}
+.dots{width:44px;height:44px;font-size:26px}
+.seg button{font-size:16px;padding:12px 0}
+.cap{margin:6px 20px 0;font-size:14px;line-height:1.35;color:var(--mute)}
+.cap:empty{display:none}
+.vchart svg text{font-size:13px}
+.vchart svg text.c{font-size:18px}
+.tick{min-height:56px}
+.tick b{font-size:21px}
+.tick .tl{font-size:14px}
+.tick .evdot{width:10px;height:10px;border-radius:5px}
+#play{width:54px;height:54px;min-width:54px;border-radius:27px;font-size:18px}
+.scrub{height:52px}
+.strack{top:23px;height:6px;border-radius:3px}
+.sfill{border-radius:3px}
+.sknob{top:15px;width:22px;height:22px;margin-left:-11px;border-radius:11px}
+.sticks{top:34px}
+.sticks b{font-size:12px}
+.lapbox b{font-size:28px}
+.lapbox button{font-size:15px;min-height:30px;padding:0 4px;font-weight:700;color:var(--ink)}
+.vtools select{font-size:16px;min-height:40px;padding:0 16px}
+.vbar{height:48px}
+.view.tb .vchart{top:48px}
+.menu button,.menu a{font-size:18px;padding:14px 16px}
+.lad .lb{font-size:17px}
+.lad .lb small{font-size:13px}
+.lad .ax{font-size:12px}
+#v-map text{font-size:14px}
+.zreset{font-size:14px}
 </style>
 
 <header class="hdr">
   <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
   <div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="lead" aria-selected="true">Course</button><button role="tab" data-v="focus">Focus</button><button role="tab" data-v="ladder">Échelle</button><button role="tab" data-v="map">Carte</button></div>
+  <p class="cap" id="cap"></p>
   <div class="src" id="src">Chargement…</div>
 </header>
 <div class="menu" id="menu" hidden><button type="button" data-v="class">Classement</button><button type="button" data-v="recit">Récit</button><button type="button" data-v="pos">Positions</button><a href="./#saison" target="_top">Saison</a></div>
@@ -1230,7 +1262,7 @@ function drawLive(rows,lap,force){
   $('#zreset').hidden=!ZW;
   const box=$('#vchart');box.querySelector('svg')?.remove();GT=null;$('#vtip').style.display='none';const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
   const ds=P.ds,N=P.N,[a,b]=domain();
-  const m={l:50,r:46,t:14,b:26},X=t=>m.l+(t-a)/Math.max(1,b-a)*(W-m.l-m.r),inW=t=>t>=a-1&&t<=b+1;
+  const m={l:52,r:VIEW==='pos'?54:104,t:16,b:28},X=t=>m.l+(t-a)/Math.max(1,b-a)*(W-m.l-m.r),inW=t=>t>=a-1&&t<=b+1;
   const te=l=>P.ord[l]?.[0]?P.end(P.ord[l][0].n,l):null;
   const lapAt=t=>{let l=1;while(l<N&&lapStart(l+1)<=t)l++;return l};
   const order=rows.map(r=>r.d);let hot=new Set(order.slice(0,3));if(evD)hot.add(evD);
@@ -1245,7 +1277,7 @@ function drawLive(rows,lap,force){
   const path=(pts,st)=>{if(pts.length<2)return '';let d='',p=null;pts.forEach(q=>{d+=(p&&q[0]-p[0]<=(hasI&&VIEW!=='pos'?12:1e9)?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1);p=q});
     return `<path d="${d}" fill="none" stroke="${st.c}" stroke-width="${st.w}" stroke-linecap="round" stroke-linejoin="round"${st.dash?' stroke-dasharray="6 5"':''}/>`};
   const lastIn=pts=>{for(let i=pts.length-1;i>=0;i--)if(pts[i][0]<=b+1)return pts[i];return null};
-  const label=(list,fmt)=>{const ls=list.sort((u,v)=>u.y-v.y);for(let i=1;i<ls.length;i++)ls[i].y=Math.max(ls[i].y,ls[i-1].y+16);return ls.map(l=>`<text class="c" x="${W-m.r+8}" y="${l.y+5}" fill="${l.c}">${esc(l.d.code)}${fmt?fmt(l):''}</text>`).join('')};
+  const label=(list,fmt)=>{const ls=list.sort((u,v)=>u.y-v.y);for(let i=1;i<ls.length;i++)ls[i].y=Math.max(ls[i].y,ls[i-1].y+20);return ls.map(l=>`<text class="c" x="${W-m.r+8}" y="${l.y+5}" style="fill:${l.c}">${esc(l.d.code)}${fmt?fmt(l):''}</text>`).join('')};
   let vAt,tipAt;
   if(VIEW==='pos'){
     const nD=ds.length;Y=p=>m.t+(p-1)/Math.max(1,nD-1)*(H-m.t-m.b);
@@ -1276,7 +1308,7 @@ function drawLive(rows,lap,force){
     (foc?[-top,0,top]:[0,top/2,top]).forEach(v=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${foc&&v===0?'var(--grey)':'var(--faint)'}"/><text x="${m.l-10}" y="${Y(v)+4}" text-anchor="end">${foc?(v===0?esc(foc.code):(v<0?'−':'+')+Math.abs(v)+' s'):(v===0?'Leader':fr(v,v%1?1:0)+' s')}</text>`);
     const shown=ser.map(x=>({...x,st:sty(x.d)})).filter(x=>!x.st.grey||x.pts.some(p=>p[0]>=a&&p[0]<=b&&p[1]>=lo&&p[1]<=hi));
     shown.filter(x=>x.st.grey).forEach(x=>g+=path(x.pts,x.st));shown.filter(x=>!x.st.grey).forEach(x=>g+=path(x.pts,x.st));
-    s+=`<g clip-path="url(#pc)">${g}</g>`+label(shown.filter(x=>!x.st.grey).map(x=>{const q=lastIn(x.pts);return q&&q[0]>=a&&q[1]>=lo&&q[1]<=hi?{d:x.d,c:x.st.c,y:Y(q[1]),v:q[1]}:null}).filter(Boolean),foc?(l=>l.d===foc?'':` ${l.v<0?'−':'+'}${fr(Math.abs(l.v))}`):null);
+    s+=`<g clip-path="url(#pc)">${g}</g>`+label(shown.filter(x=>!x.st.grey).map(x=>{const q=lastIn(x.pts);return q&&q[0]>=a&&q[1]>=lo&&q[1]<=hi?{d:x.d,c:x.st.c,y:Y(q[1]),v:q[1]}:null}).filter(Boolean),foc?(l=>l.d===foc?'':` ${l.v<0?'−':'+'}${fr(Math.abs(l.v))}`):(l=>l.v<0.05?' leader':` +${fr(l.v)}`));
     tipAt=t=>`<b>Tour ${lapAt(t)} · ${clock(t)}</b><br>`+[...hot].map(d=>({d,v:vAt(d,t)})).filter(o=>o.v!=null).sort((u,v)=>u.v-v.v)
       .map(o=>foc?`${esc(o.d.code)} ${o.d===foc?'référence':(o.v<0?'−':'+')+fr(Math.abs(o.v))+' s'}`:`${esc(o.d.code)} ${o.v<0.05?'en tête':'+'+fr(o.v)+' s'}`).join('<br>')}
   /* dernier événement : un point sur la courbe du pilote concerné */
@@ -1304,7 +1336,9 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-function setView(v){VIEW=v;
+const CAP={lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader à cet instant. Un trait vert : deux voitures à moins d\'une seconde.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+$('#cap').textContent=CAP.lead;
+function setView(v){VIEW=v;$('#cap').textContent=CAP[v]||'';
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
   const chart=['lead','focus','pos'].includes(v);$('#vbar').hidden=v!=='focus';$('#view').classList.toggle('tb',v==='focus');$('#vchart').hidden=!chart;$('#v-ladder').hidden=v!=='ladder';$('#v-map').hidden=v!=='map';$('#v-class').hidden=v!=='class';$('#v-recit').hidden=v!=='recit';
   renderTools();if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true);drawLadder(st.rows,true);drawMap(true)}}
