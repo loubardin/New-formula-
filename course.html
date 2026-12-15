@@ -248,7 +248,7 @@ ul.wl li{margin-bottom:6px}
 .hd select{appearance:none;-webkit-appearance:none;max-width:none;background:none;border:0;padding:0 22px 0 0;min-height:36px;font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--ink);cursor:pointer;text-overflow:ellipsis}
 .racew .car{position:absolute;right:2px;top:50%;transform:translateY(-45%);font-size:14px;color:var(--mute);pointer-events:none}
 .dots{width:40px;height:40px;border-radius:20px;border:0;background:none;font-size:22px;color:var(--mute);cursor:pointer}
-.seg{margin:10px 20px 4px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--faint);border-radius:12px;padding:3px}
+.seg{margin:10px 20px 4px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--faint);border-radius:12px;padding:3px}
 .seg button{appearance:none;border:0;background:none;font:600 14px/1 Inter,sans-serif;color:var(--mute);padding:9px 0;border-radius:9px;cursor:pointer}
 .seg button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 header.hdr{border-bottom:0}
@@ -317,20 +317,35 @@ body{font-size:16px}
 .lad .ax{font-size:12px}
 #v-map text{font-size:14px}
 .zreset{font-size:14px}
+/* Échelle en grand : tailles proportionnelles à la hauteur de ligne */
+.lad{--lh:24px}
+.lad .lb{font-size:calc(var(--lh)*.86);left:calc(var(--lh)*2.6 + 34px)}
+.lad .lb small{font-size:calc(var(--lh)*.6)}
+.lad .dot{width:calc(var(--lh)*.6);height:calc(var(--lh)*.6);margin:calc(var(--lh)*-.3) 0 0 calc(var(--lh)*-.3);left:calc(var(--lh)*1.6 + 34px)}
+.lad .lk{left:calc(var(--lh)*1.6 + 46px)}
+.lad .ax{font-size:13px}
+.lad .gl0{left:40px}
+/* Historique */
+#v-hist{overflow:hidden;touch-action:none}
+#v-hist svg{position:absolute;inset:0;width:100%;height:100%}
+#v-hist text{font:13px Inter,sans-serif;fill:var(--mute)}
+#v-hist text.c{font-family:"Barlow Condensed",sans-serif;font-weight:700}
+#v-hist text.v{font-family:Inter,sans-serif;font-weight:600}
 </style>
 
 <header class="hdr">
   <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
-  <div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="lead" aria-selected="true">Course</button><button role="tab" data-v="focus">Focus</button><button role="tab" data-v="ladder">Échelle</button><button role="tab" data-v="map">Carte</button></div>
+  <div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="ladder" aria-selected="true">Échelle</button><button role="tab" data-v="hist">Historique</button><button role="tab" data-v="map">Carte</button></div>
   <p class="cap" id="cap"></p>
   <div class="src" id="src">Chargement…</div>
 </header>
-<div class="menu" id="menu" hidden><button type="button" data-v="class">Classement</button><button type="button" data-v="recit">Récit</button><button type="button" data-v="pos">Positions</button><a href="./#saison" target="_top">Saison</a></div>
+<div class="menu" id="menu" hidden><button type="button" data-v="class">Classement</button><button type="button" data-v="recit">Récit</button><button type="button" data-v="lead">Courbes d'écart</button><button type="button" data-v="focus">Focus pilote</button><button type="button" data-v="pos">Positions</button><a href="./#saison" target="_top">Saison</a></div>
 <main id="pages">
   <section class="view" id="view">
-    <div class="vbar" id="vbar"><div class="vtools" id="vtools"></div></div>
-    <div class="vchart" id="vchart"><div class="ttip" id="vtip"></div><button type="button" class="zreset" id="zreset" hidden>Tout voir</button></div>
-    <div class="vpane" id="v-ladder" hidden></div>
+    <div class="vbar" id="vbar" hidden><div class="vtools" id="vtools"></div></div>
+    <div class="vchart" id="vchart" hidden><div class="ttip" id="vtip"></div><button type="button" class="zreset" id="zreset" hidden>Tout voir</button></div>
+    <div class="vpane" id="v-ladder"></div>
+    <div class="vpane" id="v-hist" hidden></div>
     <div class="vpane" id="v-map" hidden><div class="mapmsg" id="mapmsg"></div></div>
     <div class="vpane" id="v-class" hidden><div class="wrap">
       <table class="tw"><thead><tr><th class="l">Pos</th><th class="l">Pilote</th><th>Écart</th><th class="s">S1</th><th class="s">S2</th><th class="s s3">S3</th></tr></thead><tbody id="tower"></tbody></table>
@@ -1249,7 +1264,7 @@ function momText(m){
 function renderStory(){if(!A){BI=[];MOM=[];FM=[];return}BI=bilan(A);MOM=moments(A,BI);FM=faits(A)}
 
 /* ---------- Vue du haut : écart au 1er, positions, classement ou récit ; les 3 derniers faits du fil numérotés sur le graphique ---------- */
-let LIVEKEY=null,VIEW='lead',GT=null,LEADX=5,FOCUS=null;
+let LIVEKEY=null,VIEW='ladder',GT=null,LEADX=5,FOCUS=null;
 const FOCR=10;
 const lastFacts=()=>EV.filter(e=>e.at<=T&&e.key&&!e.radio).slice(-3).reverse();
 const whoOf=(t,x)=>{for(const src of [t,x])for(const m of String(src||'').matchAll(/\b([A-Z]{3})\b/g))if(P.byCode[m[1]])return P.byCode[m[1]];return null};
@@ -1340,11 +1355,11 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-const CAP={lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader à cet instant, à l\'échelle. Cercle vert : à moins d\'une seconde de la voiture devant.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
-$('#cap').textContent=CAP.lead;
+const CAP={hist:'La même échelle, avec la trace des derniers tours : à droite maintenant, à gauche le passé. Pincer pour voir plus ou moins loin.',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader à cet instant, à l\'échelle. Cercle vert : à moins d\'une seconde de la voiture devant.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+$('#cap').textContent=CAP.ladder;
 function setView(v){VIEW=v;$('#cap').textContent=CAP[v]||'';
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
-  const chart=['lead','focus','pos'].includes(v);$('#vbar').hidden=v!=='focus';$('#view').classList.toggle('tb',v==='focus');$('#vchart').hidden=!chart;$('#v-ladder').hidden=v!=='ladder';$('#v-map').hidden=v!=='map';$('#v-class').hidden=v!=='class';$('#v-recit').hidden=v!=='recit';
+  const chart=['lead','focus','pos'].includes(v);$('#vbar').hidden=v!=='focus';$('#view').classList.toggle('tb',v==='focus');$('#vchart').hidden=!chart;$('#v-ladder').hidden=v!=='ladder';$('#v-hist').hidden=v!=='hist';$('#v-map').hidden=v!=='map';$('#v-class').hidden=v!=='class';$('#v-recit').hidden=v!=='recit';
   renderTools();if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true);drawLadder(st.rows,true);drawMap(true)}}
 function renderTools(){const t=$('#vtools');
   if(VIEW==='focus'&&P)t.innerHTML=`<select id="focsel" aria-label="Pilote de référence">${P.ds.slice().sort((a,b)=>a.code<b.code?-1:1).map(d=>`<option value="${d.n}"${d.n===FOCUS?' selected':''}>${esc(d.code)}</option>`).join('')}</select>`;
@@ -1363,7 +1378,7 @@ function inPit(n,t){return P.stops.some(s=>s.d.n===n&&s.date&&RF.t0&&t>=(s.date-
 function drawLadder(rows,force){
   if(VIEW!=='ladder'||!P)return;const box=$('#v-ladder'),H=box.clientHeight;if(!H)return;
   if(force||!box.querySelector('.lad')){box.innerHTML='<div class="lad"></div>';for(const k in LAD)delete LAD[k]}
-  const lad=box.querySelector('.lad'),last=lastFacts()[0],hitD=last&&T-last.at<20?whoOf(last.title,last.txt):null,LH=19;
+  const lad=box.querySelector('.lad'),last=lastFacts()[0],hitD=last&&T-last.at<20?whoOf(last.title,last.txt):null,LH=Math.max(19,Math.min(32,Math.floor((H-28)/Math.max(1,rows.length))));lad.style.setProperty('--lh',LH+'px');
   const gs=rows.map((r,i)=>({r,i,g:i===0?0:typeof r.gap==='number'?r.gap:null})),num=gs.filter(o=>o.g!=null),lapped=gs.filter(o=>o.g==null);
   /* échelle proportionnelle : 1 s occupe toujours la même hauteur */
   const gmax=Math.max(3,...num.map(o=>o.g))*1.04,y0=14,y1=H-14-lapped.length*LH-(lapped.length?10:0),Y=g=>y0+Math.max(0,g)/gmax*(y1-y0);
@@ -1385,6 +1400,49 @@ function drawLadder(rows,force){
     el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(Math.max(0,p.o.g))+' s'}</small>${pit?'<em>stand</em>':''}`});
   Object.keys(LAD).forEach(k=>{if(!seen.has(k)){LAD[k].remove();delete LAD[k]}})}
 $('#v-ladder').addEventListener('click',e=>{const c=e.target.closest('.car');if(!c)return;FOCUS=+c.dataset.n;setView('focus')});
+
+/* ---------- Historique : l'échelle des écarts, avec la trace du passé à gauche ---------- */
+let HWIN=null,SMG=null;
+function smGap(n){/* écart au leader lissé sur 16 s, hors passages au stand (ne lit que le passé de chaque instant) */
+  SMG??={};if(SMG[n])return SMG[n];const a=(TM?.I?.[n]||[]).filter(q=>q[0]>=0&&typeof q[1]==='number'&&!inPit(n,q[0])),o=[];let j=0,sum=0;
+  for(let i=0;i<a.length;i++){if(i&&a[i][0]-a[i-1][0]>12){j=i;sum=0}sum+=a[i][1];while(a[i][0]-a[j][0]>16){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SMG[n]=o}
+function drawHist(rows,force){
+  if(VIEW!=='hist'||!P)return;const box=$('#v-hist'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+  const hasI=TM&&Object.keys(TM.I||{}).length>0,lapT=median(P.m.filter(Number.isFinite))||90;HWIN??=3*lapT;
+  const win=Math.min(HWIN,Math.max(30,T)),t0=Math.max(0,T-win),t1=Math.max(t0+1,T);
+  const lead=rows[0]?.d,lapGapAt=(d,t)=>{let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;l=Math.max(1,l-1);const L=P.ord[l]?.[0];return L&&P.end(d.n,l)!=null?P.end(d.n,l)-P.end(L.n,l):null};
+  const now=d=>{if(d===lead)return 0;if(hasI){const q=lastAt(smGap(d.n),T);return q?Math.max(0,q[1]):null}return lapGapAt(d,T)};
+  const cars=rows.map((r,i)=>({d:r.d,i,g:now(r.d),pit:inPit(r.d.n,T)})),num=cars.filter(c=>c.g!=null),out=cars.filter(c=>c.g==null);
+  const LH=Math.max(19,Math.min(32,Math.floor((H-28)/Math.max(1,cars.length)))),fs=Math.round(LH*.8);
+  const gmax=Math.max(3,...num.map(c=>c.g))*1.04,y0=14,y1=H-14-out.length*LH-(out.length?10:0),Y=g=>y0+Math.max(0,g)/gmax*(y1-y0);
+  const lw=Math.round(fs*6.9),xN=W-lw-12,x0=44,X=t=>x0+(t-t0)/(t1-t0)*(xN-x0);
+  let s='';const step=[0.5,1,2,5,10,20,30,60].find(k=>gmax/k<=6)||120;
+  for(let v=0;v<=gmax;v+=step)s+=`<line x1="${x0}" x2="${xN}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--faint)"/><text x="${x0-6}" y="${Y(v)+4}" text-anchor="end">${v===0?'0':fr(v,v%1?1:0)} s</text>`;
+  for(let l=1,a=null;l<=P.N+1;l++){const on=l<=P.N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const xa=Math.max(x0,X(lapStart(a))),xb=Math.min(xN,X(l<=P.N?lapStart(l):TEND));if(xb>xa)s+=`<rect x="${xa}" y="${y0-6}" width="${xb-xa}" height="${y1-y0+12}" fill="var(--sc)" opacity=".16"/>`;a=null}}
+  for(let l=1;l<=P.N;l++){const t=lapStart(l);if(t>=t0&&t<=t1){const x=X(t);s+=`<line x1="${x}" x2="${x}" y1="${y0-6}" y2="${y1+6}" stroke="var(--faint)"/>`;if(xN-x>24)s+=`<text x="${x+3}" y="${H-4}">T${l}</text>`}}
+  s+=`<line x1="${xN}" x2="${xN}" y1="${y0-6}" y2="${y1+6}" stroke="var(--grey)"/>`;
+  const ev=lastFacts()[0],evD=ev&&T-ev.at<20?whoOf(ev.title,ev.txt):null,hot=new Set(num.slice(0,3).map(c=>c.d));if(evD)hot.add(evD);
+  /* traces : couleur de l'écurie, plus pâles hors des trois premiers */
+  num.slice().reverse().forEach(c=>{let pts;
+    if(hasI)pts=smGap(c.d.n).filter(q=>q[0]>=t0-8&&q[0]<=T);else{pts=[];for(let l=1;l<=c.d.N;l++){const t=P.ord[l]?.[0]?P.end(P.ord[l][0].n,l):null;if(t!=null&&t>=t0&&t<=T){const v=lapGapAt(c.d,t+1);if(v!=null)pts.push([t,v])}}}
+    if(c.d===lead)pts=pts.map(q=>[q[0],q[1]]);
+    let d='',p=null;pts.forEach(q=>{const x=Math.max(x0,X(q[0]));d+=(p&&q[0]-p[0]<=12?'L':'M')+x.toFixed(1)+' '+Y(q[1]).toFixed(1);p=q});
+    if(d){d+=`L${xN} ${Y(c.g).toFixed(1)}`;s+=`<path d="${d}" fill="none" stroke="${col(c.d.col)}" stroke-width="${hot.has(c.d)?3:2}" stroke-linejoin="round" stroke-linecap="round" opacity="${hot.has(c.d)?1:.45}"/>`}});
+  /* maintenant : points et étiquettes en grand, sans chevauchement */
+  const pos=num.map(c=>({c,y:Y(c.g)}));out.forEach((c,k)=>pos.push({c,y:y1+10+LH/2+k*LH,lap:true}));
+  let ly=-1e9;pos.forEach(p=>{p.ly=Math.max(p.y,ly+LH);ly=p.ly});let lim=H-8;for(let k=pos.length-1;k>=0;k--){pos[k].ly=Math.min(pos[k].ly,lim);lim=pos[k].ly-LH}
+  pos.forEach((p,k)=>{const c=p.c,cl=col(c.d.col),ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&c.g-ahead.c.g<1&&!c.pit;
+    if(!p.lap){if(Math.abs(p.ly-p.y)>3)s+=`<path d="M${xN+6} ${p.y}L${xN+12} ${p.ly}" stroke="var(--grey)" fill="none"/>`;
+      s+=`${att?`<circle cx="${xN}" cy="${p.y}" r="${LH*.42}" fill="none" stroke="var(--grn)" stroke-width="2.5"/>`:''}<circle cx="${xN}" cy="${p.y}" r="${LH*.27}" fill="${cl}" stroke="#fff" stroke-width="1.5"/>`}
+    s+=`<text class="c" x="${xN+16}" y="${p.ly+fs*.36}" style="font-size:${fs}px"><tspan style="fill:${cl}">P${c.i+1}</tspan><tspan dx="5" style="fill:var(--ink)">${esc(c.d.code)}</tspan><tspan class="v" dx="6" style="fill:var(--mute);font-size:${Math.round(fs*.62)}px">${c.i===0?'leader':p.lap?'':'+'+fr(c.g)}${c.pit?' · stand':''}</tspan></text>`});
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Écarts avec le leader et leur évolution récente">${s}</svg>`}
+{const box=$('#v-hist'),pts=new Map();let pin=null,lastTap=0;
+  const full=()=>Math.max(60,T),setW=w=>{HWIN=Math.max(30,Math.min(full(),w));drawHist(stateAt(T).rows,true)};
+  box.addEventListener('wheel',e=>{e.preventDefault();setW((HWIN||270)*(e.deltaY>0?1.25:0.8))},{passive:false});
+  box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,e.clientX);if(pts.size===2){const x=[...pts.values()];pin={d:Math.max(10,Math.abs(x[0]-x[1])),w:HWIN}}
+    else{const n=performance.now();if(n-lastTap<300){const d3=3*(median(P.m.filter(Number.isFinite))||90);setW(HWIN>=full()*0.95?d3:full())}lastTap=n}});
+  box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e.clientX);if(pin&&pts.size===2){const x=[...pts.values()];setW(pin.w*pin.d/Math.max(10,Math.abs(x[0]-x[1])))}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)}
 
 /* ---------- Carte du circuit : positions GPS OpenF1 (~4 par seconde), par tranches de 2 minutes ---------- */
 const MAP={sk:null,outline:null,ch:{},busy:new Set(),err:null},CHS=120;
@@ -1426,7 +1484,7 @@ function drawMap(force){
   /* le leader passe au premier plan */
   const lead=rows[0]&&MAP.els[rows[0].d.n];if(lead&&cars.lastChild!==lead)cars.appendChild(lead);
   $('#mapmsg').textContent=n?'':MAP.busy.size?'Chargement des positions…':MAP.err?`Positions indisponibles (${MAP.err}).`:'Pas de position à cet instant.'}
-new ResizeObserver(()=>{if(P){drawLadder(stateAt(T).rows,true);drawMap(true)}}).observe($('#view'));
+new ResizeObserver(()=>{if(P){const r=stateAt(T).rows;drawLadder(r,true);drawHist(r,true);drawMap(true)}}).observe($('#view'));
 
 /* ---------- Le fil : une ligne en bas (dernier événement), ouvert d'un toucher ---------- */
 let TICK=null;
@@ -1518,7 +1576,7 @@ function render(full){
   if(fin){s.textContent='Arrivée';s.className='status f'}
   else if(neutral[lap]){s.textContent=ntype[lap]==='neutralisation'?'Neutralisation':cap(ntype[lap]);s.className='status n'}
   else{s.textContent='Piste dégagée';s.className='status'}
-  renderTower(rows);drawLive(rows,lap);drawLadder(rows);drawMap();renderTick();
+  renderTower(rows);drawLive(rows,lap);drawLadder(rows);drawHist(rows);drawMap();renderTick();
   const vis=EV.filter(e=>e.at<=T&&(FEEDALL||e.key)),LF=lastFacts();
   $('#feedAll').textContent=FEEDALL?'Importants seulement':`Tout (${EV.filter(e=>e.at<=T).length})`;
   if(full||vis.length!==shown){const fresh=!full&&vis.length>shown?new Set(vis.slice(shown)):new Set();shown=vis.length;
@@ -1617,7 +1675,7 @@ function ready(rf,tm){RF=rf;P=prep(rf);TM=tm;const sp=tm?streamPasses(P,tm):null
   const lead=at=>{const o=P.ord;let l=1;while(l<P.N&&o[l]?.[0]&&P.end(o[l][0].n,l)<=at)l++;return l};
   (rf.radio||[]).forEach(r=>{const d=P.ds.find(x=>x.n==r.n);if(!d)return;const l=lead(Math.max(0,r.at));EV.push({l,at:Math.max(0,r.at),title:`Radio ${d.code}`,code:d.code,colr:d.col,radio:r.url,key:(P.pos[d.n]?.[Math.max(1,l-1)]??99)<=5&&!!RTX[r.url]})});
   EV.sort((a,b)=>a.at-b.at);
-  const w=P.ord[P.N]?.[0];TEND=w?P.end(w.n,P.N)+STEP:0;T=TEND;buildScrub();TICK=null;renderTools();lastKey=null;closeSheet();render(true)}
+  const w=P.ord[P.N]?.[0];TEND=w?P.end(w.n,P.N)+STEP:0;T=TEND;buildScrub();TICK=null;SMG=null;HWIN=null;renderTools();lastKey=null;closeSheet();render(true)}
 async function loadAll(sk){SK=sk;$('#src').hidden=false;const rf=await loadRace(sk);await sleep(300);const tm=await loadTiming(sk,rf.t0).catch(()=>null);
   await sleep(300);Q=await loadQuali(SES[sk]?.meeting_key).catch(()=>null);
   if(Q){rf.quali={};Q.res.forEach(r=>rf.quali[r.n]=r.dur)}
