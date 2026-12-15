@@ -49,10 +49,10 @@ body{display:flex;flex-direction:column;height:100dvh}
 .lad .train{position:absolute;left:68px;width:4px;background:var(--grn);border-radius:2px;opacity:.7}
 .lad .hit .dot{box-shadow:0 0 0 5px rgba(17,20,24,.18)}
 .lad .att .dot{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--grn)}
-.lad .lk{position:absolute;left:76px;width:10px;border-left:1px solid var(--grey);border-bottom:1px solid var(--grey);visibility:hidden}
+.lad .lk{position:absolute;left:76px;width:10px;border-left:1px solid var(--grey);border-bottom:1px solid var(--grey);opacity:0;transition:top .5s ease,height .5s ease,opacity .3s ease}
 .lad .dot{left:64px}
 .lad .lb{left:92px}
-@media(prefers-reduced-motion:reduce){.lad .car,.lad .lb{transition:none}}
+@media(prefers-reduced-motion:reduce){.lad .car,.lad .lb,.lad .lk,.ghost i{transition:none}}
 /* carte */
 #v-map svg{position:absolute;inset:0;width:100%;height:100%}
 #v-map text{font:700 11px "Barlow Condensed",sans-serif}
@@ -356,14 +356,16 @@ body{font-size:16px}
 #v-ladder,#v-hist{overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
 .lreset{position:absolute;top:6px;right:12px;z-index:4;font:600 13px Inter,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:15px;min-height:30px;padding:0 12px;cursor:pointer}
 .lad .off .dot{opacity:.35}
-.live .lad .car,.live .lad .lb{transition:none!important}
+.live .lad .car,.live .lad .lb,.live .lad .lk,.live .ghost i{transition:none!important}
+#v-hist .lad .lk{transition-duration:.35s}
 .more{position:absolute;right:12px;font:500 12px Inter,sans-serif;color:var(--mute,#888);pointer-events:none}
 .more.up{top:2px}.more.dn{bottom:2px}
 .lad .off .lb{opacity:.6}
 .lad .lb u.iv{text-decoration:none;font:600 .6em Inter,sans-serif;color:var(--ink);background:#eceef1;border-radius:1em;padding:.15em .5em;margin-left:.4em;vertical-align:.15em;white-space:nowrap}
 .lad .lb u.iv.close{background:#dcf5e3;color:#0b7a33}
 .ghost{position:absolute;inset:0;pointer-events:none}
-.ghost .gl{position:absolute;width:0;border-left:2px dashed;opacity:.7}
+.ghost .gl{position:absolute;width:0;border-left:2px dashed;opacity:.7;transition:top .5s ease,height .5s ease}
+.ghost .gr{transition:top .5s ease}
 .ghost .gr{position:absolute;border:3px dashed;border-radius:50%;display:grid;place-items:center;font-family:Inter,sans-serif;font-weight:800;font-style:normal;box-sizing:border-box;z-index:2;transform:translate(-50%,-50%);background:var(--bg,#fff);animation:ghin .6s ease}
 @keyframes ghin{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}}
 .lad.hassel .car:not(.sel):not(.nb) .lb{opacity:.35}
@@ -1467,7 +1469,7 @@ function renderLad(box,rows,force,hist){
     el.style.transform=`translateY(${p.y}px)`;el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att&&!p.off);el.classList.toggle('off',!!p.off);
     const off=p.ly-p.y,pit=inPit(id,T),ty=P.tyre(id,lapNow),tr=p.o.tr;
     el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
-    const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.visibility=Math.abs(off)>3?'visible':'hidden';
+    const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.opacity=Math.abs(off)>3?'1':'0';
     el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(p.o.g)}</small>${i>0&&GI[i]!=null&&GI[i-1]!=null?`<u class="iv${GI[i]-GI[i-1]<1?' close':''}">↑ ${fr(Math.max(0,GI[i]-GI[i-1]))}</u>`:''}${tr!=null&&Math.abs(tr)>=0.1?`<b class="tr ${tr<0?'up':'dn'}">${tr<0?'▲':'▼'}${fr(Math.abs(tr))}</b>`:''}${ty?`<i class="tyc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')}">${ty.age}</i>`:''}${pit?'<em>stand</em>':''}`});
   Object.keys(E).forEach(k=>{if(!seen.has(k)){E[k].remove();delete E[k]}});
   if(!hist){lad.classList.toggle('hassel',!!GH);pos.forEach(p=>{const el=E[p.o.d.n];if(!el)return;el.classList.toggle('sel',!!GH&&GH.sel.d===p.o.d);el.classList.toggle('nb',!!GH&&!!(GH.a?.d===p.o.d||GH.b?.d===p.o.d))});
