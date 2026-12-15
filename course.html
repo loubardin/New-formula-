@@ -499,31 +499,32 @@ body{font-size:16px}
 <style id="ustyle"></style>
 <style>
 /* ===== Éditeur graphique ===== */
-.ed{flex:none;height:var(--edh,42dvh);display:flex;flex-direction:column;background:#fff;border-top:1px solid #d5d9df;box-shadow:0 -4px 14px rgba(0,0,0,.08);font:14px/1.3 Inter,system-ui,sans-serif;color:#111418;position:relative;z-index:20}
+.ed{position:fixed;z-index:50;left:var(--edx,12px);top:var(--edy,52dvh);width:min(310px,calc(100vw - 16px));height:min(300px,44dvh);display:flex;flex-direction:column;background:rgba(255,255,255,.97);border:1px solid #d5d9df;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);font:13px/1.3 Inter,system-ui,sans-serif;color:#111418;overflow:hidden}
+.ed.mini{height:auto}.ed.mini .edbody{display:none!important}
 .ed[hidden]{display:none}
-.edgrip{height:16px;cursor:ns-resize;touch-action:none;display:grid;place-items:center}
+.edgrip{height:14px;cursor:move;touch-action:none;display:grid;place-items:center;flex:none}
 .edgrip::after{content:"";width:44px;height:5px;border-radius:3px;background:#c9ced5}
-.edtop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px 6px}
+.edtop{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 8px 6px;touch-action:none;cursor:move;flex:none}
 .edtabs{display:flex;gap:4px}
-.edtabs button,.edact button,.edbtn,.edseg button{font:600 13px Inter,sans-serif;border:1px solid #e2e5e9;background:#f4f5f7;color:#111418;border-radius:9px;min-height:32px;padding:0 10px;cursor:pointer}
+.edtabs button,.edact button,.edbtn,.edseg button{font:600 12px Inter,sans-serif;border:1px solid #e2e5e9;background:#f4f5f7;color:#111418;border-radius:8px;min-height:28px;padding:0 8px;cursor:pointer}
 .edtabs button[aria-pressed="true"],.edseg button[aria-pressed="true"]{background:#111418;color:#fff;border-color:#111418}
-.edact{display:flex;gap:4px}.edact button{min-width:36px;font-size:16px}.edact .ok{background:#2f7cf6;border-color:#2f7cf6;color:#fff;font-size:13px}
-.edbody{flex:1;overflow-y:auto;padding:0 12px 16px;-webkit-overflow-scrolling:touch}
+.edact{display:flex;gap:3px}.edact button{min-width:28px;font-size:14px;padding:0 6px}.edact .ok{background:#2f7cf6;border-color:#2f7cf6;color:#fff;font-size:13px}
+.edbody{flex:1;overflow-y:auto;padding:0 10px 12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .edbody[hidden]{display:none}
 .edpick{display:flex;gap:6px;align-items:center;position:sticky;top:0;background:#fff;padding:2px 0 6px;z-index:2}
-.edpick select{flex:1;font:600 14px Inter,sans-serif;min-height:34px;border:1px solid #d5d9df;border-radius:9px;padding:0 8px;background:#fff;color:#111418}
+.edpick select{flex:1;font:600 13px Inter,sans-serif;min-height:30px;border:1px solid #d5d9df;border-radius:9px;padding:0 8px;background:#fff;color:#111418}
 .edhint{font-size:12px;color:#7a828d;margin:0 0 4px}
 .ed h5{margin:10px 0 2px;font:600 10.5px Inter,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:#8b929c}
-.edrow{display:flex;align-items:center;gap:8px;min-height:38px}
-.edrow>label{flex:0 0 34%;font-size:13px}
+.edrow{display:flex;align-items:center;gap:6px;min-height:32px}
+.edrow>label{flex:0 0 36%;font-size:12px}
 .edrow input[type=range]{flex:1;accent-color:#111418;margin:0}
-.edrow output{flex:0 0 52px;text-align:right;font:500 12px Inter,sans-serif;color:#7a828d;font-variant-numeric:tabular-nums}
+.edrow output{flex:0 0 44px;text-align:right;font:500 12px Inter,sans-serif;color:#7a828d;font-variant-numeric:tabular-nums}
 .edrow select{flex:1;min-height:32px;border:1px solid #d5d9df;border-radius:8px;background:#fff;font:14px Inter,sans-serif;color:#111418}
 .ednum{display:flex;align-items:center;gap:4px;flex:1}
-.ednum button{width:34px;height:32px;border:1px solid #e2e5e9;background:#f4f5f7;border-radius:8px;font-size:16px;cursor:pointer;color:#111418}
-.ednum input{width:64px;height:32px;border:1px solid #d5d9df;border-radius:8px;text-align:center;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.ednum button{width:30px;height:28px;border:1px solid #e2e5e9;background:#f4f5f7;border-radius:8px;font-size:16px;cursor:pointer;color:#111418}
+.ednum input{width:56px;height:28px;border:1px solid #d5d9df;border-radius:8px;text-align:center;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums}
 .edcol{display:flex;align-items:center;gap:6px;flex:1}
-.edcol input[type=color]{width:44px;height:32px;padding:0;border:1px solid #d5d9df;border-radius:8px;background:none}
+.edcol input[type=color]{width:40px;height:28px;padding:0;border:1px solid #d5d9df;border-radius:8px;background:none}
 .edcol button{border:0;background:none;color:#7a828d;font-size:12px;cursor:pointer;text-decoration:underline}
 .edcol small{color:#9aa1ab;font-size:11.5px}
 .edtg{display:flex;gap:6px;flex:1}
@@ -532,7 +533,7 @@ body{font-size:16px}
 .edfoot{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 body.editing #pages,body.editing .hdr,body.editing .bar{cursor:pointer}
 body.editing .lad .lhd,body.editing .more,body.editing .ghost i{pointer-events:auto}
-body.editing .sknob span{display:block}
+body.editing.selbub .sknob span{display:block}
 /* couleurs qui suivent le thème (fond sombre possible) */
 .seg button[aria-selected="true"],.hd .seg button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
 .zsel button{background:var(--panel);color:var(--ink)}
@@ -586,10 +587,10 @@ body.editing .hdr::before{content:"Mode édition · touchez un élément";positi
 </div></div>
 
 <section class="ed" id="ed" hidden aria-label="Éditeur graphique">
-  <div class="edgrip" id="edGrip" title="Glisser pour agrandir ou réduire"></div>
+  <div class="edgrip" id="edGrip" title="Glisser pour déplacer le panneau"></div>
   <div class="edtop">
     <div class="edtabs" id="edTabs"><button type="button" data-t="el" aria-pressed="true">Élément</button><button type="button" data-t="theme">Couleurs</button><button type="button" data-t="data">Infos</button></div>
-    <span class="edact"><button type="button" id="edUndo" title="Annuler">↶</button><button type="button" id="edRedo" title="Rétablir">↷</button><button type="button" id="edClose" class="ok">OK</button></span>
+    <span class="edact"><button type="button" id="edMini" title="Replier / déplier">▾</button><button type="button" id="edUndo" title="Annuler">↶</button><button type="button" id="edRedo" title="Rétablir">↷</button><button type="button" id="edClose" class="ok">OK</button></span>
   </div>
   <div class="edbody" id="edEl"></div>
   <div class="edbody" id="edTheme" hidden></div>
@@ -2045,6 +2046,7 @@ function eCss(){const o=[],th=DZ.theme,tv=Object.keys(th).filter(k=>th[k]).map(k
     if(p.sh)d.push(kind==='v'?`filter:drop-shadow(0 ${p.sh}px ${p.sh*2}px rgba(0,0,0,.35))`:`box-shadow:0 ${p.sh}px ${p.sh*3}px rgba(0,0,0,.25)`);
     if(p.pd!=null)d.push(`padding:${p.pd}px`);if(p.hide)d.push('display:none');
     if(d.length)o.push(`${sel}{${d.map(x=>x.replace(/;/g,' !important;')+' !important').join(';')}}`)});
+  document.body.classList.toggle('selbub',EDIT&&ESEL==='bub');
   const g=EGS.find(g=>g[0]===ESEL);if(EDIT&&g)o.push(`body.editing ${g[2]}{outline:2px dashed #2f7cf6!important;outline-offset:2px}`);
   $('#ustyle').textContent=o.join('\n')}
 function eSave(){try{localStorage.setItem('f1-design',JSON.stringify(DZ))}catch(e){}}
@@ -2061,7 +2063,7 @@ function eBuildEl(){const g=EGS.find(g=>g[0]===ESEL)||EGS[0],p=DZ.el[g[0]]||{},k
   const colr=(k,l,cur)=>`<div class="edrow"><label>${l}</label><div class="edcol"><input type="color" data-k="${k}" value="${p[k]||hex(cur)}">${p[k]?`<button type="button" data-clr="${k}">d'origine</button>`:'<small>d\'origine</small>'}</div></div>`;
   const v=kind==='v';
   $('#edEl').innerHTML=`<div class="edpick"><select id="edSel" aria-label="Élément">${opts}</select></div>
-   <p class="edhint">Touchez un élément de l'appli pour le choisir. Faites-le glisser pour le déplacer, pincez-le pour le redimensionner.${el?'':' (Cet élément n\'est pas visible dans la vue actuelle.)'}</p>
+   <p class="edhint">Touchez un élément de l'appli pour le choisir, puis réglez-le ici.${el?'':' (Cet élément n\'est pas visible dans la vue actuelle.)'}</p>
    <h5>Position et proportions</h5>${num('x','Horizontal (px)',1,p.x||0)}${num('y','Vertical (px)',1,p.y||0)}
    ${rng('s','Taille',10,400,5,p.s??100,' %')}${rng('r','Rotation',-180,180,1,p.r||0,'°')}
    ${v?'':`<h5>Texte</h5><div class="edrow"><label>Police</label><select data-k="ff">${FONTS.map(([f,l])=>`<option value='${f}'${(p.ff||'')===f?' selected':''}>${l}</option>`).join('')}</select></div>
@@ -2103,24 +2105,19 @@ $('#edTheme').addEventListener('click',async e=>{const pr=e.target.closest('[dat
   if(e.target.id==='edResetAll'){DZ={theme:{},el:{}};K={...KDEF};kApply(true);eCss();eCommit();eBuildTheme();eBuildEl()}
   if(e.target.id==='edCopy'){const j=JSON.stringify({design:DZ,reglages:K});try{await navigator.clipboard.writeText(j);$('#edMsg').textContent='Copié : collez-le dans un message.'}catch(_){$('#edMsg').textContent=j}}
   if(e.target.id==='edPaste'){const t=prompt('Collez ici des réglages copiés :');if(!t)return;try{const j=JSON.parse(t);if(j.design)DZ=j.design;if(j.reglages){K={...KDEF,...j.reglages};kApply(true)}eCss();eCommit();eBuildTheme();eBuildEl();$('#edMsg').textContent='Réglages appliqués.'}catch(_){$('#edMsg').textContent='Texte non reconnu.'}}});
-/* poignée : hauteur du panneau (l'appli se réduit au-dessus, rien n'est masqué) */
-{let y0=null,h0=0;const g=$('#edGrip');g.addEventListener('pointerdown',e=>{g.setPointerCapture(e.pointerId);y0=e.clientY;h0=$('#ed').offsetHeight});
- g.addEventListener('pointermove',e=>{if(y0==null)return;const h=Math.max(120,Math.min(innerHeight*.75,h0-(e.clientY-y0)));document.body.style.setProperty('--edh',h+'px')});
- g.addEventListener('pointerup',()=>{y0=null})}
-/* sélection, glissement et pincement directement sur l'appli */
-{const pts=new Map();let drag=null;
- const hit=t=>{for(const g of EGS)if(t.closest&&t.closest(g[2]))return g[0];return null};
- const inApp=t=>!t.closest('#ed')&&!t.closest('#menu');
- document.addEventListener('pointerdown',e=>{if(!EDIT||!inApp(e.target))return;e.preventDefault();e.stopPropagation();
-   pts.set(e.pointerId,[e.clientX,e.clientY]);
-   if(pts.size===1){const id=hit(e.target)||ESEL;if(id!==ESEL)eSelect(id);const p=DZ.el[ESEL]||{};drag={x:e.clientX,y:e.clientY,px:p.x||0,py:p.y||0,moved:false}}
-   else if(pts.size===2){const a=[...pts.values()],p=DZ.el[ESEL]||{};drag={pinch:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1,s0:p.s??100}}},true);
- document.addEventListener('pointermove',e=>{if(!EDIT||!pts.has(e.pointerId)||!drag)return;e.preventDefault();e.stopPropagation();pts.set(e.pointerId,[e.clientX,e.clientY]);
-   if(drag.pinch&&pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);eSet('s',Math.round(Math.max(10,Math.min(400,drag.s0*d/drag.pinch))));return}
-   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;eSet('x',Math.round(drag.px+dx));eSet('y',Math.round(drag.py+dy))},true);
- const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(!EDIT)return;e.stopPropagation();if(!pts.size&&drag){if(drag.moved||drag.pinch){eCommit();eBuildEl()}drag=null}};
- document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
- ['click','touchstart','mousedown','dblclick','wheel'].forEach(ev=>document.addEventListener(ev,e=>{if(EDIT&&inApp(e.target)&&e.target.closest('body')){if(ev!=='wheel'&&ev!=='touchstart')e.preventDefault();if(ev==='touchstart'&&e.cancelable)e.preventDefault();e.stopPropagation()}},{capture:true,passive:false}))}
+/* panneau flottant : on le déplace par sa barre du haut, on le replie avec ▾ ; position mémorisée */
+{const ed=$('#ed');let st=null;
+ try{const p=JSON.parse(localStorage.getItem('f1-edpos')||'null');if(p){ed.style.setProperty('--edx',p.x+'px');ed.style.setProperty('--edy',p.y+'px')}}catch(e){}
+ const start=e=>{if(e.target.closest('button,select,input'))return;e.preventDefault();const r=ed.getBoundingClientRect();st={x:e.clientX-r.left,y:e.clientY-r.top,id:e.pointerId};e.currentTarget.setPointerCapture(e.pointerId)};
+ const move=e=>{if(!st||e.pointerId!==st.id)return;const w=ed.offsetWidth,h=ed.offsetHeight,x=Math.max(4-w+60,Math.min(innerWidth-60,e.clientX-st.x)),y=Math.max(0,Math.min(innerHeight-40,e.clientY-st.y));ed.style.setProperty('--edx',x+'px');ed.style.setProperty('--edy',y+'px');st.last=[x,y]};
+ const end=()=>{if(st?.last)try{localStorage.setItem('f1-edpos',JSON.stringify({x:st.last[0],y:st.last[1]}))}catch(e){}st=null};
+ [$('#edGrip'),ed.querySelector('.edtop')].forEach(h=>{h.addEventListener('pointerdown',start);h.addEventListener('pointermove',move);h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)});
+ $('#edMini').addEventListener('click',()=>{ed.classList.toggle('mini');$('#edMini').textContent=ed.classList.contains('mini')?'▴':'▾'})}
+/* sélection au toucher seulement (rien ne bouge au doigt) ; l'appli ne réagit pas pendant l'édition */
+{const hit=t=>{for(const g of EGS)if(t.closest&&t.closest(g[2]))return g[0];return null};
+ const inApp=t=>t.closest&&!t.closest('#ed')&&!t.closest('#menu');
+ document.addEventListener('pointerdown',e=>{if(!EDIT||!inApp(e.target))return;e.preventDefault();e.stopPropagation();const id=hit(e.target);if(id&&id!==ESEL)eSelect(id)},true);
+ ['pointermove','pointerup','click','touchstart','touchmove','mousedown','dblclick','wheel'].forEach(ev=>document.addEventListener(ev,e=>{if(EDIT&&inApp(e.target)){if(e.cancelable&&ev!=='pointermove'&&ev!=='pointerup')e.preventDefault();e.stopPropagation()}},{capture:true,passive:false}))}
 eCss();
 }
 </script>
