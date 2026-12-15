@@ -350,6 +350,12 @@ body{font-size:16px}
 .lad .lb .tyc{min-width:1.15em;height:1.15em;font-size:.48em;border-width:.22em;margin-left:.3em}
 .lad .lb .tyc{min-width:2.3em;height:2.3em;font-size:.5em;border-width:.42em}
 .lad .lb em{font-size:.5em}
+#v-ladder,#v-hist{touch-action:none;user-select:none;-webkit-user-select:none}
+.lreset{position:absolute;top:6px;right:12px;z-index:4;font:600 13px Inter,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:15px;min-height:30px;padding:0 12px;cursor:pointer}
+.lad .off .dot{opacity:.35}
+.more{position:absolute;right:12px;font:500 12px Inter,sans-serif;color:var(--mute,#888);pointer-events:none}
+.more.up{top:2px}.more.dn{bottom:2px}
+.lad .off .lb{opacity:.6}
 </style>
 
 <header class="hdr">
@@ -363,6 +369,7 @@ body{font-size:16px}
   <section class="view" id="view">
     <div class="vbar" id="vbar" hidden><div class="vtools" id="vtools"></div></div>
     <div class="vchart" id="vchart" hidden><div class="ttip" id="vtip"></div><button type="button" class="zreset" id="zreset" hidden>Tout voir</button></div>
+    <button type="button" class="lreset" id="lreset" hidden>Échelle auto</button>
     <div class="vpane" id="v-ladder"></div>
     <div class="vpane" id="v-hist" hidden></div>
     <div class="vpane" id="v-map" hidden><div class="mapmsg" id="mapmsg"></div></div>
@@ -1374,7 +1381,7 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-const CAP={hist:'La même échelle, avec la trace des derniers tours : à droite maintenant, à gauche le passé. Pincer pour voir plus ou moins loin.',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader à cet instant, à l\'échelle. Cercle vert : à moins d\'une seconde de la voiture devant.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+const CAP={hist:'L\'échelle avec la trace des derniers tours. Pincer en hauteur : zoom sur les écarts ; en largeur : plus ou moins de passé.',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader, jusqu\'à 15 s. Pincer ou glisser pour régler l\'échelle ; double-toucher pour revenir.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
 $('#cap').textContent=CAP.ladder;
 function setView(v){VIEW=v;$('#cap').textContent=CAP[v]||'';
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
@@ -1403,23 +1410,29 @@ function renderLad(box,rows,force,hist){
   const hasI=TM&&Object.keys(TM.I||{}).length>0,lapT=median(P.m.filter(Number.isFinite))||90,lead=rows[0]?.d;
   const sg=(d,t)=>{if(d===lead&&t>=T-1)return 0;if(hasI){const q=lastAt(smGap(d.n),t);if(q&&t-q[0]<30)return Math.max(0,q[1])}
     let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;l=Math.max(1,l-1);const L=P.ord[l]?.[0];return L&&P.end(d.n,l)!=null?Math.max(0,P.end(d.n,l)-P.end(L.n,l)):null};
-  const list=(hist?rows.slice(0,10):rows).map((r,i)=>{const g=i===0?0:hist?sg(r.d,T):(typeof r.gap==='number'?Math.max(0,r.gap):null);
+  let list=rows.map((r,i)=>{const g=i===0?0:hist?sg(r.d,T):(typeof r.gap==='number'?Math.max(0,r.gap):null);
     const g1=i===0?null:sg(r.d,T-lapT),tr=g!=null&&g1!=null&&T>lapT*1.5&&!inPit(r.d.n,T)&&!inPit(r.d.n,T-lapT)?g-g1:null;return {r,i,d:r.d,g,tr}});
+  const key=hist?'hist':'ladder',Z=GZ[key],gmx=Math.max(0,...list.filter(o=>o.g!=null).map(o=>o.g));
+  const lo=Z?Z[0]:0,hi=Z?Z[1]:Math.max(hist?2:3,Math.min(GDEF,gmx*1.06));let nUp=0,nDn=0;
+  if(hist){const ab=list.filter(o=>o.g!=null&&o.g<lo-1e-6),be=list.filter(o=>o.g==null||o.g>hi+1e-6),inn=list.filter(o=>!ab.includes(o)&&!be.includes(o));
+    nUp=Math.max(0,ab.length-1);nDn=Math.max(0,be.length-2);list=ab.slice(-1).concat(inn,be.slice(0,2))}
   const num=list.filter(o=>o.g!=null),out=list.filter(o=>o.g==null);
-  const LH=Math.max(19,Math.min(hist?46:34,Math.floor((H-28)/Math.max(1,list.length))));lad.style.setProperty('--lh',LH+'px');
+  const LH=Math.max(19,Math.min(hist?46:34,Math.floor((H-28-(nUp?18:0)-(nDn?18:0))/Math.max(1,list.length))));lad.style.setProperty('--lh',LH+'px');
   const lw=hist?Math.round(Math.min(W*0.5,LH*7.6)):0,dx=hist?W-lw-4:Math.round(LH*1.6+34),lf=hist?Math.min(LH*.86,lw/9.6):LH*.86;
   lad.style.setProperty('--dx',dx+'px');lad.style.setProperty('--lf',lf.toFixed(1)+'px');
-  const gmax=Math.max(hist?2:3,...num.map(o=>o.g))*1.06,y0=16,y1=H-14-out.length*LH-(out.length?10:0),Y=g=>y0+Math.max(0,g)/gmax*(y1-y0);
-  const step=[0.5,1,2,5,10,20,30,60].find(k=>gmax/k<=6)||120,gk=String(Math.round(gmax*10))+'|'+H+'|'+W;
+  const above=num.filter(o=>o.g<lo-1e-6),below=num.filter(o=>o.g>hi+1e-6),inside=num.filter(o=>o.g>=lo-1e-6&&o.g<=hi+1e-6),bot=below.concat(out);
+  const y0=16+(nUp?18:0)+(above.length?above.length*LH+8:0),y1=H-14-(nDn?18:0)-bot.length*LH-(bot.length?10:0),Y=g=>y0+(g-lo)/Math.max(.1,hi-lo)*(y1-y0);
+  box._geo={y0,y1,lo,hi,dx,key};{let m=box.querySelector('.more');if(!m){box.insertAdjacentHTML('beforeend','<div class="more up"></div><div class="more dn"></div>')}const u=box.querySelector('.more.up'),dn=box.querySelector('.more.dn');u.textContent=nUp?`↑ ${nUp} pilote${nUp>1?'s':''} devant · glisser vers le bas`:'';dn.textContent=nDn?`↓ ${nDn} pilote${nDn>1?'s':''} derrière · glisser vers le haut`:'';u.hidden=!nUp;dn.hidden=!nDn}if(VIEW===key){const lr=$('#lreset');lr.hidden=!Z;lr.style.left=hist?'12px':'auto';lr.style.right=hist?'auto':'12px'}
+  const gmax=hi,step=[0.1,0.2,0.5,1,2,5,10,20,30,60].find(k=>(hi-lo)/k<=6)||120,gk=[lo,hi,H,W,above.length,bot.length].join('|');
   if(force||lad.dataset.gk!==gk){lad.querySelectorAll('.ax,.gl0').forEach(e=>e.remove());lad.dataset.gk=gk;
-    for(let v=0;v<=gmax;v+=step)lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px;${hist?`right:${W-dx}px`:''}"></div><div class="ax" style="top:${Y(v)}px">${v===0?'0':fr(v,v%1?1:0)} s</div>`)}
-  const pos=num.map(o=>({o,y:Y(o.g)}));out.forEach((o,k)=>pos.push({o,y:y1+10+LH/2+k*LH,lap:true}));
+    for(let v=Math.ceil(lo/step-1e-9)*step;v<=hi+1e-9;v+=step)lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px;${hist?`right:${W-dx}px`:''}"></div><div class="ax" style="top:${Y(v)}px">${Math.abs(v)<1e-9?'0':fr(v,step<1?1:0)} s</div>`)}
+  const pos=above.map((o,k)=>({o,y:16+(nUp?18:0)+LH/2+k*LH,off:true})).concat(inside.map(o=>({o,y:Y(o.g)})));bot.forEach((o,k)=>pos.push({o,y:y1+10+LH/2+k*LH,lap:o.g==null,off:o.g!=null}));
   let ly=-1e9;pos.forEach(p=>{p.ly=Math.max(p.y,ly+LH);ly=p.ly});let lim=H-8;for(let k=pos.length-1;k>=0;k--){pos[k].ly=Math.min(pos[k].ly,lim);lim=pos[k].ly-LH}
   const seen=new Set(),lapNow=Math.min(P.N,(rows[0]?.done||0)+1);
   pos.forEach((p,k)=>{const d=p.o.d,id=d.n,i=p.o.i;seen.add(String(id));let el=E[id];
     if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lk"></span><span class="lb"></span>`;lad.appendChild(el);E[id]=el}
     const ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&p.o.g-ahead.o.g<1&&!inPit(id,T)&&!inPit(ahead.o.d.n,T);
-    el.style.transform=`translateY(${p.y}px)`;el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att);
+    el.style.transform=`translateY(${p.y}px)`;el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att&&!p.off);el.classList.toggle('off',!!p.off);
     const off=p.ly-p.y,pit=inPit(id,T),ty=P.tyre(id,lapNow),tr=p.o.tr;
     el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
     const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.visibility=Math.abs(off)>3?'visible':'hidden';
@@ -1432,12 +1445,12 @@ function renderLad(box,rows,force,hist){
   for(let l=1,a=null;l<=P.N+1;l++){const on=l<=P.N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const xa=Math.max(x0,X(lapStart(a))),xb=Math.min(dx,X(l<=P.N?lapStart(l):TEND));if(xb>xa)sv+=`<rect x="${xa}" y="${y0-8}" width="${xb-xa}" height="${y1-y0+16}" fill="var(--sc)" opacity=".16"/>`;a=null}}
   let lx=-99;for(let l=1;l<=P.N;l++){const t=lapStart(l);if(t>t0&&t<=T){const x=X(t);sv+=`<line x1="${x}" x2="${x}" y1="${y0-8}" y2="${y1+8}" stroke="var(--faint)"/>`;if(dx-x>26&&x-lx>34){sv+=`<text x="${x+3}" y="${H-4}">T${l}</text>`;lx=x}}}
   const hot=new Set(num.slice(0,3).map(o=>o.d));if(hitD)hot.add(hitD);
-  num.slice().reverse().forEach(o=>{const d=o.d,pts=[];
+  inside.slice().reverse().forEach(o=>{const d=o.d,pts=[];
     const n=Math.max(12,Math.min(240,Math.round(win/4)));for(let k=0;k<=n;k++){const t=t0+(T-t0)*k/n;if(inPit(d.n,t)){pts.push(null);continue}const v=sg(d,t);pts.push(v==null?null:[t,v])}
     let p='',on=false;pts.forEach(q=>{if(!q){on=false;return}p+=(on?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1);on=true});
     if(p)sv+=`<path d="${p}" fill="none" stroke="${col(d.col)}" stroke-width="${hot.has(d)?3.4:2.2}" stroke-linejoin="round" stroke-linecap="round" opacity="${hot.has(d)?1:.5}"/>`});
-  box.querySelector('svg.trails').innerHTML=sv}
-$('#v-ladder').addEventListener('click',e=>{const c=e.target.closest('.car');if(!c)return;FOCUS=+c.dataset.n;setView('focus')});
+  box.querySelector('svg.trails').innerHTML=`<defs><clipPath id="hc"><rect x="0" y="${y0-8}" width="${dx}" height="${y1-y0+16}"/></clipPath></defs><g clip-path="url(#hc)">${sv}</g>`}
+$('#v-ladder').addEventListener('click',e=>{if($('#v-ladder')._moved)return;const c=e.target.closest('.car');if(!c)return;FOCUS=+c.dataset.n;setView('focus')});
 
 /* ---------- Historique : l'échelle des écarts, avec la trace du passé à gauche ---------- */
 let HWIN=null,SMG=null;
@@ -1445,13 +1458,24 @@ function smGap(n){/* écart au leader lissé sur 16 s, hors passages au stand (n
   SMG??={};if(SMG[n])return SMG[n];const a=(TM?.I?.[n]||[]).filter(q=>q[0]>=0&&typeof q[1]==='number'&&!inPit(n,q[0])),o=[];let j=0,sum=0;
   for(let i=0;i<a.length;i++){if(i&&a[i][0]-a[i-1][0]>12){j=i;sum=0}sum+=a[i][1];while(a[i][0]-a[j][0]>16){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SMG[n]=o}
 function drawHist(rows,force){if(VIEW==='hist'&&P)renderLad($('#v-hist'),rows,force,true)}
-{const box=$('#v-hist'),pts=new Map();let pin=null,lastTap=0;
+const GZ={ladder:null,hist:null},GDEF=15;
+function setGZ(key,lo,hi){const span=Math.max(0.5,hi-lo);lo=Math.max(0,lo);hi=lo+span;GZ[key]=span>=200?null:[lo,hi];const r=stateAt(T).rows;drawLadder(r,true);drawHist(r,true)}
+function gestures(box,key){const pts=new Map();let pin=null,pan=null,lastTap=0;
   const full=()=>Math.max(60,T),setW=w=>{HWIN=Math.max(30,Math.min(full(),w));drawHist(stateAt(T).rows,true)};
-  box.addEventListener('wheel',e=>{e.preventDefault();setW((HWIN||270)*(e.deltaY>0?1.25:0.8))},{passive:false});
-  box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,e.clientX);if(pts.size===2){const x=[...pts.values()];pin={d:Math.max(10,Math.abs(x[0]-x[1])),w:HWIN}}
-    else{const n=performance.now();if(n-lastTap<300){const d3=3*(median(P.m.filter(Number.isFinite))||90);setW(HWIN>=full()*0.95?d3:full())}lastTap=n}});
-  box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e.clientX);if(pin&&pts.size===2){const x=[...pts.values()];setW(pin.w*pin.d/Math.max(10,Math.abs(x[0]-x[1])))}});
-  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)}
+  const cur=()=>{const g=box._geo;return g?[g.lo,g.hi]:[0,GDEF]},gy=cy=>{const g=box._geo,r=box.getBoundingClientRect();return g?g.lo+(cy-r.top-g.y0)/Math.max(1,g.y1-g.y0)*(g.hi-g.lo):0};
+  box.addEventListener('wheel',e=>{e.preventDefault();if(key==='hist'&&(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))){setW((HWIN||270)*((e.deltaX||e.deltaY)>0?1.25:0.8));return}
+    const [lo,hi]=cur(),k=e.deltaY>0?1.25:0.8,c=gy(e.clientY);setGZ(key,c-(c-lo)*k,c+(hi-c)*k)},{passive:false});
+  box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);box._moved=false;
+    if(pts.size===2){const p=[...pts.values()],dxp=Math.abs(p[0][0]-p[1][0]),dyp=Math.abs(p[0][1]-p[1][1]);pin={vert:dyp>=dxp,d:Math.max(20,dyp>=dxp?dyp:dxp),z:cur(),c:gy((p[0][1]+p[1][1])/2),w:HWIN};pan=null}
+    else{pan={y:e.clientY,x:e.clientX,z:cur()};const n=performance.now();if(n-lastTap<300){GZ[key]=null;if(key==='hist')HWIN=null;setGZ(key,0,1e9)}lastTap=n}});
+  box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pin&&pts.size===2){const p=[...pts.values()],d=Math.max(20,pin.vert?Math.abs(p[0][1]-p[1][1]):Math.abs(p[0][0]-p[1][0])),k=pin.d/d;box._moved=true;
+      if(pin.vert){const [lo,hi]=pin.z;setGZ(key,pin.c-(pin.c-lo)*k,pin.c+(hi-pin.c)*k)}else if(key==='hist')setW(pin.w*k);return}
+    if(pan){const dy=e.clientY-pan.y;if(Math.abs(dy)>8||Math.abs(e.clientX-pan.x)>8)box._moved=true;
+      if(Math.abs(dy)>8){const g=box._geo,[lo,hi]=pan.z,dg=-dy/Math.max(1,(g?g.y1-g.y0:300))*(hi-lo);setGZ(key,lo+dg,hi+dg)}}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size)pan=null};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)}
+gestures($('#v-ladder'),'ladder');gestures($('#v-hist'),'hist');
+$('#lreset').addEventListener('click',()=>{const k=VIEW==='hist'?'hist':'ladder';GZ[k]=null;setGZ(k,0,1e9)});
 
 /* ---------- Carte du circuit : positions GPS OpenF1 (~4 par seconde), par tranches de 2 minutes ---------- */
 const MAP={sk:null,outline:null,ch:{},busy:new Set(),err:null},CHS=120;
