@@ -1442,7 +1442,8 @@ function renderLad(box,rows,force,hist){
   let GH=null;
   if(!hist&&SELD!=null){const sel=list.find(o=>o.d.n===SELD);
     if(sel){const L=pitLoss();if(sel.g!=null&&!inPit(SELD,T)){const gg=sel.g+L.v,oth=list.filter(o=>o!==sel&&o.g!=null).sort((a,b)=>a.g-b.g),ah=oth.filter(o=>o.g<=gg),bh=oth.filter(o=>o.g>gg);GH={sel,gg,L,pos:ah.length+1,a:ah[ah.length-1],b:bh[0]}}else GH={sel,L,pit:true}}}
-  const key=hist?'hist':'ladder',Z=GZ[key],gmx=Math.max(0,GH?.gg||0,...list.filter(o=>o.g!=null&&o.g<=GDEF).map(o=>o.g));
+  const key=hist?'hist':'ladder',Z=GZ[key],jump=Math.abs(T-(box._aht??T))>120,mem=jump||!box._mem?new Set():box._mem;list.forEach(o=>{if(o.g==null||o.g>GDEF*1.25)mem.delete(o.d.n);else if(o.g<=GDEF)mem.add(o.d.n)});box._mem=mem;
+  const gmx=Math.max(0,GH?.gg||0,...list.filter(o=>o.g!=null&&mem.has(o.d.n)).map(o=>o.g));
   const lo=Z?Z[0]:0,hi=Z?Z[1]:autoHi(box,gmx);let nUp=0,nDn=0;
   const GI=list.map(o=>o.g);
   {const ab=list.filter(o=>o.g!=null&&o.g<lo-1e-6),be=list.filter(o=>o.g==null||o.g>hi+1e-6),inn=list.filter(o=>!ab.includes(o)&&!be.includes(o));
@@ -1492,9 +1493,10 @@ function renderLad(box,rows,force,hist){
   const hot=new Set(num.slice(0,3).map(o=>o.d));if(hitD)hot.add(hitD);
   const shown=new Set(inside.map(o=>o.d));
   rows.slice(1).reverse().map(r=>({d:r.d})).concat(rows[0]?[{d:rows[0].d}]:[]).forEach(o=>{const d=o.d,pts=[];
-    const n=Math.max(12,Math.min(240,Math.round(win/4)));for(let k=0;k<=n;k++){const t=t0+(T-t0)*k/n;if(inPit(d.n,t)){pts.push(null);continue}const v=sg(d,t);pts.push(v==null?null:[t,v])}
+    const dt=Math.max(4,Math.ceil(win/240/4)*4),ts=[t0];for(let t=Math.ceil(t0/dt+1e-9)*dt;t<T;t+=dt)ts.push(t);ts.push(T);
+    ts.forEach(t=>{if(inPit(d.n,t)){pts.push(null);return}const v=sg(d,t);pts.push(v==null?null:[t,v])});
     let p='',on=false;pts.forEach(q=>{if(!q){on=false;return}p+=(on?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1);on=true});
-    if(p)sv+=`<path d="${p}" fill="none" stroke="${col(d.col)}" stroke-width="${hot.has(d)?3.4:2.2}" stroke-linejoin="round" stroke-linecap="round" opacity="${hot.has(d)?1:shown.has(d)?.5:.22}"/>`});
+    if(p)sv+=`<path d="${p}" fill="none" stroke="${col(d.col)}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`});
   box.querySelector('svg.trails').innerHTML=`<defs><clipPath id="hc"><rect x="0" y="${y0-8}" width="${dx}" height="${y1-y0+16}"/></clipPath></defs><g clip-path="url(#hc)">${sv}</g>`}
 $('#v-ladder').addEventListener('click',e=>{const b=$('#v-ladder');if(b._moved)return;const c=e.target.closest('.car'),n=c?+c.dataset.n:null;SELD=(n==null||n===SELD)?null:n;b._ahi=null;drawLadder(stateAt(T).rows,false)});
 
@@ -1507,8 +1509,11 @@ function drawHist(rows,force){if(VIEW==='hist'&&P)renderLad($('#v-hist'),rows,fo
 const GZ={ladder:null,hist:null},GDEF=20;
 /* échelle auto : paliers ronds + hystérésis, pour qu'elle ne bouge pas à chaque instant */
 const HSTEPS=[2,3,4,5,6,8,10,12,15,20,25,30,40,50,60];
-function autoHi(box,g){const need=g*1.08+0.2,c=HSTEPS.find(v=>v>=need)||GDEF,p=box._ahi;
-  const h=p==null||c>p||g<p*0.55||Math.abs(T-(box._aht??T))>120?c:p;box._ahi=h;box._aht=T;return h}
+function autoHi(box,g){const need=g*1.08+0.2,c=HSTEPS.find(v=>v>=need)||HSTEPS[HSTEPS.length-1],p=box._ahi,jump=Math.abs(T-(box._aht??T))>120;let h;
+  if(p==null||jump||c>p){h=c;box._shr=null}
+  else if(c<p&&g<p*0.6){box._shr??=T;h=T-box._shr>45?c:p;if(h===c)box._shr=null}
+  else{h=p;box._shr=null}
+  box._ahi=h;box._aht=T;return h}
 function setGZ(key,lo,hi){const span=Math.max(0.5,hi-lo);lo=Math.max(0,lo);hi=lo+span;GZ[key]=span>=200?null:[lo,hi];const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}
 function gestures(box,key){const pts=new Map();let pin=null,pan=null,lastTap=0;
   const full=()=>Math.max(60,T),setW=w=>{HWIN=Math.max(30,Math.min(full(),w));drawHist(stateAt(T).rows,true)};
