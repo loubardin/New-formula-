@@ -360,6 +360,8 @@ body{font-size:16px}
 .more{position:absolute;right:12px;font:500 12px Inter,sans-serif;color:var(--mute,#888);pointer-events:none}
 .more.up{top:2px}.more.dn{bottom:2px}
 .lad .off .lb{opacity:.6}
+.lad .lb u.iv{text-decoration:none;font:600 .6em Inter,sans-serif;color:var(--ink);background:#eceef1;border-radius:1em;padding:.15em .5em;margin-left:.4em;vertical-align:.15em;white-space:nowrap}
+.lad .lb u.iv.close{background:#dcf5e3;color:#0b7a33}
 </style>
 
 <header class="hdr">
@@ -1418,11 +1420,12 @@ function renderLad(box,rows,force,hist){
     const g1=i===0?null:sg(r.d,T-lapT),tr=g!=null&&g1!=null&&T>lapT*1.5&&!inPit(r.d.n,T)&&!inPit(r.d.n,T-lapT)?g-g1:null;return {r,i,d:r.d,g,tr}});
   const key=hist?'hist':'ladder',Z=GZ[key],gmx=Math.max(0,...list.filter(o=>o.g!=null&&o.g<=GDEF).map(o=>o.g));
   const lo=Z?Z[0]:0,hi=Z?Z[1]:autoHi(box,gmx);let nUp=0,nDn=0;
+  const GI=list.map(o=>o.g);
   {const ab=list.filter(o=>o.g!=null&&o.g<lo-1e-6),be=list.filter(o=>o.g==null||o.g>hi+1e-6),inn=list.filter(o=>!ab.includes(o)&&!be.includes(o));
     nUp=ab.length;nDn=be.length;list=inn}
   let num=list.filter(o=>o.g!=null),out=list.filter(o=>o.g==null);
   const LH=Math.max(19,Math.min(hist?46:34,Math.floor((H-28-(Z?34:nUp?18:0)-(nDn?18:0))/Math.max(1,list.length))));lad.style.setProperty('--lh',LH+'px');
-  const lf=hist?Math.max(13,Math.min(18,LH*.6)):LH*.86,lw=hist?Math.round(Math.min(W*0.46,lf*9.2+lf*.9+8)):0,dx=hist?W-lw-4:Math.round(LH*1.6+34),RH=hist?Math.round(lf*1.5):LH;
+  const lf=hist?Math.max(13,Math.min(18,LH*.6)):Math.max(12,Math.min(LH*.86,(W-LH*2.6-42)/14)),lw=hist?Math.round(Math.min(W*0.55,lf*11.8+lf*.9+8)):0,dx=hist?W-lw-4:Math.round(LH*1.6+34),RH=hist?Math.round(lf*1.5):LH;
   lad.style.setProperty('--dx',dx+'px');lad.style.setProperty('--lf',lf.toFixed(1)+'px');
   const above=num.filter(o=>o.g<lo-1e-6),below=num.filter(o=>o.g>hi+1e-6),inside=num.filter(o=>o.g>=lo-1e-6&&o.g<=hi+1e-6),bot=below.concat(out);
   const tp=Z?34:(nUp?18:0),y0=16+tp+(above.length?above.length*RH+8:0),y1=H-14-(nDn?18:0)-bot.length*RH-(bot.length?10:0),Y=g=>y0+(g-lo)/Math.max(.1,hi-lo)*(y1-y0);
@@ -1443,7 +1446,7 @@ function renderLad(box,rows,force,hist){
     const off=p.ly-p.y,pit=inPit(id,T),ty=P.tyre(id,lapNow),tr=p.o.tr;
     el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
     const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.visibility=Math.abs(off)>3?'visible':'hidden';
-    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(p.o.g)}</small>${tr!=null&&Math.abs(tr)>=0.1?`<b class="tr ${tr<0?'up':'dn'}">${tr<0?'▲':'▼'}${fr(Math.abs(tr))}</b>`:''}${ty?`<i class="tyc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')}">${ty.age}</i>`:''}${pit?'<em>stand</em>':''}`});
+    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(p.o.g)}</small>${i>0&&GI[i]!=null&&GI[i-1]!=null?`<u class="iv${GI[i]-GI[i-1]<1?' close':''}">↑ ${fr(Math.max(0,GI[i]-GI[i-1]))}</u>`:''}${tr!=null&&Math.abs(tr)>=0.1?`<b class="tr ${tr<0?'up':'dn'}">${tr<0?'▲':'▼'}${fr(Math.abs(tr))}</b>`:''}${ty?`<i class="tyc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')}">${ty.age}</i>`:''}${pit?'<em>stand</em>':''}`});
   Object.keys(E).forEach(k=>{if(!seen.has(k)){E[k].remove();delete E[k]}});
   if(!hist)return;
   /* traînées : écart lissé sur la fenêtre choisie, interrompues seulement pendant un arrêt */
