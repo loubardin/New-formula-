@@ -376,6 +376,32 @@ body{font-size:16px}
 .gcard strong{font-weight:800}
 .gcard small{display:block;margin-top:5px;font-size:12px;opacity:.7}
 @keyframes gcin{from{opacity:0;transform:translateY(12px)}}
+/* ===== Passe graphique : le poids du trait suit l'importance de l'info =====
+   1. essentiel (qui, à quelle distance de celui devant) : condensé gras, encre pleine
+   2. utile (écart au leader, place)                    : moyen, gris foncé
+   3. contexte (tendance, pneus, axes, grille)          : petit, fin, gris clair
+   Chiffres à chasse fixe : ils ne dansent plus pendant la lecture. */
+:root{--line:#eceef1;--grey:#c9ced5;--mute:#5f6672;--mute2:#9aa1ab}
+.lad,.lad *,.tick,.lapbox{font-variant-numeric:tabular-nums}
+.cap{font-size:12.5px;line-height:1.3;color:var(--mute2);margin-top:4px}
+.lad .ax{font:500 10.5px Inter,sans-serif;color:var(--mute2);letter-spacing:.02em}
+.lad .gl0{height:0;background:none;border-top:1px solid var(--line)}
+.lad .lb{font-weight:700;letter-spacing:.01em;color:var(--ink)}
+.lad .lb>span:first-child{font-weight:600;font-size:.74em;margin-right:.12em;vertical-align:.08em}
+.lad .lb small{font:500 .54em Inter,sans-serif;color:var(--mute);margin-left:.5em;vertical-align:.12em}
+.lad .lb u.iv{font:700 .54em Inter,sans-serif;background:none;color:var(--ink);border:1.5px solid var(--line);padding:.1em .45em;margin-left:.45em;vertical-align:.12em}
+.lad .lb u.iv.close{background:#e3f5e9;border-color:#e3f5e9;color:#0a7a32}
+.lad .lb .tr{font:600 .46em Inter,sans-serif;margin-left:.5em;vertical-align:.2em;opacity:.9}
+.lad .lb .tyc{font:600 .4em Inter,sans-serif;min-width:2.3em;height:2.3em;border-width:.22em;color:var(--mute);margin-left:.7em;vertical-align:.1em}
+.lad .lb em{font:600 .46em Inter,sans-serif;vertical-align:.2em}
+.lad .dot{width:calc(var(--lf)*.8);height:calc(var(--lf)*.8);margin:calc(var(--lf)*-.4) 0 0 calc(var(--lf)*-.4);border:2px solid var(--bg);box-sizing:content-box}
+#v-hist .lad .dot{width:calc(var(--lf)*1.05);height:calc(var(--lf)*1.05);margin:calc(var(--lf)*-.525 - 2px) 0 0 calc(var(--lf)*-.525 - 2px)}
+.lad .att .dot{box-shadow:0 0 0 2px var(--grn)}
+.lad .car.sel .dot{box-shadow:0 0 0 2.5px var(--ink)}
+.lad .lk{border-color:var(--grey)}
+.lad .off .lb,.lad .off .dot{opacity:.45}
+.more{font:500 11px Inter,sans-serif;color:var(--mute2)}
+.lad .lb .tr.sm{color:var(--mute2)!important;font-weight:500}
 </style>
 
 <header class="hdr">
@@ -1401,7 +1427,7 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-const CAP={hist:'L\'échelle avec la trace des derniers tours. Pincer en hauteur : zoom sur les écarts ; en largeur : plus ou moins de passé.',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart avec le leader. Toucher un pilote : où ressortirait-il s\'il s\'arrêtait maintenant ? Pincer ou glisser : régler l\'échelle.',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+const CAP={hist:'Écart au leader et son évolution · pincer en hauteur : zoom · en largeur : durée',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart au leader · toucher un pilote : arrêt simulé · pincer : zoom',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
 $('#cap').textContent=CAP.ladder;
 function setView(v){VIEW=v;$('#cap').textContent=CAP[v]||'';
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
@@ -1471,7 +1497,7 @@ function renderLad(box,rows,force,hist){
     const off=p.ly-p.y,pit=inPit(id,T),ty=P.tyre(id,lapNow),tr=p.o.tr;
     el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
     const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.opacity=Math.abs(off)>3?'1':'0';
-    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(p.o.g)}</small>${i>0&&GI[i]!=null&&GI[i-1]!=null?`<u class="iv${GI[i]-GI[i-1]<1?' close':''}">↑ ${fr(Math.max(0,GI[i]-GI[i-1]))}</u>`:''}${tr!=null&&Math.abs(tr)>=0.1?`<b class="tr ${tr<0?'up':'dn'}">${tr<0?'▲':'▼'}${fr(Math.abs(tr))}</b>`:''}${ty?`<i class="tyc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')}">${ty.age}</i>`:''}${pit?'<em>stand</em>':''}`});
+    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span> ${esc(d.code)}<small>${i===0?'leader':p.lap?esc(p.o.r.gap??''):'+'+fr(p.o.g)}</small>${i>0&&GI[i]!=null&&GI[i-1]!=null?`<u class="iv${GI[i]-GI[i-1]<1?' close':''}">↑ ${fr(Math.max(0,GI[i]-GI[i-1]))}</u>`:''}${tr!=null&&Math.abs(tr)>=0.1?`<b class="tr ${tr<0?'up':'dn'}${Math.abs(tr)<0.5?' sm':''}">${tr<0?'▲':'▼'}${fr(Math.abs(tr))}</b>`:''}${ty?`<i class="tyc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')}">${ty.age}</i>`:''}${pit?'<em>stand</em>':''}`});
   Object.keys(E).forEach(k=>{if(!seen.has(k)){E[k].remove();delete E[k]}});
   lad.classList.toggle('fast',!!timer&&SPEEDS[speed][0]>=10);
   if(!hist){lad.classList.toggle('hassel',!!GH);pos.forEach(p=>{const el=E[p.o.d.n];if(!el)return;el.classList.toggle('sel',!!GH&&GH.sel.d===p.o.d);el.classList.toggle('nb',!!GH&&!!(GH.a?.d===p.o.d||GH.b?.d===p.o.d))});
@@ -1496,7 +1522,7 @@ function renderLad(box,rows,force,hist){
     const dt=Math.max(4,Math.ceil(win/240/4)*4),ts=[t0];for(let t=Math.ceil(t0/dt+1e-9)*dt;t<T;t+=dt)ts.push(t);ts.push(T);
     ts.forEach(t=>{if(inPit(d.n,t)){pts.push(null);return}const v=sg(d,t);pts.push(v==null?null:[t,v])});
     let p='',on=false;pts.forEach(q=>{if(!q){on=false;return}p+=(on?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1);on=true});
-    if(p)sv+=`<path d="${p}" fill="none" stroke="${col(d.col)}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`});
+    if(p)sv+=`<path d="${p}" fill="none" stroke="${col(d.col)}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`});
   box.querySelector('svg.trails').innerHTML=`<defs><clipPath id="hc"><rect x="0" y="${y0-8}" width="${dx}" height="${y1-y0+16}"/></clipPath></defs><g clip-path="url(#hc)">${sv}</g>`}
 $('#v-ladder').addEventListener('click',e=>{const b=$('#v-ladder');if(b._moved)return;const c=e.target.closest('.car'),n=c?+c.dataset.n:null;SELD=(n==null||n===SELD)?null:n;b._ahi=null;drawLadder(stateAt(T).rows,false)});
 
