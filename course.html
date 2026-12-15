@@ -236,21 +236,64 @@ ul.wl li{margin-bottom:6px}
 .secs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sec.gain b{color:var(--hot)}
 .secnote{font-size:14px;margin:10px 0 0}
+/* ---------- style épuré ---------- */
+[hidden]{display:none!important}
+:root{--faint:#eef0f2;--grey:#cfd4da;--mute:#7b828c}
+.hd{padding:8px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.racew{position:relative;display:inline-flex;align-items:center;min-width:0}
+.hd select{appearance:none;-webkit-appearance:none;max-width:none;background:none;border:0;padding:0 22px 0 0;min-height:36px;font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--ink);cursor:pointer;text-overflow:ellipsis}
+.racew .car{position:absolute;right:2px;top:50%;transform:translateY(-45%);font-size:14px;color:var(--mute);pointer-events:none}
+.dots{width:40px;height:40px;border-radius:20px;border:0;background:none;font-size:22px;color:var(--mute);cursor:pointer}
+.seg{margin:10px 20px 4px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--faint);border-radius:12px;padding:3px}
+.seg button{appearance:none;border:0;background:none;font:600 14px/1 Inter,sans-serif;color:var(--mute);padding:9px 0;border-radius:9px;cursor:pointer}
+.seg button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+header.hdr{border-bottom:0}
+.src{padding:2px 20px 0}
+.menu{position:absolute;top:calc(52px + env(safe-area-inset-top,0px));right:14px;z-index:12;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column;min-width:180px}
+.menu[hidden]{display:none}
+.menu button,.menu a{appearance:none;border:0;background:none;text-align:left;font:500 16px Inter,sans-serif;color:var(--ink);padding:12px 14px;border-radius:10px;text-decoration:none;cursor:pointer}
+.menu button[aria-current="true"]{background:var(--faint);font-weight:600}
+.vchart svg text{font:12px Inter,sans-serif;fill:var(--mute)}
+.vchart svg text.c{font:700 15px "Barlow Condensed",sans-serif}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pz 1.4s ease-out 2}
+@keyframes pz{from{transform:scale(.4);opacity:.5}to{transform:scale(1.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+.zreset{position:absolute;right:46px;bottom:30px;z-index:3;font:600 12px Inter,sans-serif;background:none;color:var(--mute);border:0;text-decoration:underline;text-underline-offset:3px;min-height:28px;padding:0 4px;cursor:pointer}
+.vbar{padding:0 20px}
+.vtools select{appearance:none;border:0;background:var(--faint);font:600 13px Inter,sans-serif;border-radius:12px;min-height:30px;padding:0 12px}
+.tick{margin:0 20px;padding:12px 0;border-top:1px solid var(--faint);gap:10px;min-height:50px}
+.tick .evdot{width:8px;height:8px;border-radius:4px;flex:none}
+.tick .tl{font:600 13px Inter,sans-serif;color:var(--mute)}
+.tick b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 18px/1.1 "Barlow Condensed",sans-serif}
+.tick .chev{color:var(--mute);font-size:18px}
+.bar{border-top:0}
+.bar .wrap.brow{display:flex;align-items:center;gap:14px;padding:6px 20px calc(12px + env(safe-area-inset-bottom,0px))}
+#play{width:44px;height:44px;min-width:44px;border-radius:22px;border:0;background:var(--ink);color:#fff;font-size:15px;padding:0;flex:none}
+.scrub{flex:1;height:44px}
+.strack{top:20px;height:4px;border:0;border-radius:2px;background:var(--faint);overflow:visible}
+.sfill{background:var(--ink);border-right:0;border-radius:2px}
+.sneut span{opacity:1;background:var(--sc)}
+.sticks{position:absolute;left:0;right:0;top:30px;height:14px}
+.sticks b{position:absolute;bottom:auto;top:0;font:500 11px Inter,sans-serif;color:var(--mute)}
+.sknob{top:13px;width:18px;height:18px;margin-left:-9px;border-radius:9px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.sknob span{display:none;top:-30px;bottom:auto}
+.scrub.drag .sknob span{display:block}
+.lapbox{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.lapbox b{font:700 22px/1 "Barlow Condensed",sans-serif}
+.lapbox button{border:0;background:none;font:600 12px Inter,sans-serif;color:var(--mute);min-height:22px;min-width:0;padding:0;cursor:pointer}
+.filsheet{top:12%}
 </style>
 
 <header class="hdr">
-  <div class="hd">
-    <select id="sess" aria-label="Course"></select>
-    <div class="chips" id="chips" role="tablist" aria-label="Vue">
-      <button role="tab" data-v="lead" aria-selected="true">Tête</button><button role="tab" data-v="focus">Focus</button><button role="tab" data-v="ladder">Échelle</button><button role="tab" data-v="map">Carte</button><button role="tab" data-v="pos">Positions</button><button role="tab" data-v="class">Classement</button><button role="tab" data-v="recit">Récit</button><a class="chip" href="./#saison" target="_top">Saison</a>
-    </div>
-  </div>
+  <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
+  <div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="lead" aria-selected="true">Course</button><button role="tab" data-v="focus">Focus</button><button role="tab" data-v="ladder">Échelle</button><button role="tab" data-v="map">Carte</button></div>
   <div class="src" id="src">Chargement…</div>
 </header>
+<div class="menu" id="menu" hidden><button type="button" data-v="class">Classement</button><button type="button" data-v="recit">Récit</button><button type="button" data-v="pos">Positions</button><a href="./#saison" target="_top">Saison</a></div>
 <main id="pages">
   <section class="view" id="view">
-    <div class="vbar" id="vbar"><div class="vtools" id="vtools"></div><button type="button" class="zreset" id="zreset" hidden>Tout voir</button></div>
-    <div class="vchart" id="vchart"><div class="ttip" id="vtip"></div></div>
+    <div class="vbar" id="vbar"><div class="vtools" id="vtools"></div></div>
+    <div class="vchart" id="vchart"><div class="ttip" id="vtip"></div><button type="button" class="zreset" id="zreset" hidden>Tout voir</button></div>
     <div class="vpane" id="v-ladder" hidden></div>
     <div class="vpane" id="v-map" hidden><div class="mapmsg" id="mapmsg"></div></div>
     <div class="vpane" id="v-class" hidden><div class="wrap">
@@ -270,17 +313,14 @@ ul.wl li{margin-bottom:6px}
   </section>
 </main>
 
-<div class="bar"><div class="wrap">
+<div class="bar"><div class="wrap brow">
+  <button id="play" aria-label="Lecture">▶&#xFE0E;</button>
   <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Moment de la course" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1">
-    <div class="strack"><div class="sneut" id="sneut"></div><div class="sfill" id="sfill"></div><div class="sticks" id="sticks"></div></div>
+    <div class="strack"><div class="sneut" id="sneut"></div><div class="sfill" id="sfill"></div></div><div class="sticks" id="sticks"></div>
     <div class="sknob" id="sknob"><span id="sbub">T –</span></div>
   </div>
-  <div class="ctl">
-    <button id="play" aria-label="Lecture">▶&#xFE0E;</button>
-    <span class="sclock"><span id="sclock">–</span> <span class="status" id="status">–</span></span>
-    <button id="speed" aria-label="Vitesse">×1</button>
-    <button id="fin" aria-label="Aller à l'arrivée">Fin</button>
-  </div>
+  <div class="lapbox"><b id="lapbig">T –</b><button id="speed" aria-label="Vitesse">×1</button></div>
+  <span id="sclock" hidden></span><span class="status" id="status" hidden></span><button id="fin" hidden>Fin</button>
 </div></div>
 
 <div class="def" id="def" hidden role="dialog" aria-live="polite"><b></b><p></p></div>
@@ -803,7 +843,10 @@ async function loadSessions(){
   let ss=(await get('sessions?year='+y+'&session_name=Race')).filter(s=>Date.parse(s.date_start)<now&&!s.is_cancelled);
   if(!ss.length)ss=await get('sessions?year='+(y-1)+'&session_name=Race');
   ss.sort((a,b)=>a.date_start<b.date_start?1:-1);ss.forEach(s=>SES[s.session_key]=s);
-  $('#sess').innerHTML=ss.map(s=>`<option value="${esc(s.session_key)}">${esc(s.circuit_short_name||s.location)} ${esc((s.date_start||'').slice(8,10))}/${esc((s.date_start||'').slice(5,7))}</option>`).join('');
+  const yr=(ss[0]?.date_start||String(y)).slice(0,4),mt=await get('meetings?year='+yr).catch(()=>[]),MN={};
+  mt.forEach(m=>{const n=(m.meeting_name||'').replace(/\s*Grand Prix$/i,'').trim();if(n)MN[m.meeting_key]=n});
+  const nom=s=>MN[s.meeting_key]||s.country_name||s.circuit_short_name||s.location;
+  $('#sess').innerHTML=ss.map(s=>`<option value="${esc(s.session_key)}">${esc(nom(s))}</option>`).join('');
   const want=new URLSearchParams(location.search).get('course');
   if(want&&SES[want]){$('#sess').value=want;return want}
   return ss[0]?.session_key;
@@ -1180,64 +1223,67 @@ const nowT=()=>Math.max(60,T>=TEND?TEND:T);
 function domain(){const hi=nowT();if(!ZW)return [0,hi];const span=Math.min(ZW.b-ZW.a,hi);if(ZW.f)return [Math.max(0,hi-span),hi];const a=Math.max(0,Math.min(ZW.a,hi-span));return [a,a+span]}
 function setZW(a,b){const hi=nowT();let span=Math.max(30,Math.min(b-a,hi));if(span>=hi*0.98){ZW=null}else{a=Math.max(0,Math.min(a,hi-span));ZW={a,b:a+span,f:a+span>=hi-span*0.02}}if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}
 function drawLive(rows,lap,force){
-  if(!P)return;const fin=T>=TEND,done=fin?P.N:Math.max(0,...rows.map(r=>r.done)),L=lastFacts();
+  if(!P)return;const fin=T>=TEND,done=fin?P.N:Math.max(0,...rows.map(r=>r.done)),L=lastFacts(),ev=L[0],evD=ev&&T-ev.at<120?whoOf(ev.title,ev.txt):null;
   const hasI=TM&&Object.keys(TM.I||{}).length>0;
-  const key=Math.floor(T/2)+'|'+(ZW?(ZW.f?'f'+Math.round(ZW.b-ZW.a):ZW.a+','+ZW.b):'')+'|'+L.map(e=>e.at+e.title).join('|')+'|'+VIEW+'|'+LEADX+'|'+FOCUS;if(!force&&key===LIVEKEY)return;LIVEKEY=key;
+  const key=Math.floor(T/2)+'|'+(ZW?(ZW.f?'f'+Math.round(ZW.b-ZW.a):ZW.a+','+ZW.b):'')+'|'+(ev?ev.at:'')+'|'+VIEW+'|'+FOCUS;if(!force&&key===LIVEKEY)return;LIVEKEY=key;
   if(!['lead','focus','pos'].includes(VIEW))return;
   $('#zreset').hidden=!ZW;
   const box=$('#vchart');box.querySelector('svg')?.remove();GT=null;$('#vtip').style.display='none';const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
-  const ds=P.ds,N=P.N,[a,b]=domain(),used=new Set(),styl=d=>{const c=col(d.col),dash=used.has(c);used.add(c);return {c,dash}};
-  const m={l:34,r:36,t:10,b:18},X=t=>m.l+(t-a)/Math.max(1,b-a)*(W-m.l-m.r),inW=t=>t>=a-1&&t<=b+1;
+  const ds=P.ds,N=P.N,[a,b]=domain();
+  const m={l:50,r:46,t:14,b:26},X=t=>m.l+(t-a)/Math.max(1,b-a)*(W-m.l-m.r),inW=t=>t>=a-1&&t<=b+1;
   const te=l=>P.ord[l]?.[0]?P.end(P.ord[l][0].n,l):null;
   const lapAt=t=>{let l=1;while(l<N&&lapStart(l+1)<=t)l++;return l};
-  let s=`<defs><clipPath id="pc"><rect x="${m.l}" y="${m.t-4}" width="${W-m.l-m.r}" height="${H-m.t-m.b+8}"/></clipPath></defs>`,Y,g='';
-  for(let l=1,a0=null;l<=done+1;l++){const on=l<=done&&P.neutral[l];if(on&&a0==null)a0=l;if(!on&&a0!=null){const x0=X(lapStart(a0)),x1=X(l<=N?lapStart(l):TEND);g+=`<rect x="${x0}" y="${m.t-4}" width="${Math.max(3,x1-x0)}" height="${H-m.t-m.b+8}" fill="var(--sc)" opacity=".3"/>`;a0=null}}
-  const vis=[];for(let l=1;l<=Math.max(1,done+1)&&l<=N;l++){const t=lapStart(l);if(t>=a&&t<=b)vis.push(l)}
-  const stp=[1,2,5,10,20,25].find(k=>vis.length/k<=6)||50;vis.filter(l=>l===1||l%stp===0).forEach(l=>s+=`<text x="${X(lapStart(l))}" y="${H-4}" text-anchor="middle">T${l}</text><line x1="${X(lapStart(l))}" x2="${X(lapStart(l))}" y1="${H-m.b}" y2="${H-m.b+3}" stroke="var(--mute)"/>`);
-  if(!fin&&inW(T))g+=`<line x1="${X(T)}" x2="${X(T)}" y1="${m.t-4}" y2="${H-m.b+2}" stroke="var(--hot)" stroke-width="1.5"/>`;
-  const path=(pts,st,w)=>pts.length>1?`<path d="${pts.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('')}" fill="none" stroke="${st.c}" stroke-width="${w}" stroke-linejoin="round"${st.dash?' stroke-dasharray="5 3"':''}/>`:'';
+  const order=rows.map(r=>r.d);let hot=new Set(order.slice(0,3));if(evD)hot.add(evD);
+  let s=`<defs><clipPath id="pc"><rect x="${m.l}" y="${m.t-6}" width="${W-m.l-m.r}" height="${H-m.t-m.b+10}"/></clipPath></defs>`,Y,g='';
+  for(let l=1,a0=null;l<=done+1;l++){const on=l<=done&&P.neutral[l];if(on&&a0==null)a0=l;if(!on&&a0!=null){const x0=X(lapStart(a0)),x1=X(l<=N?lapStart(l):TEND);g+=`<rect x="${x0}" y="${m.t-6}" width="${Math.max(3,x1-x0)}" height="${H-m.t-m.b+10}" fill="var(--sc)" opacity=".18"/>`;a0=null}}
+  /* trois repères de tours : début, milieu, fin de la fenêtre */
+  const vis=[];for(let l=1;l<=Math.max(1,done)&&l<=N;l++){const t=lapStart(l);if(t>=a&&t<=b)vis.push(l)}
+  if(vis.length){const xl=[...new Set([vis[0],vis[Math.floor(vis.length/2)],vis[vis.length-1]])];xl.forEach((l,i)=>s+=`<text x="${X(lapStart(l))}" y="${H-6}" text-anchor="${xl.length>1&&i===0?'start':i===xl.length-1&&xl.length>1?'end':'middle'}">T${l}</text>`)}
+  if(!fin&&inW(T))g+=`<line x1="${X(T)}" x2="${X(T)}" y1="${m.t-6}" y2="${H-m.b+4}" stroke="var(--hot)" stroke-width="1" opacity=".6"/>`;
+  const used=new Set(),sty=d=>{if(!hot.has(d))return {c:'var(--grey)',w:1.3,grey:true};const c=col(d.col),dash=used.has(c);used.add(c);return {c,w:2.6,dash}};
+  /* ligne interrompue pendant un arrêt (trou de plus de 12 s entre deux relevés) */
+  const path=(pts,st)=>{if(pts.length<2)return '';let d='',p=null;pts.forEach(q=>{d+=(p&&q[0]-p[0]<=(hasI&&VIEW!=='pos'?12:1e9)?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1);p=q});
+    return `<path d="${d}" fill="none" stroke="${st.c}" stroke-width="${st.w}" stroke-linecap="round" stroke-linejoin="round"${st.dash?' stroke-dasharray="6 5"':''}/>`};
   const lastIn=pts=>{for(let i=pts.length-1;i>=0;i--)if(pts[i][0]<=b+1)return pts[i];return null};
-  let markY,tipAt;
+  const label=(list,fmt)=>{const ls=list.sort((u,v)=>u.y-v.y);for(let i=1;i<ls.length;i++)ls[i].y=Math.max(ls[i].y,ls[i-1].y+16);return ls.map(l=>`<text class="c" x="${W-m.r+8}" y="${l.y+5}" fill="${l.c}">${esc(l.d.code)}${fmt?fmt(l):''}</text>`).join('')};
+  let vAt,tipAt;
   if(VIEW==='pos'){
     const nD=ds.length;Y=p=>m.t+(p-1)/Math.max(1,nD-1)*(H-m.t-m.b);
-    [1,5,10,15,20].filter(p=>p<=nD).forEach(p=>s+=`<text x="${m.l-5}" y="${Y(p)+3}" text-anchor="end">P${p}</text><line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/>`);
-    const labs=[];
-    ds.forEach(d=>{const st=styl(d),pts=[];for(let l=1;l<=Math.min(done,d.N);l++){const p=P.pos[d.n][l],t=te(l);if(p!=null&&t!=null)pts.push([t,p])}g+=path(pts,st,1.6);
-      const q=lastIn(pts);if(!q||q[0]<a)return;labs.push(d.N<done&&d.N<N&&q===pts[pts.length-1]?`<text x="${X(q[0])+3}" y="${Y(q[1])+3}">✕</text>`:`<text class="c" x="${X(q[0])+4}" y="${Y(q[1])+4}" fill="${st.c}">${esc(d.code)}</text>`)});
-    s+=`<g clip-path="url(#pc)">${g}</g>`+labs.join('');
-    markY=(d,t)=>{const l=Math.min(done,lapAt(t));return d?P.pos[d.n][Math.min(l,d.N)]??null:null};
+    [1,10,20].filter(p=>p<=nD).forEach(p=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--faint)"/><text x="${m.l-10}" y="${Y(p)+4}" text-anchor="end">P${p}</text>`);
+    const ser=ds.map(d=>{const pts=[];for(let l=1;l<=Math.min(done,d.N);l++){const p=P.pos[d.n][l],t=te(l);if(p!=null&&t!=null)pts.push([t,p])}return {d,st:sty(d),pts}});
+    ser.filter(x=>x.st.grey).forEach(x=>g+=path(x.pts,x.st));ser.filter(x=>!x.st.grey).forEach(x=>g+=path(x.pts,x.st));
+    s+=`<g clip-path="url(#pc)">${g}</g>`+label(ser.filter(x=>!x.st.grey).map(x=>{const q=lastIn(x.pts);return q&&q[0]>=a?{d:x.d,c:x.st.c,y:Y(q[1])}:null}).filter(Boolean));
+    vAt=(d,t)=>{const l=Math.min(done,lapAt(t));return P.pos[d.n][Math.min(l,d.N)]??null};
     tipAt=t=>{const l=Math.min(done,lapAt(t));return `<b>Tour ${l} · ${clock(t)}</b><br>`+(P.ord[l]||[]).slice(0,5).map((d,i)=>`P${i+1} ${esc(d.code)}`).join('<br>')}}
   else{
-    /* écart au leader de chaque pilote ; Tête : fenêtre 0..LEADX ; Focus : écart relatif au pilote choisi, ±FOCR */
     const lapGap=(d,l)=>{const Ld=P.ord[l]?.[0];if(!Ld||P.end(d.n,l)==null)return null;return P.end(d.n,l)-P.end(Ld.n,l)};
-    const SMW=16,SM={},sm=d=>{if(SM[d.n])return SM[d.n];const a=(TM.I[d.n]||[]).filter(q=>q[0]>=0&&q[0]<=T&&typeof q[1]==='number'),o=[];let j=0,sum=0;
-      for(let i=0;i<a.length;i++){sum+=a[i][1];while(a[i][0]-a[j][0]>SMW){sum-=a[j][1];j++}o.push([a[i][0],sum/(i-j+1)])}return SM[d.n]=o};
-    const raw=d=>{if(hasI)return sm(d).slice();
-      const o=[];for(let l=1;l<=Math.min(done,d.N);l++){const v=lapGap(d,l),t=te(l);if(v!=null&&t!=null)o.push([t,v])}return o};
+    /* relevés hors stand, lissés sur 16 s */
+    const SMW=16,SM={},sm=d=>{if(SM[d.n])return SM[d.n];const a0=(TM.I[d.n]||[]).filter(q=>q[0]>=0&&q[0]<=T&&typeof q[1]==='number'&&!inPit(d.n,q[0])),o=[];let j=0,sum=0;
+      for(let i=0;i<a0.length;i++){if(i&&a0[i][0]-a0[i-1][0]>12){j=i;sum=0}sum+=a0[i][1];while(a0[i][0]-a0[j][0]>SMW){sum-=a0[j][1];j++}o.push([a0[i][0],sum/(i-j+1)])}return SM[d.n]=o};
+    const raw=d=>{if(hasI)return sm(d);const o=[];for(let l=1;l<=Math.min(done,d.N);l++){const v=lapGap(d,l),t=te(l);if(v!=null&&t!=null)o.push([t,v])}return o};
     const gAt0=(d,t)=>{if(hasI){const q=lastAt(sm(d),t);return q?q[1]:null}return lapGap(d,Math.min(done,lapAt(t)))};
-    const foc=VIEW==='focus'?(P.ds.find(d=>d.n===FOCUS)||rows[0]?.d):null;if(foc)FOCUS=foc.n;
-    const val=(d,t,g)=>foc?(d===foc?0:(()=>{const f=gAt0(foc,t);return f==null?null:g-f})()):g;
-    const lo=foc?-FOCR:0,hi=foc?FOCR:LEADX;
-    const ser=ds.map(d=>{const pts=raw(d).map(q=>[q[0],val(d,q[0],q[1])]).filter(q=>q[1]!=null);return {d,st:styl(d),pts}})
-      .filter(x=>x.d===foc||x.pts.some(p=>p[0]>=a&&p[0]<=b&&p[1]>=lo&&p[1]<=hi));
-    Y=v=>m.t+(v-lo)/(hi-lo)*(H-m.t-m.b);
-    const step=foc?5:LEADX>10?5:LEADX>5?2:1;
-    for(let v=lo;v<=hi+1e-9;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${foc&&v===0?'var(--mute)':'var(--line)'}"/><text x="${m.l-5}" y="${Y(v)+3}" text-anchor="end">${foc?(v>0?'+':v<0?'−':'')+Math.abs(v):v} s</text>`;
-    if(foc)s+=`<text x="${m.l+4}" y="${m.t+10}">devant ${esc(foc.code)}</text><text x="${m.l+4}" y="${H-m.b-4}">derrière ${esc(foc.code)}</text>`;
-    ser.forEach(x=>g+=path(x.pts,x.st,x.d===foc?3.2:2));
-    const labs=ser.map(x=>{const q=lastIn(x.pts);return q&&q[0]>=a&&q[1]>=lo&&q[1]<=hi?{x,X:X(q[0]),y:Y(q[1]),v:q[1]}:null}).filter(Boolean).sort((u,v)=>u.y-v.y);
-    for(let i=1;i<labs.length;i++)labs[i].y=Math.max(labs[i].y,labs[i-1].y+12);
-    s+=`<g clip-path="url(#pc2)">${g}</g>`.replace('pc2','pc')+labs.map(l=>`<text class="c" x="${l.X+4}" y="${l.y+4}" fill="${l.x.st.c}">${esc(l.x.d.code)}${foc&&l.x.d!==foc?` ${l.v>0?'+':'−'}${fr(Math.abs(l.v))}`:''}</text>`).join('');
-    const vAt=(d,t)=>{const g0=gAt0(d,t);return g0==null?null:val(d,t,g0)};
-    markY=(d,t)=>{if(!d)return null;const v=vAt(d,t);return v!=null&&v>=lo&&v<=hi?v:null};
-    tipAt=t=>`<b>Tour ${lapAt(t)} · ${clock(t)}</b><br>`+ser.map(x=>({d:x.d,v:vAt(x.d,t)})).filter(o=>o.v!=null&&o.v>=lo&&o.v<=hi).sort((u,v)=>u.v-v.v).slice(0,8)
-      .map(o=>foc?`${esc(o.d.code)} ${o.d===foc?'référence':(o.v>0?'+':'−')+fr(Math.abs(o.v))+' s'}`:`${esc(o.d.code)} ${o.v<0.05?'en tête':'+'+fr(o.v)+' s'}`).join('<br>')}
-  const railY=H-m.b-10;let hasRail=false;
-  L.slice().reverse().forEach(e=>{const i=L.indexOf(e),d=whoOf(e.title,e.txt),t=Math.max(0,Math.min(T,e.at));if(!inW(t))return;const v=markY(d,t);
-    const cx=X(t)-(b-t<(b-a)*0.02?10:0),cy=v==null?(hasRail=true,railY):Y(v);s+=`<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/><text class="n" x="${cx}" y="${cy+4}" text-anchor="middle">${i+1}</text>`});
+    const foc=VIEW==='focus'?(P.ds.find(d=>d.n===FOCUS)||order[0]):null;if(foc){FOCUS=foc.n;const fs=$('#focsel');if(fs&&+fs.value!==foc.n)fs.value=foc.n}
+    const rel=(d,t,g0)=>{if(!foc)return g0;if(d===foc)return 0;const f=gAt0(foc,t);return f==null?null:g0-f};
+    vAt=(d,t)=>{const g0=gAt0(d,t);return g0==null?null:rel(d,t,g0)};
+    if(foc){/* la référence et ses deux voisins devant et derrière, en couleur */
+      const near=ds.filter(d=>d!==foc).map(d=>({d,v:vAt(d,Math.min(T,b))})).filter(o=>o.v!=null);
+      hot=new Set([foc,...near.filter(o=>o.v<0).sort((u,v)=>v.v-u.v).slice(0,2).map(o=>o.d),...near.filter(o=>o.v>=0).sort((u,v)=>u.v-v.v).slice(0,2).map(o=>o.d)]);if(evD)hot.add(evD)}
+    const ser=ds.map(d=>{const pts=raw(d).map(q=>[q[0],rel(d,q[0],q[1])]).filter(q=>q[1]!=null);return {d,pts}});
+    const hv=ser.filter(x=>hot.has(x.d)).flatMap(x=>x.pts.filter(p=>p[0]>=a&&p[0]<=b).map(p=>Math.abs(p[1])));
+    const nice=v=>[1,2,3,4,5,6,8,10,15,20,30,40,60].find(k=>k>=v)||60;
+    const top=nice(Math.max(foc?3:2,Math.min(60,Math.max(0,...hv)*1.1)));
+    const lo=foc?-top:0,hi=top;Y=v=>m.t+(v-lo)/(hi-lo)*(H-m.t-m.b);
+    (foc?[-top,0,top]:[0,top/2,top]).forEach(v=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${foc&&v===0?'var(--grey)':'var(--faint)'}"/><text x="${m.l-10}" y="${Y(v)+4}" text-anchor="end">${foc?(v===0?esc(foc.code):(v<0?'−':'+')+Math.abs(v)+' s'):(v===0?'Leader':fr(v,v%1?1:0)+' s')}</text>`);
+    const shown=ser.map(x=>({...x,st:sty(x.d)})).filter(x=>!x.st.grey||x.pts.some(p=>p[0]>=a&&p[0]<=b&&p[1]>=lo&&p[1]<=hi));
+    shown.filter(x=>x.st.grey).forEach(x=>g+=path(x.pts,x.st));shown.filter(x=>!x.st.grey).forEach(x=>g+=path(x.pts,x.st));
+    s+=`<g clip-path="url(#pc)">${g}</g>`+label(shown.filter(x=>!x.st.grey).map(x=>{const q=lastIn(x.pts);return q&&q[0]>=a&&q[1]>=lo&&q[1]<=hi?{d:x.d,c:x.st.c,y:Y(q[1]),v:q[1]}:null}).filter(Boolean),foc?(l=>l.d===foc?'':` ${l.v<0?'−':'+'}${fr(Math.abs(l.v))}`):null);
+    tipAt=t=>`<b>Tour ${lapAt(t)} · ${clock(t)}</b><br>`+[...hot].map(d=>({d,v:vAt(d,t)})).filter(o=>o.v!=null).sort((u,v)=>u.v-v.v)
+      .map(o=>foc?`${esc(o.d.code)} ${o.d===foc?'référence':(o.v<0?'−':'+')+fr(Math.abs(o.v))+' s'}`:`${esc(o.d.code)} ${o.v<0.05?'en tête':'+'+fr(o.v)+' s'}`).join('<br>')}
+  /* dernier événement : un point sur la courbe du pilote concerné */
+  if(ev&&evD&&inW(ev.at)){const t=Math.max(0,Math.min(T,ev.at)),v=vAt(evD,t);if(v!=null){const cx=X(t),cy=Y(v),c=col(evD.col);if(cy>=m.t-6&&cy<=H-m.b+4)s+=`<circle class="pulse" cx="${cx}" cy="${cy}" r="11" fill="${c}" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="${c}" stroke="#fff" stroke-width="2"/>`}}
   s+=`<line id="vxh" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" visibility="hidden"/>`;
   GT={X,m,W,a,b,tipAt};
-  box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${VIEW==='lead'?`Pilotes à moins de ${LEADX} s du leader`:VIEW==='focus'?'Écarts autour du pilote choisi':'Positions des pilotes'}, du départ à l'instant du rejeu">${s}</svg>`)}
+  box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${VIEW==='lead'?'Écart au leader':VIEW==='focus'?'Écarts autour du pilote choisi':'Positions des pilotes'}, du départ à l'instant du rejeu">${s}</svg>`)}
 /* toucher : info-bulle ; glisser : revoir le passé ; pincer ou molette : zoom ; double-toucher ou « Tout voir » : tout afficher */
 {const box=$('#vchart'),tip=$('#vtip'),pts=new Map();let pan=null,pinch=null;
   const tAt=x=>{const {m,W,a,b}=GT;return a+(x-m.l)/Math.max(1,W-m.l-m.r)*(b-a)};
@@ -1259,16 +1305,19 @@ function drawLive(rows,lap,force){
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
 function setView(v){VIEW=v;
-  document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));
-  const chart=['lead','focus','pos'].includes(v);$('#vbar').hidden=!chart;$('#view').classList.toggle('tb',chart);$('#vchart').hidden=!chart;$('#v-ladder').hidden=v!=='ladder';$('#v-map').hidden=v!=='map';$('#v-class').hidden=v!=='class';$('#v-recit').hidden=v!=='recit';
+  document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
+  const chart=['lead','focus','pos'].includes(v);$('#vbar').hidden=v!=='focus';$('#view').classList.toggle('tb',v==='focus');$('#vchart').hidden=!chart;$('#v-ladder').hidden=v!=='ladder';$('#v-map').hidden=v!=='map';$('#v-class').hidden=v!=='class';$('#v-recit').hidden=v!=='recit';
   renderTools();if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true);drawLadder(st.rows,true);drawMap(true)}}
 function renderTools(){const t=$('#vtools');
-  if(VIEW==='lead')t.innerHTML=[5,10,20].map(x=>`<button type="button" data-x="${x}" aria-pressed="${LEADX===x}">${x} s</button>`).join('');
-  else if(VIEW==='focus'&&P)t.innerHTML=`<select id="focsel" aria-label="Pilote de référence">${P.ds.slice().sort((a,b)=>a.code<b.code?-1:1).map(d=>`<option value="${d.n}"${d.n===FOCUS?' selected':''}>${esc(d.code)}</option>`).join('')}</select>`;
+  if(VIEW==='focus'&&P)t.innerHTML=`<select id="focsel" aria-label="Pilote de référence">${P.ds.slice().sort((a,b)=>a.code<b.code?-1:1).map(d=>`<option value="${d.n}"${d.n===FOCUS?' selected':''}>${esc(d.code)}</option>`).join('')}</select>`;
   else t.innerHTML=''}
 $('#vtools').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(!b)return;LEADX=+b.dataset.x;renderTools();if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}});
 $('#vtools').addEventListener('change',e=>{if(e.target.id==='focsel'){FOCUS=+e.target.value;if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}});
 document.querySelectorAll('#chips button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+const menuOpen=o=>{$('#menu').hidden=!o;$('#menuBtn').setAttribute('aria-expanded',o)};
+$('#menuBtn').addEventListener('click',e=>{e.stopPropagation();menuOpen($('#menu').hidden)});
+$('#menu').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setView(b.dataset.v);menuOpen(false)});
+document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#menuBtn'))menuOpen(false)});
 
 /* ---------- Échelle des écarts : l'instant, sur toute la hauteur ---------- */
 const LAD={};
@@ -1335,7 +1384,8 @@ new ResizeObserver(()=>{if(P){drawLadder(stateAt(T).rows,true);drawMap(true)}}).
 /* ---------- Le fil : une ligne en bas (dernier événement), ouvert d'un toucher ---------- */
 let TICK=null;
 function renderTick(){const e=EV.filter(x=>x.at<=T&&x.key&&!x.radio).pop(),t=$('#tick'),id=e?e.at+e.title:'';if(id===TICK)return;const fresh=TICK!==null&&id;TICK=id;
-  t.innerHTML=e?`<span class="tl">${e.l?'T'+e.l+' · '+clock(e.at):'Grille'}</span><span class="tt"><b>${esc(e.title)}</b>${esc(e.txt)}</span><span class="more">Fil ▴</span>`:'<span class="tt">Les événements de la course apparaîtront ici.</span><span class="more">Fil ▴</span>';
+  const d=e?whoOf(e.title,e.txt):null;
+  t.innerHTML=e?`<span class="evdot" style="background:${d?col(d.col):'var(--mute)'}"></span><span class="tl">${e.l?'T'+e.l:'Grille'}</span><b>${esc(e.title)}</b><span class="chev">›</span>`:'<b style="font-weight:600;color:var(--mute)">Les événements apparaîtront ici</b><span class="chev">›</span>';
   if(fresh){t.classList.remove('fresh');void t.offsetWidth;t.classList.add('fresh')}}
 $('#tick').addEventListener('click',()=>{$('#filsheet').hidden=false;$('#feed').scrollTo({top:0})});
 $('#tick').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#filsheet').hidden=false}});
@@ -1481,21 +1531,21 @@ $('#fin').addEventListener('click',()=>{if(!P)return;stop();seek(TEND)});
 const lapStart=l=>l<=1?0:(P.ord[l-1]?.[0]?P.end(P.ord[l-1][0].n,l-1):0);
 function buildScrub(){
   if(!P||!TEND)return;const N=P.N,pc=t=>Math.max(0,Math.min(100,t/TEND*100));
-  const step=N>60?10:N>30?10:5,ls=[1];for(let l=step;l<N-step/2;l+=step)ls.push(l);ls.push(N);
-  $('#sticks').innerHTML=ls.map((l,i)=>`<i style="left:${pc(lapStart(l))}%"></i><b class="${i===0?'first':i===ls.length-1?'last':''}" style="left:${i===ls.length-1?100:pc(lapStart(l))}%">T${l}</b>`).join('');
+  const ls=[1,N];
+  $('#sticks').innerHTML=ls.map((l,i)=>`<b class="${i===0?'first':'last'}" style="left:${i===0?0:100}%">T${l}</b>`).join('');
   let h='',a=null;for(let l=1;l<=N+1;l++){const on=l<=N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){h+=`<span style="left:${pc(lapStart(a))}%;width:${Math.max(.6,pc(lapStart(l))-pc(lapStart(a)))}%"></span>`;a=null}}
   $('#sneut').innerHTML=h;const sc=$('#scrub');sc.setAttribute('aria-valuemax',N)}
 function paintScrub(lap){
   const p=TEND?Math.max(0,Math.min(100,T/TEND*100)):0;$('#sfill').style.width=p+'%';$('#sknob').style.left=p+'%';
-  $('#sbub').textContent=T>=TEND?'Arrivée':`T${lap}`;$('#sclock').textContent=T>=TEND?`${P?.N??''} tours · ${clock(TEND)}`:`Tour ${lap} · ${clock(T)}`;
+  $('#sbub').textContent=T>=TEND?'Arrivée':`T${lap}`;$('#lapbig').textContent=T>=TEND?'Arrivée':`T${lap}`;$('#sclock').textContent=T>=TEND?`${P?.N??''} tours · ${clock(TEND)}`:`Tour ${lap} · ${clock(T)}`;
   const b=$('#sbub'),w=$('#scrub').clientWidth,x=p/100*w,bw=b.offsetWidth;b.style.transform=`translateX(${x<bw/2?-x:x>w-bw/2?-(bw-(w-x)):-bw/2}px)`;b.style.left='0';
   $('#scrub').setAttribute('aria-valuenow',lap);$('#scrub').setAttribute('aria-valuetext',T>=TEND?'Arrivée':`Tour ${lap}, ${clock(T)}`)}
 {const sc=$('#scrub');let drag=false,raf=0,want=0;
   const at=e=>{const r=sc.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*TEND};
   const go=()=>{raf=0;seek(want)};
-  sc.addEventListener('pointerdown',e=>{if(!P)return;stop();drag=true;sc.setPointerCapture(e.pointerId);want=at(e);if(!raf)raf=requestAnimationFrame(go)});
+  sc.addEventListener('pointerdown',e=>{if(!P)return;stop();drag=true;sc.classList.add('drag');sc.setPointerCapture(e.pointerId);want=at(e);if(!raf)raf=requestAnimationFrame(go)});
   sc.addEventListener('pointermove',e=>{if(!drag)return;want=at(e);if(!raf)raf=requestAnimationFrame(go)});
-  const end=()=>{drag=false};sc.addEventListener('pointerup',end);sc.addEventListener('pointercancel',end);
+  const end=()=>{drag=false;sc.classList.remove('drag')};sc.addEventListener('pointerup',end);sc.addEventListener('pointercancel',end);
   sc.addEventListener('keydown',e=>{if(!P)return;const cur=stateAt(T).lap;let l=null;
     if(e.key==='ArrowRight'||e.key==='ArrowUp')l=cur+1;else if(e.key==='ArrowLeft'||e.key==='ArrowDown')l=cur-1;else if(e.key==='Home')l=1;else if(e.key==='End'){stop();seek(TEND);e.preventDefault();return}
     if(l==null)return;e.preventDefault();stop();seek(l>P.N?TEND:lapStart(Math.max(1,l)))});
