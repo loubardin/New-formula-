@@ -527,6 +527,21 @@ body{font-size:16px}
 #v-pace .pdot.far,#v-pace .pn.far{opacity:.4}
 #v-pace .pn{font-family:"Barlow Condensed",sans-serif;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 #v-pace .plk{fill:none;stroke-width:1;opacity:.55}
+#v-pace .psel{font:700 13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.rs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.12);display:flex;flex-direction:column;font:13px/1.3 Inter,system-ui,sans-serif;color:var(--ink);padding-bottom:env(safe-area-inset-bottom,0px)}
+.rs[hidden]{display:none}
+.rshd{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 4px;flex:none}.rshd b{font:700 16px "Barlow Condensed",sans-serif}
+.rshd span{display:flex;gap:6px}.rshd button{font:600 12px Inter,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;min-height:28px;padding:0 10px}
+.rshd .ok{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rsb{flex:1;overflow-y:auto;padding:0 12px 10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.rsb h6{margin:8px 0 2px;font:600 10.5px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute2,#9aa1ab)}.rsb h6 small{text-transform:none;font-weight:500}
+.rsrow{display:flex;align-items:center;gap:8px;min-height:34px}.rsrow>span{flex:0 0 30%;font-size:12.5px}
+.rsseg{flex:1;display:flex;background:var(--panel);border-radius:9px;padding:2px;gap:2px}.rsseg button{flex:1;border:0;background:none;font:600 12px Inter,sans-serif;color:var(--mute);border-radius:7px;min-height:28px}
+.rsseg button[aria-pressed="true"]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.rsr{display:flex;align-items:center;gap:8px;min-height:32px}.rsr span{flex:0 0 30%;font-size:12.5px}.rsr input{flex:1;accent-color:var(--ink);margin:0}.rsr output{flex:0 0 58px;text-align:right;font:500 12px Inter,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.rstg{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}.rst{font:600 12px Inter,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:14px;min-height:28px;padding:0 10px}
+.rst[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#rsBtn{font-size:17px!important}
 #v-pace .pf{font-family:Inter,sans-serif;font-weight:700}#v-pace .pf.up{fill:var(--grn)}#v-pace .pf.dn{fill:var(--hot)}#v-pace .pf.eq{fill:var(--mute2,#9aa1ab);font-weight:500}
 </style>
 <style id="ustyle"></style>
@@ -592,7 +607,7 @@ body.editing.edsel .hdr::before{content:"Mode édition · touchez un élément";
 </style>
 
 <header class="hdr">
-  <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="pace" aria-selected="true">Rythme</button><button role="tab" data-v="map">Carte</button></div><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
+  <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="pace" aria-selected="true">Rythme</button><button role="tab" data-v="map">Carte</button></div><button type="button" class="dots" id="rsBtn" aria-label="Réglages">⚙︎</button><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
   <p class="cap" id="cap"></p>
   <div class="src" id="src">Chargement…</div>
 </header>
@@ -645,6 +660,7 @@ body.editing.edsel .hdr::before{content:"Mode édition · touchez un élément";
   <div class="edbody" id="edData" hidden><p class="edhint">Réglages par type de données : ils s'appliquent partout d'un coup.</p><div class="kbody" id="kbody"></div><div class="edfoot"><button type="button" class="edbtn" id="kreset">Réinitialiser la page</button></div></div>
 </section>
 
+<section class="rs" id="rs" hidden aria-label="Réglages"><div class="rshd"><b>Réglages</b><span><button type="button" id="rsReset">Tout réinitialiser</button><button type="button" id="rsOk" class="ok">OK</button></span></div><div class="rsb" id="rsb"></div></section>
 <div class="def" id="def" hidden role="dialog" aria-live="polite"><b></b><p></p></div>
 <div class="shade" id="shade" hidden></div>
 <section class="sheet" id="sheet" hidden aria-label="Détail du duel"><div class="wrap">
@@ -1626,7 +1642,7 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-const CAP={pace:'Hauteur = écart en secondes · trace qui monte = plus rapide que le peloton · ▲▼ : s/tour sur le peloton (3 derniers secteurs)',hist:'Écart au leader et son évolution · pincer en hauteur : zoom · en largeur : durée',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart au leader · toucher un pilote : arrêt simulé · pincer : zoom',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+const CAP={pace:'Hauteur = écart (s) · trace qui monte = plus rapide · ▲▼ = s/tour sur le peloton · toucher un point = détail',hist:'Écart au leader et son évolution · pincer en hauteur : zoom · en largeur : durée',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart au leader · toucher un pilote : arrêt simulé · pincer : zoom',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
 $('#cap').textContent=CAP.pace;
 function setView(v){if(v==='hist'||v==='ladder')v='pace';VIEW=v;$('#cap').textContent=CAP[v]||'';renderZsel();
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
@@ -2190,16 +2206,23 @@ function gpsY(n,t){const raw=gpsRaw(n,t);if(raw==null)return null;const k=lapsDo
   if(P.neutral[k+1]||P.neutral[k]||P.neutral[k+2])return null;const pitLap=P.pitSet[n]?.has(k+1);if(!pitLap&&ref!=null&&Math.abs(raw-ref)>12)return null;if(ek1==null)return raw;
   P._ga??={};const key=n*1000+k;let c=P._ga[key];if(!c){const g0=gpsRaw(n,ek+0.6),g1=gpsRaw(n,ek1-0.6),p0=paceAt(n,ek+0.6),p1=paceAt(n,ek1-0.6);if(g0==null||g1==null||p0==null||p1==null||Math.abs(g0-p0)>3||Math.abs(g1-p1)>3)return null;c=P._ga[key]=[g0-p0,g1-p1]}
   const u=(t-ek)/(ek1-ek),y=raw-(c[0]*(1-u)+c[1]*u);if(!pitLap&&ref!=null){if(Math.abs(y-ref)>6)return null;return ref+Math.max(-1.5,Math.min(1.5,y-ref))}return y}
-function paceY(n,t){const g=gpsY(n,t);return g!=null?g:paceAt(n,t)}
-function trailY(n,t){P._gy??={};const m=(P._gy[n]??=new Map());if(m.has(t))return m.get(t);const g=gpsY(n,t);if(g!=null){m.set(t,g);return g}return paceAt(n,t)}
+function paceY(n,t){if(S.src!=='gps')return paceAt(n,t);const g=gpsY(n,t);return g!=null?g:paceAt(n,t)}
+function trailY(n,t){if(S.src!=='gps')return paceAt(n,t);P._gy??={};const m=(P._gy[n]??=new Map());if(m.has(t))return m.get(t);const g=gpsY(n,t);if(g!=null){m.set(t,g);return g}return paceAt(n,t)}
 function lapAt(n,t){const a=paceTab(n);for(let j=a.length-1;j>0;j--)if(a[j][0]<=t)return a[j][2]+1;return 1}
-function paceLoad(t0,t1){if(!SK)return;if(MAP.sk!==SK){MAP.sk=SK;MAP.outline=null;MAP.ol=null;MAP.ch={};MAP.err=null;P._gy={}}
+function paceLoad(t0,t1){if(!SK||S.src!=='gps')return;if(MAP.sk!==SK){MAP.sk=SK;MAP.outline=null;MAP.ol=null;MAP.ch={};MAP.err=null;P._gy={}}
   if(!MAP.outline){if(!MAP.err)mapOutline();return}for(let k=Math.floor(t0/CHS);k<=Math.floor(t1/CHS);k++)mapChunk(k)}
+/* ===== Réglages de la vue Rythme (un seul objet, mémorisé sur le téléphone) ===== */
+const SDEF={sm:8,src:'gps',laps:5,zoom:0,tw:2.4,dot:100,name:100,mates:true,pf:true,ax:true,sc:true,pit:true,hide:[],theme:'clair'};
+let S={...SDEF};try{Object.assign(S,JSON.parse(localStorage.getItem('f1-rythme')||'{}'))}catch(e){}
+const sSave=()=>{try{localStorage.setItem('f1-rythme',JSON.stringify(S))}catch(e){}};
+/* coéquipier « second » (numéro le plus grand de l'équipe) : trait pointillé, point creux */
+function mate2(d){if(!S.mates||!d.team)return false;const t=P.ds.filter(x=>x.team===d.team);return t.length>1&&d.n===Math.max(...t.map(x=>x.n))}
+const PANIM={},PRANK={};let SELP=null,PLASTT=null;
 function drawPace(){
   if(VIEW!=='pace'||!P)return;const box=$('#v-pace'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
   let svg=box.querySelector('svg');if(!svg){box.innerHTML='<svg class="pace" xmlns="http://www.w3.org/2000/svg"></svg>';svg=box.querySelector('svg');paceGestures(box)}
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const R=paceRef(),rows=stateAt(T).rows,HD=new Set(K.hide||[]);
+  const R=paceRef(),rows=stateAt(T).rows,HD=HID();if(PV.win==null)PV.win=S.laps*R;if(PV.span==null&&S.zoom)PV.span=S.zoom;
   paceLoad(Math.max(0,T-Math.max(30,PV.win??5*R)),T);const cur=rows.map((r,i)=>({r,i,d:r.d,y:paceY(r.d.n,T)})).filter(c=>c.y!=null&&!HD.has(c.d.n));if(!cur.length){svg.innerHTML='';return}
   const yL=cur[0].y;cur.forEach(c=>c.lapped=yL-c.y>R*0.85);
   /* échelle verticale : tout le monde (sauf les attardés), fluide ; ou zoom manuel accroché au leader */
@@ -2207,39 +2230,47 @@ function drawPace(){
   let tHi,tLo;if(PV.span){tHi=top+pad-PV.off;tLo=tHi-PV.span}else{tHi=top+pad;tLo=Math.min(bot-pad,tHi-6)}
   const k=timer&&PV.hi!=null?0.18:1;PV.hi=PV.hi==null?tHi:PV.hi+(tHi-PV.hi)*k;PV.lo=PV.lo==null?tLo:PV.lo+(tLo-PV.lo)*k;
   const yhi=PV.hi,ylo=PV.lo,mt=14,mb=24,Y=v=>mt+(yhi-v)/(yhi-ylo)*(H-mt-mb);
-  const fs=Math.round(Math.max(13,Math.min(18,H/36))),xc=Math.round(W-fs*5.4-24),x0=34,win=Math.max(30,PV.win??5*R),t0=Math.max(lapStart(1),T-win),X=t=>x0+(t-t0)/Math.max(1,T-t0)*(xc-x0);
+  const fs=Math.round(Math.max(13,Math.min(18,H/36))*S.name/100),xc=Math.round(W-fs*5.4-24),x0=34,win=Math.max(30,PV.win??5*R),t0=Math.max(lapStart(1),T-win),X=t=>x0+(t-t0)/Math.max(1,T-t0)*(xc-x0);
   let o='';
   /* voiture de sécurité : bande jaune */
-  for(let l=1,a=null;l<=P.N+1;l++){const on=l<=P.N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const xa=Math.max(x0,X(lapStart(a))),xb=Math.min(xc,X(l<=P.N?lapStart(l):TEND));if(xb>xa)o+=`<rect x="${xa}" y="${mt}" width="${xb-xa}" height="${H-mt-mb}" fill="var(--sc)" opacity=".13"/>`;a=null}}
+  for(let l=1,a=null;l<=P.N+1;l++){const on=S.sc&&l<=P.N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const xa=Math.max(x0,X(lapStart(a))),xb=Math.min(xc,X(l<=P.N?lapStart(l):TEND));if(xb>xa)o+=`<rect x="${xa}" y="${mt}" width="${xb-xa}" height="${H-mt-mb}" fill="var(--sc)" opacity=".13"/>`;a=null}}
   /* grille : 0 = le leader, puis −5 s, −10 s… ; tours en bas */
   const span=yhi-ylo,st=[0.5,1,2,5,10,15,20,30,60].find(v=>span/v<=6)||120;
-  for(let v=0;yL-v>=ylo-1e-6;v+=st){const y=Y(yL-v);if(y<mt-1)continue;o+=`<line x1="${x0}" x2="${W-6}" y1="${y}" y2="${y}" class="pg"/><text x="${x0-4}" y="${y+3.5}" class="pt" text-anchor="end">${v?'−'+fr(v,st<1?1:0):'0'}</text>`}
-  let lx=-99;for(let l=1;l<=P.N;l++){const t=lapStart(l);if(t>t0&&t<=T){const x=X(t);o+=`<line x1="${x}" x2="${x}" y1="${mt}" y2="${H-mb}" class="pl"/>`;if(xc-x>22&&x-lx>30){o+=`<text x="${x}" y="${H-8}" class="pt" text-anchor="middle">T${l}</text>`;lx=x}}}
+  for(let v=0;S.ax&&yL-v>=ylo-1e-6;v+=st){const y=Y(yL-v);if(y<mt-1)continue;o+=`<line x1="${x0}" x2="${W-6}" y1="${y}" y2="${y}" class="pg"/><text x="${x0-4}" y="${y+3.5}" class="pt" text-anchor="end">${v?'−'+fr(v,st<1?1:0):'0'}</text>`}
+  let lx=-99;for(let l=1;S.ax&&l<=P.N;l++){const t=lapStart(l);if(t>t0&&t<=T){const x=X(t);o+=`<line x1="${x}" x2="${x}" y1="${mt}" y2="${H-mb}" class="pl"/>`;if(xc-x>22&&x-lx>30){o+=`<text x="${x}" y="${H-8}" class="pt" text-anchor="middle">T${l}</text>`;lx=x}}}
   o+=`<line x1="${xc}" x2="${xc}" y1="${mt}" y2="${H-mb}" class="pnow"/>`;
   /* traces : segments par tour ; tours d'arrêt au stand en pointillé */
   let tr='';const dt=Math.max(2,Math.ceil(win/220/2)*2);
   cur.slice().reverse().forEach(c=>{const n=c.d.n,C=col(c.d.col),ps=P.pitSet[n],ts=[t0];for(let t=Math.ceil(t0/dt)*dt;t<T;t+=dt)ts.push(t);
     const pts=ts.map(t=>[t,trailY(n,t),lapAt(n,t)]);pts.push([T,c.y,lapAt(n,T)]);
-    {const sm=pts.map((q,j)=>{if(q[1]==null||inPit(n,q[0])||j===pts.length-1)return q[1];let s_=0,c_=0;for(let k=j-2;k<=j+2;k++){const z=pts[k];if(z&&z[1]!=null&&!inPit(n,z[0])){s_+=z[1];c_++}}return s_/c_});pts.forEach((q,j)=>q[1]=sm[j])}
-    for(let j=1;j<pts.length-1;j++){const a_=pts[j-1][1],b_=pts[j][1],c_=pts[j+1][1];if(a_!=null&&b_!=null&&c_!=null&&pts[j][2]===pts[j-1][2]||a_!=null&&b_!=null&&c_!=null){const m=[a_,b_,c_].sort((u,v)=>u-v)[1];pts[j]=[pts[j][0],m,pts[j][2],b_]}}
+    const hw=Math.round(S.sm/2/dt);if(hw>0){const sm=pts.map((q,j)=>{if(q[1]==null||inPit(n,q[0])||j===pts.length-1)return q[1];let s_=0,c_=0;for(let k=j-hw;k<=j+hw;k++){const z=pts[k];if(z&&z[1]!=null&&!inPit(n,z[0])){s_+=z[1];c_++}}return s_/c_});pts.forEach((q,j)=>q[1]=sm[j])}
+    for(let j=1;S.sm>0&&j<pts.length-1;j++){const a_=pts[j-1][1],b_=pts[j][1],c_=pts[j+1][1];if(a_!=null&&b_!=null&&c_!=null&&pts[j][2]===pts[j-1][2]||a_!=null&&b_!=null&&c_!=null){const m=[a_,b_,c_].sort((u,v)=>u-v)[1];pts[j]=[pts[j][0],m,pts[j][2],b_]}}
     let sol='',das='',ps0=null,pd0=null;for(let j=0;j<pts.length;j++){const q=pts[j];if(q[1]==null){ps0=pd0=null;continue}const xy=X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1),pit=inPit(n,q[0]);
-      if(pit){das+=(pd0?'L':'M')+xy;pd0=1;if(ps0){sol+='L'+xy}ps0=null}else{sol+=(ps0?'L':'M')+xy;ps0=1;if(pd0){das+='L'+xy}pd0=null}}
-    tr+=`<path d="${sol}" stroke="${C}" class="ptr${c.lapped?' far':''}"/>`+(das?`<path d="${das}" stroke="${C}" class="ptr pit"/>`:'')});
+      if(pit&&S.pit){das+=(pd0?'L':'M')+xy;pd0=1;if(ps0){sol+='L'+xy}ps0=null}else{sol+=(ps0?'L':'M')+xy;ps0=1;if(pd0){das+='L'+xy}pd0=null}}
+    const m2=mate2(c.d),dim=SELP!=null&&SELP!==n,sw=(S.tw*(SELP===n?1.6:1)).toFixed(2);
+    tr+=`<path d="${sol}" stroke="${C}" style="stroke-width:${sw}px${m2?';stroke-dasharray:7 4':''}" class="ptr${c.lapped||dim?' far':''}"/>`+(das?`<path d="${das}" stroke="${C}" class="ptr pit${dim?' far':''}"/>`:'')});
   o+=`<defs><clipPath id="pclip"><rect x="${x0}" y="${mt-6}" width="${xc-x0+2}" height="${H-mt-mb+12}"/></clipPath></defs><g clip-path="url(#pclip)">${tr}</g>`;
   /* points au centre + noms qui ne se chevauchent pas */
   const sep=fs*1.12,lo2=mt+fs/2,hi2=H-mb-fs/2;
   const L=cur.map(c=>({c,y:Math.max(mt,Math.min(H-mb,Y(c.y)))}));L.sort((a,b)=>a.y-b.y);
   /* noms exactement à hauteur de leur point ; si la place est prise (par un pilote mieux classé), le nom n'est pas affiché */
-  const taken=[];L.slice().sort((a,b)=>a.c.i-b.c.i).forEach(p=>{p.ly=p.y;p.show=p.y>=lo2-fs*.3&&p.y<=hi2+fs*.3&&!taken.some(y=>Math.abs(y-p.y)<sep);if(p.show)taken.push(p.y)});
+  const now=performance.now(),jumpT=PLASTT==null||Math.abs(T-PLASTT)>20;PLASTT=T;
+  cur.forEach(c=>{const pr=PRANK[c.d.n];if(!jumpT&&timer&&pr!=null&&c.i<pr)PANIM[c.d.n]=now;PRANK[c.d.n]=c.i});
+  const taken=[];L.slice().sort((a,b)=>(b.c.d.n===SELP)-(a.c.d.n===SELP)||a.c.i-b.c.i).forEach(p=>{p.ly=p.y;p.show=p.y>=lo2-fs*.3&&p.y<=hi2+fs*.3&&!taken.some(y=>Math.abs(y-p.y)<sep);if(p.show)taken.push(p.y)});
   let dots='';L.slice().sort((a,b)=>b.c.i-a.c.i).forEach(p=>{const c=p.c,C=col(c.d.col),far=c.lapped||c.y<ylo;
-    dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${c.i<3?7.5:6.5}" fill="${C}" class="pdot${far?' far':''}"/>`;if(!p.show)return;dots+=`<text x="${xc+16}" y="${p.ly.toFixed(1)}" class="pn${far?' far':''}" style="fill:${C};font-size:${fs}px" dominant-baseline="central">${esc(c.d.code)}${far?' ↓':''}${(()=>{const f=far||inPit(c.d.n,T)?null:paceFactor(c.d.n,c.r.done);return f==null?'':`<tspan class="pf ${Math.abs(f)<0.1?'eq':f<0?'up':'dn'}" dx="5" style="font-size:${Math.round(fs*.72)}px">${Math.abs(f)<0.05?'=':(f<0?'▲':'▼')+fr(Math.abs(f))}</tspan>`})()}</text>`});
-  svg.innerHTML=o+dots}
+    const r0=(c.i<3?7.5:6.5)*S.dot/100,m2=mate2(c.d),dim=SELP!=null&&SELP!==c.d.n,an=PANIM[c.d.n];
+    if(an&&now-an<1300){const u=(now-an)/1300;dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${(r0+3+16*u).toFixed(1)}" fill="none" stroke="var(--grn)" stroke-width="${(3*(1-u)).toFixed(2)}" opacity="${(1-u).toFixed(2)}"/>`}
+    if(SELP===c.d.n)dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${(r0+4).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${r0.toFixed(1)}" fill="${m2?'var(--bg)':C}" stroke="${m2?C:'var(--bg)'}" style="stroke-width:${m2?2.6:2}px" class="pdot${far||dim?' far':''}" data-n="${c.d.n}"/>`;if(!p.show)return;dots+=`<text x="${xc+16}" y="${p.ly.toFixed(1)}" data-n="${c.d.n}" class="pn${far||(SELP!=null&&SELP!==c.d.n)?' far':''}" style="fill:${C};font-size:${fs}px" dominant-baseline="central">${esc(c.d.code)}${far?' ↓':''}${(()=>{const f=!S.pf||far||inPit(c.d.n,T)?null:paceFactor(c.d.n,c.r.done);return f==null?'':`<tspan class="pf ${Math.abs(f)<0.1?'eq':f<0?'up':'dn'}" dx="5" style="font-size:${Math.round(fs*.72)}px">${Math.abs(f)<0.05?'=':(f<0?'▲':'▼')+fr(Math.abs(f))}</tspan>`})()}</text>`});
+  if(SELP!=null){const c=cur.find(x=>x.d.n===SELP),a=c&&cur.find(x=>x.i===c.i-1);if(c){const g=a?a.y-c.y:null;o+=`<text x="${W-8}" y="${mt+2}" class="psel" text-anchor="end" dominant-baseline="hanging">P${c.i+1} ${esc(c.d.code)}${g!=null&&!c.lapped?` · ${fr(Math.max(0,g))} s derrière ${esc(a.d.code)}`:''}</text>`}else SELP=null}
+  svg.innerHTML=o+dots;
+  if(!timer&&Object.values(PANIM).some(a=>now-a<1300))requestAnimationFrame(drawPace)}
 function paceGestures(box){const pts=new Map();let pin=null,pan=null,last=0,sraf=0,want=0;
   const R=()=>paceRef(),geo=()=>({h:box.clientHeight-38,span:PV.hi-PV.lo}),scrubTo=t=>{want=Math.max(0,Math.min(TEND,t));if(!sraf)sraf=requestAnimationFrame(()=>{sraf=0;T=want;render(false)})};
   let bt=null;const badge=t=>{let b=box.querySelector('.wbadge');if(!b){box.insertAdjacentHTML('beforeend','<div class="wbadge"></div>');b=box.querySelector('.wbadge')}b.textContent=t;b.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),700)};
   box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pts.size===2){const p=[...pts.values()],dx=Math.abs(p[0][0]-p[1][0]),dy=Math.abs(p[0][1]-p[1][1]);pin={v:dy>=dx,d:Math.max(20,dy>=dx?dy:dx),span:PV.hi-PV.lo,win:PV.win??5*R()};pan=null}
-    else{pan={x:e.clientX,y:e.clientY,t:T,off:PV.off,ax:null};const n=performance.now();if(n-last<300){PV.span=null;PV.off=0;PV.win=null;PV.hi=PV.lo=null;drawPace()}last=n}});
+    else{pan={x:e.clientX,y:e.clientY,t:T,off:PV.off,ax:null};const n=performance.now();if(n-last<300){PV.span=null;PV.off=0;PV.win=null;PV.hi=PV.lo=null;SELP=null;drawPace()}last=n}});
   box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pin&&pts.size===2){const p=[...pts.values()],d=Math.max(20,pin.v?Math.abs(p[0][1]-p[1][1]):Math.abs(p[0][0]-p[1][0])),k=pin.d/d;
       if(pin.v){PV.span=Math.max(1.5,Math.min(400,pin.span*k));PV.hi=PV.lo=null;drawPace();badge(`${fr(PV.span,PV.span<10?1:0)} s de haut`)}
@@ -2248,8 +2279,42 @@ function paceGestures(box){const pts=new Map();let pin=null,pan=null,last=0,sraf
     if(!pan.ax&&Math.hypot(dx,dy)>8){pan.ax=Math.abs(dx)>Math.abs(dy)?'t':'y';if(pan.ax==='t'){if(timer)stop();$('#scrub').classList.add('drag')}else if(!PV.span){PV.span=PV.hi-PV.lo}}
     if(pan.ax==='t'){const xc=box.clientWidth*.5-34,win=Math.max(30,PV.win??5*R());scrubTo(pan.t-dx*win/Math.max(60,xc))}
     if(pan.ax==='y'){const g=geo();PV.off=pan.off-dy/Math.max(1,g.h)*g.span;PV.hi=PV.lo=null;drawPace()}});
-  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size){if(pan?.ax==='t'){$('#scrub').classList.remove('drag');render(true)}pan=null}};
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size){if(pan?.ax==='t'){$('#scrub').classList.remove('drag');render(true)}else if(pan&&!pan.ax&&e.type==='pointerup')pickDot(e);pan=null}};
+  const pickDot=e=>{const r=box.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,svg=box.querySelector('svg');let best=null,bd=22;
+    svg.querySelectorAll('circle.pdot').forEach(c=>{const d=Math.hypot(+c.getAttribute('cx')-x,+c.getAttribute('cy')-y);if(d<bd){bd=d;best=c}});
+    const tx=[...svg.querySelectorAll('text.pn')].find(t=>{const b=t.getBBox();return x>=b.x-4&&x<=b.x+b.width+4&&y>=b.y-3&&y<=b.y+b.height+3});
+    const el=tx||best,n=el?+el.dataset.n:null;SELP=(n==null||n===SELP)?null:n;drawPace()};
   box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)}
+/* ===== Panneau de réglages : posé sur la barre du bas (fil + lecture), le graphique garde exactement sa taille ===== */
+function rsPlace(){const r=$('#tick').getBoundingClientRect(),h=Math.max(130,innerHeight-r.top);$('#rs').style.height=h+'px'}
+function rsBuild(){const rows=P?stateAt(T).rows:[],h=HID();
+  const seg=(k,opts)=>`<div class="rsseg" data-k="${k}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${l}</button>`).join('')}</div>`;
+  const rng=(k,l,a,b,st,u)=>`<label class="rsr"><span>${l}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${S[k]}"><output>${S[k]===0&&k==='zoom'?'auto':S[k]+u}</output></label>`;
+  const tg=(k,l)=>`<button type="button" class="rst" data-t="${k}" aria-pressed="${!!S[k]}">${l}</button>`;
+  $('#rsb').innerHTML=`<h6>Traces</h6>
+   <div class="rsrow"><span>Lissage</span>${seg('smp',[['0','Aucun'],['8','Léger'],['20','Fort']])}</div>${rng('sm','Lissage précis',0,40,2,' s')}
+   <div class="rsrow"><span>Source</span>${seg('src',[['gps','GPS continu'],['lap','Fin de tour']])}</div>
+   ${rng('laps','Durée affichée',1,20,1,' tours')}${rng('zoom','Hauteur (0 = auto)',0,120,1,' s')}
+   <h6>Graphisme</h6>${rng('tw','Épaisseur des traces',1,6,.2,' px')}${rng('dot','Taille des points',50,200,5,' %')}${rng('name','Taille des noms',70,150,5,' %')}
+   <div class="rstg">${tg('mates','Coéquipiers en pointillé')}${tg('pf','▲▼ rythme')}${tg('ax','Graduations')}${tg('sc','Voiture de sécurité')}${tg('pit','Arrêts en pointillé')}</div>
+   <h6>Pilotes <small>${rows.length-rows.filter(r=>h.has(r.d.n)).length}/${rows.length}</small></h6>
+   <div class="rstg"><button type="button" class="rst" data-p="all">Tous</button><button type="button" class="rst" data-p="10">Top 10</button><button type="button" class="rst" data-p="5">Top 5</button></div>
+   <div class="vdrv">${rows.map((r,i)=>`<button type="button" data-d="${r.d.n}" aria-pressed="${!h.has(r.d.n)}" style="--c:${col(r.d.col)}"><i></i>${i+1} ${esc(r.d.code)}</button>`).join('')}</div>
+   <h6>Thème</h6><div class="rsrow">${seg('theme',[['clair','Clair'],['sombre','Sombre']])}</div>`;
+  $('#rsb').querySelectorAll('.rsseg[data-k=smp] button').forEach(b=>b.setAttribute('aria-pressed',String(S.sm===+b.dataset.v)))}
+function sApply(redo){sSave();DZ.theme={...(PRESETS[S.theme]||{})};eCss();if(redo){PV.hi=PV.lo=null}drawPace();drawMap(true)}
+$('#rsBtn').addEventListener('click',()=>{const o=$('#rs').hidden;if(o){rsPlace();rsBuild()}$('#rs').hidden=!o});
+$('#rsOk').addEventListener('click',()=>$('#rs').hidden=true);
+$('#rsReset').addEventListener('click',()=>{S={...SDEF,hide:[]};PV.win=PV.span=null;PV.off=0;sApply(true);rsBuild()});
+$('#rsb').addEventListener('input',e=>{const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;S[k]=+i.value;
+  i.nextElementSibling.textContent=k==='zoom'&&!S[k]?'auto':S[k]+{sm:' s',laps:' tours',zoom:' s',tw:' px',dot:' %',name:' %'}[k];
+  if(k==='laps')PV.win=null;if(k==='zoom'){PV.span=S.zoom||null;PV.off=0}if(k==='sm')$('#rsb').querySelectorAll('.rsseg[data-k=smp] button').forEach(b=>b.setAttribute('aria-pressed',String(S.sm===+b.dataset.v)));sApply(k==='zoom')});
+$('#rsb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const sg=b.closest('.rsseg');
+  if(sg){const k=sg.dataset.k,v=b.dataset.v;if(k==='smp')S.sm=+v;else S[k]=v;if(k==='src')P._gy={};sApply(k==='src');rsBuild();return}
+  if(b.dataset.t){S[b.dataset.t]=!S[b.dataset.t];sApply();rsBuild();return}
+  if(b.dataset.p){const rows=stateAt(T).rows;S.hide=b.dataset.p==='all'?[]:rows.filter((r,i)=>i>=+b.dataset.p).map(r=>r.d.n);sApply(true);rsBuild();return}
+  if(b.dataset.d){const n=+b.dataset.d,h=HID();h.has(n)?h.delete(n):h.add(n);S.hide=[...h];sApply(true);rsBuild()}});
+addEventListener('resize',()=>{if(!$('#rs').hidden)rsPlace()});
 /* ================= Éditeur graphique : chaque élément se sélectionne au doigt, se déplace, se redimensionne, se recolore =================
    Les réglages s'écrivent dans une feuille de style (#ustyle) : ils survivent aux redessins de l'appli. Mémorisés sur l'appareil. */
 const EG=[
@@ -2352,7 +2417,7 @@ $('#edTheme').addEventListener('click',async e=>{const pr=e.target.closest('[dat
 /* onglet « Voir » : quels pilotes, quelles infos, vue par vue */
 const VOIR=[['Échelle et Historique',['show_pos','show_code','show_gap','show_iv','show_ds','show_dl','show_tyc','show_dot','show_lk','show_lhd','show_ax','show_grid','show_more']],
   ['Historique',['show_neu','show_tlines']],['Carte',['show_mtrk','show_mdot','show_mlk']],['Écran',['show_zsel','show_cap','show_tick']]];
-const HID=()=>new Set(K.hide||[]);
+const HID=()=>new Set(S.hide||[]);
 function vBuild(){const h=HID(),rows=P?stateAt(T).rows:[],teams={};rows.forEach(r=>(teams[r.d.team||'?']??=[]).push(r.d));
   const chk=k=>`<label class="kchk"><input type="checkbox" data-k="${k}"${K[k]?' checked':''}> ${ksp(k)[1]}</label>`;
   const sel=k=>{const q=ksp(k);return `<div class="edrow"><label>${q[1]}</label><select data-ks="${k}">${q[3].map(([v,l])=>`<option value="${v}"${String(K[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`};
@@ -2394,5 +2459,6 @@ $('#edVoir').addEventListener('change',e=>{const s=e.target.closest('select[data
  document.addEventListener('pointerdown',e=>{if(!EDIT||eTab.cur!=='el'||!inApp(e.target))return;e.preventDefault();e.stopPropagation();const id=hit(e.target);if(id&&id!==ESEL)eSelect(id)},true);
  ['pointermove','pointerup','click','touchstart','touchmove','mousedown','dblclick','wheel'].forEach(ev=>document.addEventListener(ev,e=>{if(EDIT&&eTab.cur==='el'&&inApp(e.target)){if(e.cancelable&&ev!=='pointermove'&&ev!=='pointerup')e.preventDefault();e.stopPropagation()}},{capture:true,passive:false}))}
 eCss();
+DZ.theme={...(PRESETS[S.theme]||{})};eCss();
 }
 </script>
