@@ -2190,7 +2190,6 @@ function gpsY(n,t){const raw=gpsRaw(n,t);if(raw==null)return null;const k=lapsDo
   if(P.neutral[k+1]||P.neutral[k]||P.neutral[k+2])return null;const pitLap=P.pitSet[n]?.has(k+1);if(!pitLap&&ref!=null&&Math.abs(raw-ref)>12)return null;if(ek1==null)return raw;
   P._ga??={};const key=n*1000+k;let c=P._ga[key];if(!c){const g0=gpsRaw(n,ek+0.6),g1=gpsRaw(n,ek1-0.6),p0=paceAt(n,ek+0.6),p1=paceAt(n,ek1-0.6);if(g0==null||g1==null||p0==null||p1==null||Math.abs(g0-p0)>3||Math.abs(g1-p1)>3)return null;c=P._ga[key]=[g0-p0,g1-p1]}
   const u=(t-ek)/(ek1-ek),y=raw-(c[0]*(1-u)+c[1]*u);if(!pitLap&&ref!=null){if(Math.abs(y-ref)>6)return null;return ref+Math.max(-1.5,Math.min(1.5,y-ref))}return y}
-window._dbg={raw:(n,t)=>gpsRaw(n,t),gps:(n,t)=>gpsY(n,t),paceAt:(n,t)=>paceAt(n,t),t0:()=>RF.t0,seek:t=>{T=t;render(true)},ends:n=>paceTab(n).map(a=>[a[0],a[2]]),inPit:(n,t)=>inPit(n,t),car:(n,t)=>carAt(n,t),py:(n,t)=>paceY(n,t)};
 function paceY(n,t){const g=gpsY(n,t);return g!=null?g:paceAt(n,t)}
 function trailY(n,t){P._gy??={};const m=(P._gy[n]??=new Map());if(m.has(t))return m.get(t);const g=gpsY(n,t);if(g!=null){m.set(t,g);return g}return paceAt(n,t)}
 function lapAt(n,t){const a=paceTab(n);for(let j=a.length-1;j>0;j--)if(a[j][0]<=t)return a[j][2]+1;return 1}
