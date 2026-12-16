@@ -1645,12 +1645,12 @@ document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.c
 
 /* ---------- Échelle des écarts : l'instant, sur toute la hauteur ---------- */
 const LAD={};
-function inPit(n,t){return P.stops.some(s=>s.d.n===n&&s.date&&RF.t0&&t>=(s.date-RF.t0)/1000-2&&t<=(s.date-RF.t0)/1000+(s.lane||24))}
+function inPit(n,t){return P.stops.some(s=>{if(s.d.n!==n||!s.date||!RF.t0)return false;const e=(s.date-RF.t0)/1000;return t>=e-(s.lane||24)-3&&t<=e+6})}
 /* écart au leader à l'instant t, interpolé entre deux mesures (≈ toutes les 4 s) : les points glissent au lieu de sauter */
 function gapAt(n,t){const a=TM?.I?.[n];if(!a||!a.length||a[0][0]>t)return null;let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m][0]<=t)lo=m;else hi=m-1}
   const p=a[lo],q=a[lo+1];if(typeof p[1]!=='number')return null;if(q&&typeof q[1]==='number'&&q[0]>p[0]&&q[0]-p[0]<12&&t>=p[0])return p[1]+(q[1]-p[1])*(t-p[0])/(q[0]-p[0]);return t-p[0]<20?p[1]:null}
 /* arrêt au stand élargi : entrée de la voie des stands − 6 s → sortie + 14 s (l'écart y est faussé) */
-function pitWin(n,t){const ps=P.pitSet[n];if(ps)for(const l of ps){const a=P.end(n,l-1),b=P.end(n,l);if(a!=null&&b!=null&&t>=a&&t<=b)return true}return P.stops.some(s=>s.d.n===n&&s.date&&RF.t0&&t>=(s.date-RF.t0)/1000-6&&t<=(s.date-RF.t0)/1000+(s.lane||24)+14)}
+function pitWin(n,t){const ps=P.pitSet[n];if(ps)for(const l of ps){const a=P.end(n,l-1),b=P.end(n,l);if(a!=null&&b!=null&&t>=a&&t<=b)return true}return P.stops.some(s=>{if(s.d.n!==n||!s.date||!RF.t0)return false;const e=(s.date-RF.t0)/1000;return t>=e-(s.lane||24)-6&&t<=e+12})}
 function posAt(d,t){const q=lastAt(TM?.P?.[d.n],t);if(q)return q[1]-1;let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;l=Math.max(1,l-1);const p=P.pos[d.n]?.[l];return p!=null?p-1:null}
 function pitLoss(){const {stops,t,pitSet,neutral,end}=P,v=[];
   stops.forEach(s=>{if(s.neut)return;const n=s.d.n,i=s.i,o=s.o;if(end(n,o)==null||end(n,o)>T)return;const ref=[];
@@ -2187,9 +2187,10 @@ function gpsRaw(n,t){if(!SK||MAP.sk!==SK)return null;const O=olBuild();if(!O)ret
   const G=ghostCum(),kk=Math.min(P.N-1,Math.floor(D));return G[kk]+(G[kk+1]-G[kk])*(D-kk)-(t-lapStart(1))}
 /* recalage sur les temps officiels : le GPS donne la forme à l'intérieur du tour, les fins de tour restent exactes */
 function gpsY(n,t){const raw=gpsRaw(n,t);if(raw==null)return null;const k=lapsDone(n,t),ek=k?P.end(n,k):lapStart(1),ek1=P.end(n,k+1),ref=paceAt(n,t);
-  if(ref!=null&&Math.abs(raw-ref)>12)return null;if(ek1==null)return raw;
+  if(P.neutral[k+1]||P.neutral[k]||P.neutral[k+2])return null;const pitLap=P.pitSet[n]?.has(k+1);if(!pitLap&&ref!=null&&Math.abs(raw-ref)>12)return null;if(ek1==null)return raw;
   P._ga??={};const key=n*1000+k;let c=P._ga[key];if(!c){const g0=gpsRaw(n,ek+0.6),g1=gpsRaw(n,ek1-0.6),p0=paceAt(n,ek+0.6),p1=paceAt(n,ek1-0.6);if(g0==null||g1==null||p0==null||p1==null||Math.abs(g0-p0)>3||Math.abs(g1-p1)>3)return null;c=P._ga[key]=[g0-p0,g1-p1]}
-  const u=(t-ek)/(ek1-ek),y=raw-(c[0]*(1-u)+c[1]*u);return ref!=null&&Math.abs(y-ref)>6?null:y}
+  const u=(t-ek)/(ek1-ek),y=raw-(c[0]*(1-u)+c[1]*u);if(!pitLap&&ref!=null){if(Math.abs(y-ref)>6)return null;return ref+Math.max(-1.5,Math.min(1.5,y-ref))}return y}
+window._dbg={raw:(n,t)=>gpsRaw(n,t),gps:(n,t)=>gpsY(n,t),paceAt:(n,t)=>paceAt(n,t),t0:()=>RF.t0,seek:t=>{T=t;render(true)},ends:n=>paceTab(n).map(a=>[a[0],a[2]]),inPit:(n,t)=>inPit(n,t),car:(n,t)=>carAt(n,t),py:(n,t)=>paceY(n,t)};
 function paceY(n,t){const g=gpsY(n,t);return g!=null?g:paceAt(n,t)}
 function trailY(n,t){P._gy??={};const m=(P._gy[n]??=new Map());if(m.has(t))return m.get(t);const g=gpsY(n,t);if(g!=null){m.set(t,g);return g}return paceAt(n,t)}
 function lapAt(n,t){const a=paceTab(n);for(let j=a.length-1;j>0;j--)if(a[j][0]<=t)return a[j][2]+1;return 1}
@@ -2220,8 +2221,9 @@ function drawPace(){
   let tr='';const dt=Math.max(2,Math.ceil(win/220/2)*2);
   cur.slice().reverse().forEach(c=>{const n=c.d.n,C=col(c.d.col),ps=P.pitSet[n],ts=[t0];for(let t=Math.ceil(t0/dt)*dt;t<T;t+=dt)ts.push(t);
     const pts=ts.map(t=>[t,trailY(n,t),lapAt(n,t)]);pts.push([T,c.y,lapAt(n,T)]);
+    {const sm=pts.map((q,j)=>{if(q[1]==null||inPit(n,q[0])||j===pts.length-1)return q[1];let s_=0,c_=0;for(let k=j-2;k<=j+2;k++){const z=pts[k];if(z&&z[1]!=null&&!inPit(n,z[0])){s_+=z[1];c_++}}return s_/c_});pts.forEach((q,j)=>q[1]=sm[j])}
     for(let j=1;j<pts.length-1;j++){const a_=pts[j-1][1],b_=pts[j][1],c_=pts[j+1][1];if(a_!=null&&b_!=null&&c_!=null&&pts[j][2]===pts[j-1][2]||a_!=null&&b_!=null&&c_!=null){const m=[a_,b_,c_].sort((u,v)=>u-v)[1];pts[j]=[pts[j][0],m,pts[j][2],b_]}}
-    let sol='',das='',ps0=null,pd0=null;for(let j=0;j<pts.length;j++){const q=pts[j];if(q[1]==null){ps0=pd0=null;continue}const xy=X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1),pit=ps?.has(q[2]);
+    let sol='',das='',ps0=null,pd0=null;for(let j=0;j<pts.length;j++){const q=pts[j];if(q[1]==null){ps0=pd0=null;continue}const xy=X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1),pit=inPit(n,q[0]);
       if(pit){das+=(pd0?'L':'M')+xy;pd0=1;if(ps0){sol+='L'+xy}ps0=null}else{sol+=(ps0?'L':'M')+xy;ps0=1;if(pd0){das+='L'+xy}pd0=null}}
     tr+=`<path d="${sol}" stroke="${C}" class="ptr${c.lapped?' far':''}"/>`+(das?`<path d="${das}" stroke="${C}" class="ptr pit"/>`:'')});
   o+=`<defs><clipPath id="pclip"><rect x="${x0}" y="${mt-6}" width="${xc-x0+2}" height="${H-mt-mb+12}"/></clipPath></defs><g clip-path="url(#pclip)">${tr}</g>`;
