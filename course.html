@@ -596,7 +596,7 @@ body.editing.edsel .hdr::before{content:"Mode édition · touchez un élément";
   <p class="cap" id="cap"></p>
   <div class="src" id="src">Chargement…</div>
 </header>
-<div class="menu" id="menu" hidden><button type="button" data-v="class">Classement</button><button type="button" data-v="recit">Récit</button><button type="button" data-v="lead">Courbes d'écart</button><button type="button" data-v="focus">Focus pilote</button><button type="button" data-v="pos">Positions</button><a href="./#saison" target="_top">Saison</a></div>
+<div class="menu" id="menu" hidden><button type="button" data-v="class">Classement</button><button type="button" data-v="recit">Récit</button><button type="button" data-v="lead">Courbes d'écart</button><button type="button" data-v="focus">Focus pilote</button><button type="button" data-v="pos">Positions</button><button type="button" data-act="export">Envoyer la course à Claude</button><a href="./#saison" target="_top">Saison</a></div>
 <main id="pages">
   <section class="view" id="view">
     <div class="vbar" id="vbar" hidden><div class="vtools" id="vtools"></div></div>
@@ -1640,7 +1640,7 @@ $('#vtools').addEventListener('change',e=>{if(e.target.id==='focsel'){FOCUS=+e.t
 document.querySelectorAll('#chips button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
 const menuOpen=o=>{$('#menu').hidden=!o;$('#menuBtn').setAttribute('aria-expanded',o)};
 $('#menuBtn').addEventListener('click',e=>{e.stopPropagation();menuOpen($('#menu').hidden)});
-$('#menu').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setView(b.dataset.v);if(e.target.closest('[data-act=kset]')){edOpen('voir')}menuOpen(false)});
+$('#menu').addEventListener('click',e=>{if(e.target.closest('[data-act=export]')){menuOpen(false);exportRace();return}const b=e.target.closest('button[data-v]');if(b)setView(b.dataset.v);if(e.target.closest('[data-act=kset]')){edOpen('voir')}menuOpen(false)});
 document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#menuBtn'))menuOpen(false)});
 
 /* ---------- Échelle des écarts : l'instant, sur toute la hauteur ---------- */
@@ -1877,7 +1877,7 @@ async function mapChunk(k){
   catch(e){MAP.err=e.message}finally{MAP.busy.delete(k);drawMap();drawPace()}}
 function carAt(n,t){const k=Math.floor(t/CHS);for(const kk of [k,k-1]){const a=MAP.ch[kk]?.[n];if(!a||!a.length)continue;
   let lo=0,hi=a.length-1;if(a[0][0]>t)continue;while(lo<hi){const mid=(lo+hi+1)>>1;if(a[mid][0]<=t)lo=mid;else hi=mid-1}
-  const p=a[lo],q=a[lo+1]||MAP.ch[kk+1]?.[n]?.[0];if(q&&q[0]>p[0]&&q[0]-p[0]<3){const f=(t-p[0])/(q[0]-p[0]);return [p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f]}return [p[1],p[2]]}return null}
+  const p=a[lo],q=a[lo+1]||MAP.ch[kk+1]?.[n]?.[0];if(q&&q[0]>p[0]&&q[0]-p[0]<45){const f=(t-p[0])/(q[0]-p[0]);return [p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f]}return [p[1],p[2]]}return null}
 function drawMap(force){
   if(VIEW!=='map'||!P)return;if(!SK){$('#mapmsg').textContent='Carte indisponible pour la course simulée.';return}const box=$('#v-map'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
   if(MAP.sk!==SK){MAP.sk=SK;MAP.outline=null;MAP.ch={};MAP.err=null}
@@ -2127,6 +2127,24 @@ $('#sess').addEventListener('change',async e=>{stop();try{await loadAll(e.target
   catch(e){Q=null;CHM=null;ready(demo(),null);$('#sess').innerHTML='<option>Course simulée</option>';$('#sess').disabled=true;
     $('#src').className='src warn';$('#src').textContent='OpenF1 n\'a pas répondu ('+e.message+(/429/.test(e.message)?' : trop de requêtes':'')+'). Course simulée en attendant : rechargez dans une minute.'}
 })();
+/* ================= Export : toute la course dans un fichier, pour l'envoyer à Claude =================
+   Télécharge ce qui manque (positions GPS de toute la course), puis rassemble toutes les réponses OpenF1 de cette course
+   gardées dans le téléphone, compresse et propose de partager / enregistrer le fichier. */
+let EXPORTING=false;
+async function exportRace(){if(EXPORTING)return;if(!SK||!P||!RF){alert('Choisissez d\'abord une course.');return}EXPORTING=true;const src=$('#src');src.hidden=false;
+  try{if(MAP.sk!==SK){MAP.sk=SK;MAP.outline=null;MAP.ol=null;MAP.ch={};MAP.err=null}
+    if(!MAP.outline){say('Préparation : tracé du circuit…');await mapOutline()}
+    const nK=Math.floor(TEND/CHS);for(let k=0;k<=nK;k++){if(MAP.ch[k])continue;say(`Préparation : positions GPS ${k+1}/${nK+1}…`);const was=lastNet;await mapChunk(k);while(MAP.busy.has(k))await wait(200);if(lastNet)await wait(2100)}
+    say('Préparation : assemblage du fichier…');const mk=SES[SK]?.meeting_key,c=await caches.open(MEM),keys=await c.keys(),out={v:1,sk:SK,mk,race:$('#sess').selectedOptions[0]?.textContent||'',saved:new Date().toISOString(),api:{}};
+    for(const k of keys){const u=k.url.startsWith(API)?k.url.slice(API.length):null;if(!u)continue;
+      if(!(u.includes('session_key='+SK)||(mk&&u.includes('meeting_key='+mk))||/^(sessions|meetings)\?year=/.test(u)))continue;
+      let j=await (await c.match(k)).json();if(u.startsWith('location')&&Array.isArray(j))j={cols:['date','driver_number','x','y'],rows:j.map(r=>[r.date,r.driver_number,r.x,r.y])};out.api[u]=j}
+    const name=`${(out.race||'course').replace(/[^\p{L}\p{N}]+/gu,'-').toLowerCase()}-${SK}.f1.json`;let blob=new Blob([JSON.stringify(out)],{type:'application/json'}),fname=name,typ='application/json';
+    if('CompressionStream' in window){blob=await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();fname=name+'.gz';typ='application/gzip'}
+    const file=new File([blob],fname,{type:typ}),mb=(blob.size/1048576).toFixed(1);say(`Fichier prêt : ${fname} (${mb} Mo, ${Object.keys(out.api).length} réponses).`);
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fname});return}catch(e){if(e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+  catch(e){say('Export impossible : '+e.message)}finally{EXPORTING=false;setTimeout(()=>{if(!EXPORTING)src.hidden=true},6000)}}
 /* ================= Rythme : vue simple =================
    Chaque pilote est comparé à une voiture imaginaire qui tournerait au rythme moyen de la course.
    Au-dessus = en avance sur ce rythme. La pente de la trace = son rythme du moment (monte : plus rapide que la moyenne).
