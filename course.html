@@ -432,12 +432,12 @@ body{font-size:16px}
 .zsel button{flex:none;font:600 13px Inter,sans-serif;color:var(--ink);background:var(--panel);border:0;border-radius:15px;min-height:30px;padding:0 12px;cursor:pointer}
 .zsel button[aria-pressed="true"]{background:var(--ink);color:#fff}
 /* colonnes fixes : Pl. | Pilote | Leader | Devant | Secteur | Tour | Pneu */
-.lad .lb>span:first-child{display:inline-block;width:calc(var(--lf)*1.45*var(--k-pos,1));margin-right:0}
-.lad .lb .cd{display:inline-block;width:calc(var(--lf)*2.15)}
-.lad .lb small{display:inline-block;width:calc(var(--lf)*1.75*var(--k-gap,1));margin-left:calc(var(--lf)*.2*var(--k-sp,1))}
-.lad .lb u.iv{display:inline-block;box-sizing:border-box;min-width:calc(var(--lf)*1.9*var(--k-iv,1));text-align:center;margin-left:calc(var(--lf)*.2*var(--k-sp,1))}
+.lad .lb>span:first-child{display:inline-block;width:calc(var(--lf)*1.45*var(--k-pos,1)*var(--k-colw,1));margin-right:0}
+.lad .lb .cd{display:inline-block;width:calc(var(--lf)*2.15*var(--k-colw,1))}
+.lad .lb small{display:inline-block;width:calc(var(--lf)*1.75*var(--k-gap,1)*var(--k-colw,1));margin-left:calc(var(--lf)*.2*var(--k-sp,1))}
+.lad .lb u.iv{display:inline-block;box-sizing:border-box;min-width:calc(var(--lf)*1.9*var(--k-iv,1)*var(--k-colw,1));text-align:center;margin-left:calc(var(--lf)*.2*var(--k-sp,1))}
 .lad .lb u.iv.nil{visibility:hidden}
-.lad .lb .ds,.lad .lb .dl{display:inline-block;width:calc(var(--lf)*1.55*var(--k-tr,1));margin-left:calc(var(--lf)*.2*var(--k-sp,1));text-align:right;font:700 calc(var(--lf)*.46*var(--k-tr,1)) Inter,sans-serif;vertical-align:.25em}
+.lad .lb .ds,.lad .lb .dl{display:inline-block;width:calc(var(--lf)*1.55*var(--k-tr,1)*var(--k-colw,1));margin-left:calc(var(--lf)*.2*var(--k-sp,1));text-align:right;font:700 calc(var(--lf)*.46*var(--k-tr,1)) Inter,sans-serif;vertical-align:.25em}
 .lad .lb .ds.up,.lad .lb .dl.up{color:var(--grn)}.lad .lb .ds.dn,.lad .lb .dl.dn{color:var(--hot)}
 .lad .lb .ds.sm,.lad .lb .dl.sm{color:var(--mute2);font-weight:500}
 .lad .lb .tyc{margin-left:calc(var(--lf)*.35*var(--k-sp,1))}
@@ -491,6 +491,9 @@ body{font-size:16px}
 .sknob span small{display:block;font:600 13px/1.2 Inter,sans-serif;opacity:.8;margin-top:3px;font-variant-numeric:tabular-nums}
 .scrub.drag .sknob span{display:block}
 .lad .dot{transition:transform .3s ease}
+.hdr,.tick,.bar{zoom:var(--k-ui,1)}
+.hd,.tick,.bar .wrap.brow{padding-left:calc(12px*var(--k-mx,1))!important;padding-right:calc(12px*var(--k-mx,1))!important}
+.cap{margin-left:calc(12px*var(--k-mx,1))!important;margin-right:calc(12px*var(--k-mx,1))!important}
 .lad .att .dot{transform:scale(var(--k-attk,1.35))}
 .k-no-ax .lad .ax,.k-no-grid .lad .gl0{display:none}
 .lad .lhd{z-index:150}
@@ -531,6 +534,10 @@ body{font-size:16px}
 .edtg button{flex:1;font:600 13px Inter,sans-serif;border:1px solid #e2e5e9;background:#f4f5f7;border-radius:8px;min-height:32px;cursor:pointer;color:#111418}
 .edtg button[aria-pressed="true"]{background:#111418;color:#fff}
 .edfoot{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.edtype{border-top:1px solid #eef0f2;padding-top:4px;margin-top:4px}.edtype>b{font-size:12.5px}
+.edtg.al{flex:0 0 auto}.edtg.al button{min-width:38px;flex:none}
+.edrow label small{display:block;font-size:10px;color:#9aa1ab}
+.kchk{font-size:12px}
 body.editing #pages,body.editing .hdr,body.editing .bar{cursor:pointer}
 body.editing .lad .lhd,body.editing .more,body.editing .ghost i{pointer-events:auto}
 body.editing.selbub .sknob span{display:block}
@@ -589,12 +596,12 @@ body.editing .hdr::before{content:"Mode édition · touchez un élément";positi
 <section class="ed" id="ed" hidden aria-label="Éditeur graphique">
   <div class="edgrip" id="edGrip" title="Glisser pour déplacer le panneau"></div>
   <div class="edtop">
-    <div class="edtabs" id="edTabs"><button type="button" data-t="el" aria-pressed="true">Élément</button><button type="button" data-t="theme">Couleurs</button><button type="button" data-t="data">Infos</button></div>
+    <div class="edtabs" id="edTabs"><button type="button" data-t="data">Page</button><button type="button" data-t="el" aria-pressed="true">Élément</button><button type="button" data-t="theme">Couleurs</button></div>
     <span class="edact"><button type="button" id="edMini" title="Replier / déplier">▾</button><button type="button" id="edUndo" title="Annuler">↶</button><button type="button" id="edRedo" title="Rétablir">↷</button><button type="button" id="edClose" class="ok">OK</button></span>
   </div>
   <div class="edbody" id="edEl"></div>
   <div class="edbody" id="edTheme" hidden></div>
-  <div class="edbody" id="edData" hidden><div class="edrow"><button type="button" class="edbtn" id="kreset">Réinitialiser ces réglages</button></div><div class="kbody" id="kbody"></div></div>
+  <div class="edbody" id="edData" hidden><p class="edhint">Réglages par type de données : ils s'appliquent partout d'un coup.</p><div class="kbody" id="kbody"></div><div class="edfoot"><button type="button" class="edbtn" id="kreset">Réinitialiser la page</button></div></div>
 </section>
 
 <div class="def" id="def" hidden role="dialog" aria-live="polite"><b></b><p></p></div>
@@ -1592,7 +1599,7 @@ $('#vtools').addEventListener('change',e=>{if(e.target.id==='focsel'){FOCUS=+e.t
 document.querySelectorAll('#chips button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
 const menuOpen=o=>{$('#menu').hidden=!o;$('#menuBtn').setAttribute('aria-expanded',o)};
 $('#menuBtn').addEventListener('click',e=>{e.stopPropagation();menuOpen($('#menu').hidden)});
-$('#menu').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setView(b.dataset.v);if(e.target.closest('[data-act=kset]')){edOpen('el')}menuOpen(false)});
+$('#menu').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setView(b.dataset.v);if(e.target.closest('[data-act=kset]')){edOpen('data')}menuOpen(false)});
 document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#menuBtn'))menuOpen(false)});
 
 /* ---------- Échelle des écarts : l'instant, sur toute la hauteur ---------- */
@@ -1622,6 +1629,7 @@ const KSPEC=[
   ['dot','Taille des points',.4,2,.05],['trail','Épaisseur des traces (Historique)',.3,3,.1],['grid','Épaisseur de la grille',0,3,.25],['lk','Traits nom → point',0,3,.25],
   ['Espaces'],
   ['sp','Espace entre les infos',0,2.5,.1],['pad','Espace point → nom',.4,2.5,.1],['sep','Écart minimal entre deux noms',.7,1.8,.05],
+  ['Page'],['ui','Barres',.6,1.6,.05],['mx','Marges',0,3,.1],['colw','Largeur des colonnes',.6,2,.05],
   ['Échelle'],
   ['dotx','Position des points (vers la gauche ↔ droite)',.3,2.5,.05],['attk','Grossissement du point en duel (< 1 s)',1,2,.05,1.35],
   ['Historique'],
@@ -1633,10 +1641,28 @@ let K={...KDEF};try{Object.assign(K,JSON.parse(localStorage.getItem('f1-reglages
 function kApply(save){const R=document.documentElement;if(K.smooth!==kApply._sm){SMG=null;kApply._sm=K.smooth}if(K.hlaps!==kApply._hl){HWIN=null;kApply._hl=K.hlaps}KSPEC.forEach(r=>{if(r.length>=5)R.style.setProperty('--k-'+r[0],K[r[0]]);else if(r.length===2)R.classList.toggle('k-no-'+r[0].slice(5),!K[r[0]])});
   if(save)try{localStorage.setItem('f1-reglages',JSON.stringify(K))}catch(e){}
   if(P){const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}}
-function kBuild(){$('#kbody').innerHTML=KSPEC.map(r=>r.length===1?`<h4>${r[0]}</h4>`:r.length===2?`<label class="kchk"><input type="checkbox" data-k="${r[0]}"${K[r[0]]?' checked':''}> ${r[1]}</label>`
-  :`<label class="krow"><span>${r[1]}</span><input type="range" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${K[r[0]]}" data-k="${r[0]}"><output>${kFmt(r,K[r[0]])}</output></label>`).join('')}
+const KMAP={code:'name',pos:'pos',gap:'gap',iv:'iv',ivc:'iv',ds:'tr',dl:'tr',tyc:'tyc',ax:'ax',dot:'dot',trail:'trail',lk:'lk',gl:'grid'};
+const COLSUB={pos:'>span:first-child',code:' .cd',gap:' small',iv:' u.iv',ds:' .ds',dl:' .dl',tyc:' .tyc'};
+const PAGE=[['Toute la page'],['k','ui','Taille des barres (haut et bas)'],['k','mx','Marges sur les côtés'],
+  ['Types de données','Taille · afficher · alignement dans la colonne'],
+  ['t','Noms des pilotes','name',null,['code']],['t','Places (P1…)','pos','show_pos',['pos']],['t','Écart au leader','gap','show_gap',['gap']],
+  ['t','Intervalle (pastille)','iv','show_iv',['iv']],['t','Secteur et tour','tr','show_tr',['ds','dl']],['t','Pneus','tyc','show_tyc',['tyc']],['t','Graduations','ax','show_ax',null],
+  ['Tableau'],['k','colw','Largeur des colonnes'],['k','sp','Espace entre colonnes'],['k','sep','Écart minimal entre lignes'],['k','pad','Espace point → nom'],
+  ['k','lk','Traits nom → point'],['k','grid','Lignes de grille','show_grid'],
+  ['Points'],['k','dot','Taille des points'],['k','dotx','Position des points'],['k','attk','Grossissement en duel (< 1 s)'],
+  ['Historique'],['k','hlaps','Durée affichée'],['k','smooth','Lissage des traces'],['k','trail','Épaisseur des traces'],['c','show_neu','Zones voiture de sécurité']];
+const ksp=k=>KSPEC.find(r=>r[0]===k);
+function kSlider(k,lab){const r=ksp(k);return `<div class="edrow"><label>${lab}</label><input type="range" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${K[k]}" data-k="${k}"><output>${kFmt(r,K[k])}</output></div>`}
+function kAlign(ids){const cur=(DZ.el[ids[0]]||{}).ta||'';return `<div class="edtg al" data-al="${ids.join(',')}">${[['left','⇤'],['center','↔'],['right','⇥']].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}" title="${v==='left'?'à gauche':v==='center'?'centré':'à droite'}">${l}</button>`).join('')}</div>`}
+function kBuild(){$('#kbody').innerHTML=PAGE.map(r=>{
+  if(r.length<=2&&r[0]!=='c')return `<h5>${r[0]}</h5>${r[1]?`<p class="edhint">${r[1]}</p>`:''}`;
+  if(r[0]==='k')return kSlider(r[1],r[2])+(r[3]?`<div class="edrow"><label></label><label class="kchk"><input type="checkbox" data-k="${r[3]}"${K[r[3]]?' checked':''}> afficher</label></div>`:'');
+  if(r[0]==='c')return `<div class="edrow"><label>${r[2]}</label><label class="kchk"><input type="checkbox" data-k="${r[1]}"${K[r[1]]?' checked':''}> afficher</label></div>`;
+  return `<div class="edtype"><b>${r[1]}</b>${kSlider(r[2],'Taille')}<div class="edrow"><label>${r[3]?`<span class="kchk"><input type="checkbox" data-k="${r[3]}"${K[r[3]]?' checked':''}> afficher</span>`:''}</label>${r[4]?kAlign(r[4]):''}</div></div>`}).join('')}
 function kFmt(r,v){return r[6]?`${v} ${r[6]}`:`${Math.round(v*100)} %`}
 function kOpen(on){if(on){kBuild();edOpen('data')}}
+$('#kbody').addEventListener('click',e=>{const b=e.target.closest('[data-al] button');if(!b)return;const ids=b.parentNode.dataset.al.split(','),v=b.dataset.v,on=(DZ.el[ids[0]]||{}).ta===v;
+  ids.forEach(id=>{const p=(DZ.el[id]??={});if(on)delete p.ta;else p.ta=v;if(!Object.keys(p).length)delete DZ.el[id]});eCss();eCommit();kBuild()});
 $('#kbody').addEventListener('input',e=>{const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;
   if(i.type==='checkbox')K[k]=i.checked;else{K[k]=+i.value;i.nextElementSibling.textContent=kFmt(KSPEC.find(r=>r[0]===k),K[k])}kApply(true)});
 $('#kreset').addEventListener('click',()=>{K={...KDEF};kApply(true);kBuild()});
@@ -1669,7 +1695,7 @@ function renderLad(box,rows,force,hist){
     nUp=ab.length;nDn=be.length;list=inn}
   let num=list.filter(o=>o.g!=null),out=list.filter(o=>o.g==null);
   const LH=Math.max(19,Math.min(hist?46:34,Math.floor((H-42-(Z?34:nUp?18:0)-(nDn?18:0))/Math.max(1,list.length))));lad.style.setProperty('--lh',LH+'px');
-  const dxL=Math.round((LH*1.6+34)*K.dotx),lf=K.name*(hist?Math.max(12,Math.min(16,LH*.55)):Math.max(12,Math.min(LH*.8,(W-dxL-LH*.7-10)/13))),lw=hist?Math.round(Math.min(W*0.68,lf*13+lf*.9+12)):0,dx=hist?W-lw-4:dxL,RH=hist?Math.round(lf*1.5):LH;
+  const dxL=Math.round((LH*1.6+34)*K.dotx),lf=K.name*(hist?Math.max(12,Math.min(16,LH*.55)):Math.max(12,Math.min(LH*.8,(W-dxL-LH*.7-10)/(13*K.colw)))),lw=hist?Math.round(Math.min(W*0.72,lf*13*K.colw+lf*.9+12)):0,dx=hist?W-lw-4:dxL,RH=hist?Math.round(lf*1.5):LH;
   lad.style.setProperty('--dx',dx+'px');lad.style.setProperty('--lf',lf.toFixed(1)+'px');
   const above=num.filter(o=>o.g<lo-1e-6),below=num.filter(o=>o.g>hi+1e-6),inside=num.filter(o=>o.g>=lo-1e-6&&o.g<=hi+1e-6),bot=below.concat(out);
   const tp=(Z&&ZMODE==='carte'?34:(nUp?18:0))+6+Math.round(lf*.62),y0=16+tp+(above.length?above.length*RH+8:0),y1=H-14-(nDn?18:0)-bot.length*RH-(bot.length?10:0),Y=g=>y0+(g-lo)/Math.max(.1,hi-lo)*(y1-y0);
@@ -2044,7 +2070,8 @@ function eCss(){const o=[],th=DZ.theme,tv=Object.keys(th).filter(k=>th[k]).map(k
     if(p.bw!=null)d.push(kind==='v'?`stroke-width:${p.bw}px`:`border-width:${p.bw}px;border-style:solid`);if(p.bc)d.push(kind==='v'?`stroke:${p.bc}`:`border-color:${p.bc}`);
     if(p.br!=null)d.push(`border-radius:${p.br}px`);if(p.op!=null&&p.op!==100)d.push(`opacity:${p.op/100}`);
     if(p.sh)d.push(kind==='v'?`filter:drop-shadow(0 ${p.sh}px ${p.sh*2}px rgba(0,0,0,.35))`:`box-shadow:0 ${p.sh}px ${p.sh*3}px rgba(0,0,0,.25)`);
-    if(p.pd!=null)d.push(`padding:${p.pd}px`);if(p.hide)d.push('display:none');
+    if(p.pd!=null)d.push(`padding:${p.pd}px`);if(p.hide)d.push('display:none');if(p.ta)d.push(`text-align:${p.ta}`);
+    if(p.ta&&COLSUB[id])o.push(`.lad .lhd${COLSUB[id]}{text-align:${p.ta}!important}`);
     if(d.length)o.push(`${sel}{${d.map(x=>x.replace(/;/g,' !important;')+' !important').join(';')}}`)});
   document.body.classList.toggle('selbub',EDIT&&ESEL==='bub');
   const g=EGS.find(g=>g[0]===ESEL);if(EDIT&&g)o.push(`body.editing ${g[2]}{outline:2px dashed #2f7cf6!important;outline-offset:2px}`);
@@ -2065,10 +2092,11 @@ function eBuildEl(){const g=EGS.find(g=>g[0]===ESEL)||EGS[0],p=DZ.el[g[0]]||{},k
   $('#edEl').innerHTML=`<div class="edpick"><select id="edSel" aria-label="Élément">${opts}</select></div>
    <p class="edhint">Touchez un élément de l'appli pour le choisir, puis réglez-le ici.${el?'':' (Cet élément n\'est pas visible dans la vue actuelle.)'}</p>
    <h5>Position et proportions</h5>${num('x','Horizontal (px)',1,p.x||0)}${num('y','Vertical (px)',1,p.y||0)}
-   ${rng('s','Taille',10,400,5,p.s??100,' %')}${rng('r','Rotation',-180,180,1,p.r||0,'°')}
+   ${KMAP[g[0]]?`<div class="edrow"><label>Taille <small>(même réglage que l'onglet Page)</small></label><input type="range" data-kk="${KMAP[g[0]]}" min="${ksp(KMAP[g[0]])[2]}" max="${ksp(KMAP[g[0]])[3]}" step="${ksp(KMAP[g[0]])[4]}" value="${K[KMAP[g[0]]]}"><output>${kFmt(ksp(KMAP[g[0]]),K[KMAP[g[0]]])}</output></div>`:rng('s','Taille',10,400,5,p.s??100,' %')}${rng('r','Rotation',-180,180,1,p.r||0,'°')}
    ${v?'':`<h5>Texte</h5><div class="edrow"><label>Police</label><select data-k="ff">${FONTS.map(([f,l])=>`<option value='${f}'${(p.ff||'')===f?' selected':''}>${l}</option>`).join('')}</select></div>
    <div class="edrow"><label>Graisse</label><select data-k="fw">${['',200,300,400,500,600,700,800,900].map(w=>`<option value="${w}"${String(p.fw||'')===String(w)?' selected':''}>${w===''?'d\'origine':w===400?'400 normal':w===700?'700 gras':w}</option>`).join('')}</select></div>
-   ${rng('fz','Taille du texte',30,300,5,p.fz??100,' %')}${rng('ls','Espacement des lettres',-0.1,0.5,0.01,p.ls??0,' em')}
+   <div class="edrow"><label>Alignement</label><div class="edtg" data-ta="1">${[['left','Gauche'],['center','Centre'],['right','Droite']].map(([v,l])=>`<button type="button" data-tav="${v}" aria-pressed="${p.ta===v}">${l}</button>`).join('')}</div></div>
+   ${rng('ls','Espacement des lettres',-0.1,0.5,0.01,p.ls??0,' em')}
    <div class="edrow"><label>Style</label><div class="edtg"><button type="button" data-t="it" aria-pressed="${!!p.it}"><i>Italique</i></button><button type="button" data-t="up" aria-pressed="${!!p.up}">MAJUSCULES</button></div></div>`}
    <h5>Couleurs</h5>${colr('c',v?'Trait':'Texte',cs&&(v?cs.stroke:cs.color))}${colr('bg',v?'Remplissage':'Fond',cs&&(v?cs.fill:cs.backgroundColor))}
    <h5>Contour</h5>${colr('bc',v?'Couleur du trait':'Couleur',cs&&(v?cs.stroke:cs.borderTopColor))}${rng('bw',v?'Épaisseur du trait':'Épaisseur',0,v?14:8,v?.2:.5,p.bw??(cs?parseFloat(v?cs.strokeWidth:cs.borderTopWidth)||0:0),' px')}
@@ -2089,11 +2117,12 @@ $('#edClose').addEventListener('click',edClose);$('#edUndo').addEventListener('c
 $('#edEl').addEventListener('change',e=>{if(e.target.id==='edSel'){eSelect(e.target.value);return}const k=e.target.dataset.k;if(!k)return;
   if(k==='ff'||k==='fw'){eSet(k,e.target.value===''?null:(k==='fw'?+e.target.value:e.target.value))}else if(e.target.type==='color')eSet(k,e.target.value);
   else if(e.target.inputMode==='decimal')eSet(k,+e.target.value||0);eCommit();if(e.target.type==='color')eBuildEl()});
-$('#edEl').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;if(t.type==='range'){eSet(k,+t.value);const o=t.nextElementSibling;o.textContent=t.value+o.textContent.replace(/^-?[\d.]+/,'')}else if(t.type==='color')eSet(k,t.value)});
+$('#edEl').addEventListener('input',e=>{const t=e.target;if(t.dataset.kk){K[t.dataset.kk]=+t.value;t.nextElementSibling.textContent=kFmt(ksp(t.dataset.kk),K[t.dataset.kk]);kApply(true);return}const k=t.dataset.k;if(!k)return;if(t.type==='range'){eSet(k,+t.value);const o=t.nextElementSibling;o.textContent=t.value+o.textContent.replace(/^-?[\d.]+/,'')}else if(t.type==='color')eSet(k,t.value)});
 $('#edEl').addEventListener('click',e=>{const n=e.target.closest('[data-n]'),tg=e.target.closest('[data-t]'),cl=e.target.closest('[data-clr]');
   if(n){const k=n.dataset.n,v=+((eP()[k]||0)+ +n.dataset.d).toFixed(1);eSet(k,v);n.parentNode.querySelector('input').value=v;eCommit()}
   if(tg){const k=tg.dataset.t,p=eP();if(k==='hide')eSet('hide',p.hide?null:true);else eSet(k,p[k]?null:true);eCommit();eBuildEl()}
   if(cl){eSet(cl.dataset.clr,null);eCommit();eBuildEl()}
+  const ta=e.target.closest('[data-tav]');if(ta){const p=eP();eSet('ta',p.ta===ta.dataset.tav?null:ta.dataset.tav);eCommit();eBuildEl()}
   if(e.target.id==='edResetEl'){delete DZ.el[ESEL];eCss();eCommit();eBuildEl()}});
 $('#edEl').addEventListener('pointerup',e=>{if(e.target.type==='range')eCommit()});
 $('#edTheme').addEventListener('input',e=>{const k=e.target.dataset.th;if(k){DZ.theme[k]=e.target.value;eCss()}});
