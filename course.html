@@ -519,7 +519,7 @@ body{font-size:16px}
 .edhint{font-size:12px;color:#7a828d;margin:0 0 4px}
 .ed h5{margin:10px 0 2px;font:600 10.5px Inter,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:#8b929c}
 .edrow{display:flex;align-items:center;gap:6px;min-height:32px}
-.edrow>label{flex:0 0 36%;font-size:12px}
+.edrow>label{flex:0 0 30%;font-size:12px}
 .edrow input[type=range]{flex:1;accent-color:#111418;margin:0}
 .edrow output{flex:0 0 44px;text-align:right;font:500 12px Inter,sans-serif;color:#7a828d;font-variant-numeric:tabular-nums}
 .edrow select{flex:1;min-height:32px;border:1px solid #d5d9df;border-radius:8px;background:#fff;font:14px Inter,sans-serif;color:#111418}
@@ -538,6 +538,7 @@ body{font-size:16px}
 .edtg.al{flex:0 0 auto}.edtg.al button{min-width:38px;flex:none}
 .edrow label small{display:block;font-size:10px;color:#9aa1ab}
 .kchk{font-size:12px}
+.edslide{flex:1;display:flex;align-items:center;gap:4px}.edslide input{flex:1;accent-color:#111418;margin:0}.edslide button{width:26px;height:26px;border:1px solid #e2e5e9;background:#f4f5f7;border-radius:7px;font-size:15px;line-height:1;cursor:pointer;color:#111418;padding:0}
 .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}.kgrid .kchk{min-height:30px;gap:6px}.kgrid .kchk input{width:17px;height:17px}
 body.editing #pages,body.editing .hdr,body.editing .bar{cursor:pointer}
 body.editing .lad .lhd,body.editing .more,body.editing .ghost i{pointer-events:auto}
@@ -1664,13 +1665,14 @@ function kBuild(){$('#kbody').innerHTML=PAGE.map(r=>{
   if(r[0]==='s'){const q=ksp(r[1]);return `<div class="edrow"><label>${r[2]}</label><select data-ks="${r[1]}">${q[3].map(([v,l])=>`<option value="${v}"${String(K[r[1]])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`}
   if(r[0]==='g')return `<div class="kgrid">${r[1].map(k=>`<label class="kchk"><input type="checkbox" data-k="${k}"${K[k]?' checked':''}> ${ksp(k)[1]}</label>`).join('')}</div>`;
   if(r[0]==='c')return `<div class="edrow"><label>${r[2]}</label><label class="kchk"><input type="checkbox" data-k="${r[1]}"${K[r[1]]?' checked':''}> afficher</label></div>`;
-  return `<div class="edtype"><b>${r[1]}</b>${kSlider(r[2],'Taille')}<div class="edrow"><label>${r[3]?`<span class="kchk"><input type="checkbox" data-k="${r[3]}"${K[r[3]]?' checked':''}> afficher</span>`:''}</label>${r[4]?kAlign(r[4]):''}</div></div>`}).join('')}
+  const ox=r[4]?((DZ.el[r[4][0]]||{}).x||0):null;
+  return `<div class="edtype"><b>${r[1]}</b>${kSlider(r[2],'Taille')}${r[4]?`<div class="edrow"><label>Décalage ↔</label><input type="range" data-dx="${r[4].join(',')}" min="-120" max="120" step="1" value="${ox}"><output>${ox} px</output></div>`:''}<div class="edrow"><label>${r[3]?`<span class="kchk"><input type="checkbox" data-k="${r[3]}"${K[r[3]]?' checked':''}> afficher</span>`:''}</label>${r[4]?kAlign(r[4]):''}</div></div>`}).join('')}
 function kFmt(r,v){return r[6]?`${v} ${r[6]}`:`${Math.round(v*100)} %`}
 function kOpen(on){if(on){kBuild();edOpen('data')}}
 $('#kbody').addEventListener('click',e=>{const b=e.target.closest('[data-al] button');if(!b)return;const ids=b.parentNode.dataset.al.split(','),v=b.dataset.v,on=(DZ.el[ids[0]]||{}).ta===v;
   ids.forEach(id=>{const p=(DZ.el[id]??={});if(on)delete p.ta;else p.ta=v;if(!Object.keys(p).length)delete DZ.el[id]});eCss();eCommit();kBuild()});
-$('#kbody').addEventListener('change',e=>{const s=e.target.closest('select[data-ks]');if(!s)return;const k=s.dataset.ks;K[k]=/^\d+$/.test(s.value)?+s.value:s.value;$('#v-hist')._fhi=null;$('#v-hist')._ahi=null;kApply(true)});
-$('#kbody').addEventListener('input',e=>{const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;
+$('#kbody').addEventListener('change',e=>{if(e.target.dataset.dx!=null){eCommit();return}const s=e.target.closest('select[data-ks]');if(!s)return;const k=s.dataset.ks;K[k]=/^\d+$/.test(s.value)?+s.value:s.value;$('#v-hist')._fhi=null;$('#v-hist')._ahi=null;kApply(true)});
+$('#kbody').addEventListener('input',e=>{const dx=e.target.closest('input[data-dx]');if(dx){const v=+dx.value;dx.dataset.dx.split(',').forEach(id=>{const p=(DZ.el[id]??={});if(v)p.x=v;else delete p.x;if(!Object.keys(p).length)delete DZ.el[id]});dx.nextElementSibling.textContent=v+' px';eCss();return}const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;
   if(i.type==='checkbox')K[k]=i.checked;else{K[k]=+i.value;i.nextElementSibling.textContent=kFmt(KSPEC.find(r=>r[0]===k),K[k])}kApply(true)});
 $('#kreset').addEventListener('click',()=>{K={...KDEF};kApply(true);kBuild()});
 
@@ -2095,13 +2097,13 @@ function eFirst(){const g=EGS.find(g=>g[0]===ESEL);return g?document.querySelect
 const hex=c=>{const m=String(c||'').match(/\d+(\.\d+)?/g);if(!m||m.length<3)return '#000000';return '#'+m.slice(0,3).map(v=>(+v).toString(16).padStart(2,'0')).join('')};
 function eBuildEl(){const g=EGS.find(g=>g[0]===ESEL)||EGS[0],p=DZ.el[g[0]]||{},kind=g[3],el=eFirst(),cs=el?getComputedStyle(el):null;
   let opts='',grp='';EG.forEach(([id,l,sel])=>{if(!sel){if(grp)opts+='</optgroup>';opts+=`<optgroup label="${l}">`;grp=l}else opts+=`<option value="${id}"${id===g[0]?' selected':''}>${l}</option>`});opts+='</optgroup>';
-  const num=(k,l,st,v)=>`<div class="edrow"><label>${l}</label><div class="ednum"><button type="button" data-n="${k}" data-d="-${st}">−</button><input inputmode="decimal" data-k="${k}" value="${v}"><button type="button" data-n="${k}" data-d="${st}">+</button></div></div>`;
+  const num=(k,l,st,v)=>`<div class="edrow"><label>${l}</label><div class="edslide"><button type="button" data-n="${k}" data-d="-${st}">−</button><input type="range" data-k="${k}" min="-250" max="250" step="1" value="${v}"><button type="button" data-n="${k}" data-d="${st}">+</button></div><output>${v} px</output></div>`;
   const rng=(k,l,mn,mx,st,v,u)=>`<div class="edrow"><label>${l}</label><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${v}"><output>${v}${u}</output></div>`;
   const colr=(k,l,cur)=>`<div class="edrow"><label>${l}</label><div class="edcol"><input type="color" data-k="${k}" value="${p[k]||hex(cur)}">${p[k]?`<button type="button" data-clr="${k}">d'origine</button>`:'<small>d\'origine</small>'}</div></div>`;
   const v=kind==='v';
   $('#edEl').innerHTML=`<div class="edpick"><select id="edSel" aria-label="Élément">${opts}</select></div>
    <p class="edhint">Touchez un élément de l'appli pour le choisir, puis réglez-le ici.${el?'':' (Cet élément n\'est pas visible dans la vue actuelle.)'}</p>
-   <h5>Position et proportions</h5>${num('x','Horizontal (px)',1,p.x||0)}${num('y','Vertical (px)',1,p.y||0)}
+   <h5>Position et proportions</h5>${num('x','Gauche ↔ droite',1,p.x||0)}${num('y','Haut ↕ bas',1,p.y||0)}
    ${KMAP[g[0]]?`<div class="edrow"><label>Taille <small>(même réglage que l'onglet Page)</small></label><input type="range" data-kk="${KMAP[g[0]]}" min="${ksp(KMAP[g[0]])[2]}" max="${ksp(KMAP[g[0]])[3]}" step="${ksp(KMAP[g[0]])[4]}" value="${K[KMAP[g[0]]]}"><output>${kFmt(ksp(KMAP[g[0]]),K[KMAP[g[0]]])}</output></div>`:rng('s','Taille',10,400,5,p.s??100,' %')}${rng('r','Rotation',-180,180,1,p.r||0,'°')}
    ${v?'':`<h5>Texte</h5><div class="edrow"><label>Police</label><select data-k="ff">${FONTS.map(([f,l])=>`<option value='${f}'${(p.ff||'')===f?' selected':''}>${l}</option>`).join('')}</select></div>
    <div class="edrow"><label>Graisse</label><select data-k="fw">${['',200,300,400,500,600,700,800,900].map(w=>`<option value="${w}"${String(p.fw||'')===String(w)?' selected':''}>${w===''?'d\'origine':w===400?'400 normal':w===700?'700 gras':w}</option>`).join('')}</select></div>
@@ -2127,9 +2129,9 @@ $('#edClose').addEventListener('click',edClose);$('#edUndo').addEventListener('c
 $('#edEl').addEventListener('change',e=>{if(e.target.id==='edSel'){eSelect(e.target.value);return}const k=e.target.dataset.k;if(!k)return;
   if(k==='ff'||k==='fw'){eSet(k,e.target.value===''?null:(k==='fw'?+e.target.value:e.target.value))}else if(e.target.type==='color')eSet(k,e.target.value);
   else if(e.target.inputMode==='decimal')eSet(k,+e.target.value||0);eCommit();if(e.target.type==='color')eBuildEl()});
-$('#edEl').addEventListener('input',e=>{const t=e.target;if(t.dataset.kk){K[t.dataset.kk]=+t.value;t.nextElementSibling.textContent=kFmt(ksp(t.dataset.kk),K[t.dataset.kk]);kApply(true);return}const k=t.dataset.k;if(!k)return;if(t.type==='range'){eSet(k,+t.value);const o=t.nextElementSibling;o.textContent=t.value+o.textContent.replace(/^-?[\d.]+/,'')}else if(t.type==='color')eSet(k,t.value)});
+$('#edEl').addEventListener('input',e=>{const t=e.target;if(t.dataset.kk){K[t.dataset.kk]=+t.value;t.nextElementSibling.textContent=kFmt(ksp(t.dataset.kk),K[t.dataset.kk]);kApply(true);return}const k=t.dataset.k;if(!k)return;if(t.type==='range'){eSet(k,+t.value);const o=t.closest('.edrow').querySelector('output');o.textContent=t.value+o.textContent.replace(/^-?[\d.]+/,'')}else if(t.type==='color')eSet(k,t.value)});
 $('#edEl').addEventListener('click',e=>{const n=e.target.closest('[data-n]'),tg=e.target.closest('[data-t]'),cl=e.target.closest('[data-clr]');
-  if(n){const k=n.dataset.n,v=+((eP()[k]||0)+ +n.dataset.d).toFixed(1);eSet(k,v);n.parentNode.querySelector('input').value=v;eCommit()}
+  if(n){const k=n.dataset.n,v=+((eP()[k]||0)+ +n.dataset.d).toFixed(1);eSet(k,v);n.parentNode.querySelector('input').value=v;n.closest('.edrow').querySelector('output').textContent=v+' px';eCommit()}
   if(tg){const k=tg.dataset.t,p=eP();if(k==='hide')eSet('hide',p.hide?null:true);else eSet(k,p[k]?null:true);eCommit();eBuildEl()}
   if(cl){eSet(cl.dataset.clr,null);eCommit();eBuildEl()}
   const ta=e.target.closest('[data-tav]');if(ta){const p=eP();eSet('ta',p.ta===ta.dataset.tav?null:ta.dataset.tav);eCommit();eBuildEl()}
