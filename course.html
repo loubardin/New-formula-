@@ -415,7 +415,7 @@ body{font-size:16px}
 #v-hist .lad .dot{width:calc(var(--lf)*1.05*var(--k-dot,1));height:calc(var(--lf)*1.05*var(--k-dot,1));margin:calc(var(--lf)*-.525*var(--k-dot,1) - 2px) 0 0 calc(var(--lf)*-.525*var(--k-dot,1) - 2px)}
 .lad .lb{left:calc(var(--dx) + var(--lh)*.7*var(--k-pad,1))}
 #v-hist .lad .lb{left:calc(var(--dx) + (var(--lf)*.75 + 8px)*var(--k-pad,1))}
-.k-no-pos .lad .lb>span:first-child,.k-no-gap .lad .lb small,.k-no-iv .lad .lb u.iv,.k-no-tr .lad .lb .ds,.k-no-tr .lad .lb .dl,.k-no-tyc .lad .lb .tyc{display:none}
+.k-no-code .lad .lb .cd,.k-no-ds .lad .lb .ds,.k-no-dl .lad .lb .dl,.k-no-lhd .lad .lhd,.k-no-dot .lad .dot,.k-no-lk .lad .lk,.k-no-more .more,.k-no-zsel .zsel,.k-no-tick .tick,.k-no-tlines #v-hist svg.trails line,.k-no-tlines #v-hist svg.trails text,.k-no-pos .lad .lb>span:first-child,.k-no-gap .lad .lb small,.k-no-iv .lad .lb u.iv,.k-no-tr .lad .lb .ds,.k-no-tr .lad .lb .dl,.k-no-tyc .lad .lb .tyc{display:none}
 .ksheet{position:absolute;left:0;right:0;bottom:0;max-height:52%;z-index:6;background:var(--bg);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column}
 .ksheet[hidden]{display:none}
 .khd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 6px;font:700 18px "Barlow Condensed",sans-serif}
@@ -538,6 +538,7 @@ body{font-size:16px}
 .edtg.al{flex:0 0 auto}.edtg.al button{min-width:38px;flex:none}
 .edrow label small{display:block;font-size:10px;color:#9aa1ab}
 .kchk{font-size:12px}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}.kgrid .kchk{min-height:30px;gap:6px}.kgrid .kchk input{width:17px;height:17px}
 body.editing #pages,body.editing .hdr,body.editing .bar{cursor:pointer}
 body.editing .lad .lhd,body.editing .more,body.editing .ghost i{pointer-events:auto}
 body.editing.selbub .sknob span{display:block}
@@ -1605,6 +1606,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.c
 /* ---------- Échelle des écarts : l'instant, sur toute la hauteur ---------- */
 const LAD={};
 function inPit(n,t){return P.stops.some(s=>s.d.n===n&&s.date&&RF.t0&&t>=(s.date-RF.t0)/1000-2&&t<=(s.date-RF.t0)/1000+(s.lane||24))}
+function posAt(d,t){const q=lastAt(TM?.P?.[d.n],t);if(q)return q[1]-1;let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;l=Math.max(1,l-1);const p=P.pos[d.n]?.[l];return p!=null?p-1:null}
 function pitLoss(){const {stops,t,pitSet,neutral,end}=P,v=[];
   stops.forEach(s=>{if(s.neut)return;const n=s.d.n,i=s.i,o=s.o;if(end(n,o)==null||end(n,o)>T)return;const ref=[];
     for(let l=i-4;l<=o+4;l++)if(l>=2&&!pitSet[n].has(l)&&!neutral[l]&&Number.isFinite(t(n,l)))ref.push(t(n,l));
@@ -1629,16 +1631,16 @@ const KSPEC=[
   ['dot','Taille des points',.4,2,.05],['trail','Épaisseur des traces (Historique)',.3,3,.1],['grid','Épaisseur de la grille',0,3,.25],['lk','Traits nom → point',0,3,.25],
   ['Espaces'],
   ['sp','Espace entre les infos',0,2.5,.1],['pad','Espace point → nom',.4,2.5,.1],['sep','Écart minimal entre deux noms',.7,1.8,.05],
-  ['Page'],['ui','Barres',.6,1.6,.05],['mx','Marges',0,3,.1],['colw','Largeur des colonnes',.6,2,.05],
+  ['Page'],['ui','Barres',.6,1.6,.05],['hsplit','Part des traces',0,.85,.05,0],['hmode','Les traces montrent','sel',[['gap','Écart au leader'],['pos','Classement (places)']],'gap'],['htr','Traces dessinées','sel',[['all','Tous les pilotes'],['shown','Pilotes affichés'],[10,'Top 10'],[6,'Top 6'],[3,'Top 3']],'all'],['mx','Marges',0,3,.1],['colw','Largeur des colonnes',.6,2,.05],
   ['Échelle'],
   ['dotx','Position des points (vers la gauche ↔ droite)',.3,2.5,.05],['attk','Grossissement du point en duel (< 1 s)',1,2,.05,1.35],
   ['Historique'],
   ['hlaps','Durée affichée',1,20,1,5,'tours'],['smooth','Lissage des traces',4,40,2,16,'s'],
   ['Afficher'],
-  ['show_pos','Place'],['show_gap','Écart au leader'],['show_iv','Intervalle'],['show_tr','Secteur et tour'],['show_tyc','Pneus'],['show_ax','Graduations de l\'axe'],['show_grid','Lignes de la grille'],['show_neu','Zones voiture de sécurité (Historique)']];
-const KDEF={};KSPEC.forEach(r=>{if(r.length>=5)KDEF[r[0]]=r[5]??1;else if(r.length===2)KDEF[r[0]]=true});
+  ['show_code','Noms'],['show_pos','Place'],['show_ds','Secteur'],['show_dl','Tour'],['show_lhd','Titres de colonnes'],['show_dot','Points'],['show_lk','Traits nom → point'],['show_more','Compteurs « pilotes derrière »'],['show_zsel','Boutons Top'],['show_tick','Ligne du dernier fait'],['show_tlines','Repères de tours (Historique)'],['show_gap','Écart au leader'],['show_iv','Intervalle'],['show_tr','Secteur et tour'],['show_tyc','Pneus'],['show_ax','Graduations de l\'axe'],['show_grid','Lignes de la grille'],['show_neu','Zones voiture de sécurité (Historique)']];
+const KDEF={};KSPEC.forEach(r=>{if(r[2]==='sel')KDEF[r[0]]=r[4];else if(r.length>=5)KDEF[r[0]]=r[5]??1;else if(r.length===2)KDEF[r[0]]=true});
 let K={...KDEF};try{Object.assign(K,JSON.parse(localStorage.getItem('f1-reglages')||'{}'))}catch(e){}
-function kApply(save){const R=document.documentElement;if(K.smooth!==kApply._sm){SMG=null;kApply._sm=K.smooth}if(K.hlaps!==kApply._hl){HWIN=null;kApply._hl=K.hlaps}KSPEC.forEach(r=>{if(r.length>=5)R.style.setProperty('--k-'+r[0],K[r[0]]);else if(r.length===2)R.classList.toggle('k-no-'+r[0].slice(5),!K[r[0]])});
+function kApply(save){const R=document.documentElement;if(K.smooth!==kApply._sm){SMG=null;kApply._sm=K.smooth}if(K.hlaps!==kApply._hl){HWIN=null;kApply._hl=K.hlaps}KSPEC.forEach(r=>{if(r[2]==='sel')return;if(r.length>=5)R.style.setProperty('--k-'+r[0],K[r[0]]);else if(r.length===2)R.classList.toggle('k-no-'+r[0].slice(5),!K[r[0]])});
   if(save)try{localStorage.setItem('f1-reglages',JSON.stringify(K))}catch(e){}
   if(P){const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}}
 const KMAP={code:'name',pos:'pos',gap:'gap',iv:'iv',ivc:'iv',ds:'tr',dl:'tr',tyc:'tyc',ax:'ax',dot:'dot',trail:'trail',lk:'lk',gl:'grid'};
@@ -1650,19 +1652,24 @@ const PAGE=[['Toute la page'],['k','ui','Taille des barres (haut et bas)'],['k',
   ['Tableau'],['k','colw','Largeur des colonnes'],['k','sp','Espace entre colonnes'],['k','sep','Écart minimal entre lignes'],['k','pad','Espace point → nom'],
   ['k','lk','Traits nom → point'],['k','grid','Lignes de grille','show_grid'],
   ['Points'],['k','dot','Taille des points'],['k','dotx','Position des points'],['k','attk','Grossissement en duel (< 1 s)'],
-  ['Historique'],['k','hlaps','Durée affichée'],['k','smooth','Lissage des traces'],['k','trail','Épaisseur des traces'],['c','show_neu','Zones voiture de sécurité']];
+  ['Historique : la vue'],['s','hmode','Les traces montrent'],['s','htr','Traces dessinées'],['k','hsplit','Part des traces (0 = auto)'],
+  ['k','hlaps','Durée affichée'],['k','smooth','Lissage des traces'],['k','trail','Épaisseur des traces'],
+  ['Afficher / cacher','Décochez ce que vous ne voulez pas voir'],['g',['show_code','show_pos','show_gap','show_iv','show_ds','show_dl','show_tyc','show_lhd','show_dot','show_lk','show_ax','show_grid','show_more','show_zsel','show_tick','show_neu','show_tlines']]];
 const ksp=k=>KSPEC.find(r=>r[0]===k);
 function kSlider(k,lab){const r=ksp(k);return `<div class="edrow"><label>${lab}</label><input type="range" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${K[k]}" data-k="${k}"><output>${kFmt(r,K[k])}</output></div>`}
 function kAlign(ids){const cur=(DZ.el[ids[0]]||{}).ta||'';return `<div class="edtg al" data-al="${ids.join(',')}">${[['left','⇤'],['center','↔'],['right','⇥']].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}" title="${v==='left'?'à gauche':v==='center'?'centré':'à droite'}">${l}</button>`).join('')}</div>`}
 function kBuild(){$('#kbody').innerHTML=PAGE.map(r=>{
-  if(r.length<=2&&r[0]!=='c')return `<h5>${r[0]}</h5>${r[1]?`<p class="edhint">${r[1]}</p>`:''}`;
+  if(!['k','t','c','s','g'].includes(r[0]))return `<h5>${r[0]}</h5>${r[1]?`<p class="edhint">${r[1]}</p>`:''}`;
   if(r[0]==='k')return kSlider(r[1],r[2])+(r[3]?`<div class="edrow"><label></label><label class="kchk"><input type="checkbox" data-k="${r[3]}"${K[r[3]]?' checked':''}> afficher</label></div>`:'');
+  if(r[0]==='s'){const q=ksp(r[1]);return `<div class="edrow"><label>${r[2]}</label><select data-ks="${r[1]}">${q[3].map(([v,l])=>`<option value="${v}"${String(K[r[1]])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`}
+  if(r[0]==='g')return `<div class="kgrid">${r[1].map(k=>`<label class="kchk"><input type="checkbox" data-k="${k}"${K[k]?' checked':''}> ${ksp(k)[1]}</label>`).join('')}</div>`;
   if(r[0]==='c')return `<div class="edrow"><label>${r[2]}</label><label class="kchk"><input type="checkbox" data-k="${r[1]}"${K[r[1]]?' checked':''}> afficher</label></div>`;
   return `<div class="edtype"><b>${r[1]}</b>${kSlider(r[2],'Taille')}<div class="edrow"><label>${r[3]?`<span class="kchk"><input type="checkbox" data-k="${r[3]}"${K[r[3]]?' checked':''}> afficher</span>`:''}</label>${r[4]?kAlign(r[4]):''}</div></div>`}).join('')}
 function kFmt(r,v){return r[6]?`${v} ${r[6]}`:`${Math.round(v*100)} %`}
 function kOpen(on){if(on){kBuild();edOpen('data')}}
 $('#kbody').addEventListener('click',e=>{const b=e.target.closest('[data-al] button');if(!b)return;const ids=b.parentNode.dataset.al.split(','),v=b.dataset.v,on=(DZ.el[ids[0]]||{}).ta===v;
   ids.forEach(id=>{const p=(DZ.el[id]??={});if(on)delete p.ta;else p.ta=v;if(!Object.keys(p).length)delete DZ.el[id]});eCss();eCommit();kBuild()});
+$('#kbody').addEventListener('change',e=>{const s=e.target.closest('select[data-ks]');if(!s)return;const k=s.dataset.ks;K[k]=/^\d+$/.test(s.value)?+s.value:s.value;$('#v-hist')._fhi=null;$('#v-hist')._ahi=null;kApply(true)});
 $('#kbody').addEventListener('input',e=>{const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;
   if(i.type==='checkbox')K[k]=i.checked;else{K[k]=+i.value;i.nextElementSibling.textContent=kFmt(KSPEC.find(r=>r[0]===k),K[k])}kApply(true)});
 $('#kreset').addEventListener('click',()=>{K={...KDEF};kApply(true);kBuild()});
@@ -1691,19 +1698,21 @@ function renderLad(box,rows,force,hist){
   if(ZMODE!=='carte'){const nm=list.filter(o=>o.g!=null),top=ZMODE==='all'?nm:nm.filter(o=>o.i<ZMODE);lo=0;hi=fitHi(box,Math.max(GH?.gg||0,...top.map(o=>o.g),0))}
   else{lo=Z?Z[0]:0;hi=Z?Z[1]:autoHi(box,gmx)}let nUp=0,nDn=0;
   const GI=list.map(o=>o.g);
+  const PM=hist&&K.hmode==='pos';
+  if(PM){list.forEach(o=>{o.g0=o.g;o.g=o.i});const n=list.length;if(Z){lo=Z[0];hi=Z[1]}else{lo=-0.6;hi=(ZMODE==='carte'||ZMODE==='all'?n:Math.min(n,ZMODE))-0.4}}
   {const ab=list.filter(o=>o.g!=null&&o.g<lo-1e-6),be=list.filter(o=>o.g==null||o.g>hi+1e-6),inn=list.filter(o=>!ab.includes(o)&&!be.includes(o));
     nUp=ab.length;nDn=be.length;list=inn}
   let num=list.filter(o=>o.g!=null),out=list.filter(o=>o.g==null);
   const LH=Math.max(19,Math.min(hist?46:34,Math.floor((H-42-(Z?34:nUp?18:0)-(nDn?18:0))/Math.max(1,list.length))));lad.style.setProperty('--lh',LH+'px');
-  const dxL=Math.round((LH*1.6+34)*K.dotx),lf=K.name*(hist?Math.max(12,Math.min(16,LH*.55)):Math.max(12,Math.min(LH*.8,(W-dxL-LH*.7-10)/(13*K.colw)))),lw=hist?Math.round(Math.min(W*0.72,lf*13*K.colw+lf*.9+12)):0,dx=hist?W-lw-4:dxL,RH=hist?Math.round(lf*1.5):LH;
+  const dxL=Math.round((LH*1.6+34)*K.dotx),lf=K.name*(hist?Math.max(12,Math.min(16,LH*.55)):Math.max(12,Math.min(LH*.8,(W-dxL-LH*.7-10)/(13*K.colw)))),lw=hist?(K.hsplit>0?Math.round(W*(1-K.hsplit)):Math.round(Math.min(W*0.72,lf*13*K.colw+lf*.9+12))):0,dx=hist?W-lw-4:dxL,RH=hist?Math.round(lf*1.5):LH;
   lad.style.setProperty('--dx',dx+'px');lad.style.setProperty('--lf',lf.toFixed(1)+'px');
   const above=num.filter(o=>o.g<lo-1e-6),below=num.filter(o=>o.g>hi+1e-6),inside=num.filter(o=>o.g>=lo-1e-6&&o.g<=hi+1e-6),bot=below.concat(out);
   const tp=(Z&&ZMODE==='carte'?34:(nUp?18:0))+6+Math.round(lf*.62),y0=16+tp+(above.length?above.length*RH+8:0),y1=H-14-(nDn?18:0)-bot.length*RH-(bot.length?10:0),Y=g=>y0+(g-lo)/Math.max(.1,hi-lo)*(y1-y0);
   box._geo={y0,y1,lo,hi,dx,key};
   {let hd=lad.querySelector('.lhd');if(!hd){lad.insertAdjacentHTML('beforeend','<div class="lb lhd"><span>Pl</span><span class="cd">Pilote</span><small>au 1er</small><u class="iv">devant</u><b class="ds">sect.</b><b class="dl">tour</b><i class="tyc">pneu</i></div>');hd=lad.querySelector('.lhd')}hd.style.top=(Z&&ZMODE==='carte'?36:0)+'px'}{let m=box.querySelector('.more');if(!m){box.insertAdjacentHTML('beforeend','<div class="more up"></div><div class="more dn"></div>')}const u=box.querySelector('.more.up'),dn=box.querySelector('.more.dn');u.textContent=nUp?`↑ ${nUp} pilote${nUp>1?'s':''} devant · glisser vers le bas`:'';dn.textContent=nDn?`↓ ${nDn} pilote${nDn>1?'s':''} derrière · glisser vers le haut`:'';u.hidden=!nUp;dn.style.bottom=(SB+2)+'px';u.style.left=Z?'12px':'auto';u.style.right=Z?'auto':'12px';u.style.top=Z?'12px':'2px';dn.hidden=!nDn}if(VIEW===key){const lr=$('#lreset');lr.hidden=!Z||ZMODE!=='carte';lr.style.left='auto';lr.style.right='12px';lr.style.top='4px';lr.style.bottom='auto'}
-  const gmax=hi,step=[0.1,0.2,0.5,1,2,5,10,20,30,60].find(k=>(hi-lo)/k<=6)||120,gk=[lo,hi,H,W,above.length,bot.length].join('|');
+  const gmax=hi,step=PM?([1,2,5].find(k=>(hi-lo)/k<=7)||5):[0.1,0.2,0.5,1,2,5,10,20,30,60].find(k=>(hi-lo)/k<=6)||120,gk=[lo,hi,H,W,above.length,bot.length,PM].join('|');
   if(force||lad.dataset.gk!==gk){lad.querySelectorAll('.ax,.gl0').forEach(e=>e.remove());lad.dataset.gk=gk;
-    for(let v=Math.ceil(lo/step-1e-9)*step;v<=hi+1e-9;v+=step)lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px;${hist?`right:${W-dx}px`:''}"></div><div class="ax" style="top:${Y(v)}px">${Math.abs(v)<1e-9?'0':fr(v,step<1?1:0)} s</div>`)}
+    for(let v=Math.ceil(lo/step-1e-9)*step;v<=hi+1e-9;v+=step)lad.insertAdjacentHTML('afterbegin',`<div class="gl0" style="top:${Y(v)}px;${hist?`right:${W-dx}px`:''}"></div><div class="ax" style="top:${Y(v)}px">${PM?'P'+(Math.round(v)+1):(Math.abs(v)<1e-9?'0':fr(v,step<1?1:0))+' s'}</div>`)}
   const pos=above.map((o,k)=>({o,y:16+tp+RH/2+k*RH,off:true})).concat(inside.map(o=>({o,y:Y(o.g)})));bot.forEach((o,k)=>pos.push({o,y:y1+10+RH/2+k*RH,lap:o.g==null,off:o.g!=null}));
   const sep=Math.round((hist?lf*1.2:LH*.84*K.name)*K.sep);{const lo2=16+tp,hi2=H-8-(nDn?18:0);let cl=pos.map(p=>({ps:[p],c:p.y}));
     for(let ch=true;ch;){ch=false;for(let i=0;i<cl.length-1;i++){const a=cl[i],b=cl[i+1];if((b.c-(b.ps.length-1)*sep/2)-(a.c+(a.ps.length-1)*sep/2)<sep){const ps=a.ps.concat(b.ps);cl.splice(i,2,{ps,c:ps.reduce((u,p)=>u+p.y,0)/ps.length});ch=true;break}}}
@@ -1712,14 +1721,14 @@ function renderLad(box,rows,force,hist){
   const seen=new Set(),lapNow=Math.min(P.N,(rows[0]?.done||0)+1);
   pos.forEach((p,k)=>{const d=p.o.d,id=d.n,i=p.o.i;seen.add(String(id));let el=E[id];
     if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lk"></span><span class="lb"></span>`;lad.appendChild(el);E[id]=el}
-    const ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&p.o.g-ahead.o.g<1&&!inPit(id,T)&&!inPit(ahead.o.d.n,T);
+    const ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&(p.o.g0??p.o.g)-(ahead.o.g0??ahead.o.g)<1&&!inPit(id,T)&&!inPit(ahead.o.d.n,T);
     el.style.transform=`translateY(${p.y}px)`;el.style.zIndex=String(100-Math.min(99,i));el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att&&!p.off&&!p.o.pre);el.classList.toggle('off',!!p.off);
     const off=p.ly-p.y,pit=inPit(id,T),ty=P.tyre(id,lapNow),tr=p.o.tr;
     el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
     const lk=el.querySelector('.lk');lk.style.height=Math.abs(off)+'px';lk.style.top=(off<0?off:0)+'px';lk.style.opacity=Math.abs(off)>3?'1':'0';
     const dd=i>0&&!pit&&rows[i-1]?duelD(id,rows[i-1].d.n,p.o.r.done??0):{};
     const dc=(x,th,dec,cls)=>x?`<b class="${cls} ${x.v<0?'up':'dn'}${Math.abs(x.v)<th?' sm':''}" title="${cls==='ds'?'secteur '+x.k:'tour '+x.l}">${Math.abs(x.v)<0.005?'=':(x.v<0?'▲':'▼')+fr(Math.abs(x.v),dec)}</b>`:`<b class="${cls}"></b>`;
-    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span><span class="cd">${esc(d.code)}</span><small>${i===0?'leader':p.o.pre?'≈+'+fr(p.o.g):p.lap?esc(p.o.r.gap??''):'+'+fr(p.o.g)}</small>${i>0&&!p.o.pre&&GI[i]!=null&&GI[i-1]!=null?`<u class="iv${GI[i]-GI[i-1]<1?' close':''}">${fr(Math.max(0,GI[i]-GI[i-1]))}</u>`:'<u class="iv nil"></u>'}${dc(dd.sect,.1,2,'ds')}${dc(dd.lap,.3,1,'dl')}${ty?`<i class="tyc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')}">${ty.age}</i>`:''}${pit?'<em>stand</em>':''}`});
+    el.querySelector('.lb').innerHTML=`<span style="color:${col(d.col)}">P${i+1}</span><span class="cd">${esc(d.code)}</span><small>${i===0?'leader':p.o.pre?'≈+'+fr(p.o.g0??p.o.g):p.lap||(PM&&p.o.g0==null)?esc(p.o.r.gap??''):'+'+fr(p.o.g0??p.o.g)}</small>${i>0&&!p.o.pre&&GI[i]!=null&&GI[i-1]!=null?`<u class="iv${GI[i]-GI[i-1]<1?' close':''}">${fr(Math.max(0,GI[i]-GI[i-1]))}</u>`:'<u class="iv nil"></u>'}${dc(dd.sect,.1,2,'ds')}${dc(dd.lap,.3,1,'dl')}${ty?`<i class="tyc ${esc(ty.c)}" title="${esc(CMP[ty.c]||'')}">${ty.age}</i>`:''}${pit?'<em>stand</em>':''}`});
   Object.keys(E).forEach(k=>{if(!seen.has(k)){E[k].remove();delete E[k]}});
   lad.classList.toggle('fast',!!timer&&SPEEDS[speed][0]>=10);
   if(!hist){lad.classList.toggle('hassel',!!GH);pos.forEach(p=>{const el=E[p.o.d.n];if(!el)return;el.classList.toggle('sel',!!GH&&GH.sel.d===p.o.d);el.classList.toggle('nb',!!GH&&!!(GH.a?.d===p.o.d||GH.b?.d===p.o.d))});
@@ -1740,9 +1749,10 @@ function renderLad(box,rows,force,hist){
   let lx=-99;for(let l=1;l<=P.N;l++){const t=lapStart(l);if(t>t0&&t<=T){const x=X(t);sv+=`<line x1="${x}" x2="${x}" y1="${y0-8}" y2="${y1+8}" stroke="var(--faint)"/>`;if(dx-x>26&&x-lx>34){sv+=`<text x="${x+3}" y="${H-4}">T${l}</text>`;lx=x}}}
   const hot=new Set(num.slice(0,3).map(o=>o.d));if(hitD)hot.add(hitD);
   const shown=new Set(inside.map(o=>o.d));
-  rows.slice(1).reverse().map(r=>({d:r.d})).concat(rows[0]?[{d:rows[0].d}]:[]).forEach(o=>{const d=o.d,pts=[];
+  const htr=K.htr,keep=(r,i)=>htr==='all'||(htr==='shown'?shown.has(r.d):i<htr);
+  rows.map((r,i)=>({d:r.d,i,k:keep(r,i)})).filter(o=>o.k&&o.i>0).reverse().concat(rows[0]&&keep(rows[0],0)?[{d:rows[0].d}]:[]).forEach(o=>{const d=o.d,pts=[];
     const dt=Math.max(4,Math.ceil(win/240/4)*4),ts=[t0];for(let t=Math.ceil(t0/dt+1e-9)*dt;t<T;t+=dt)ts.push(t);ts.push(T);
-    ts.forEach(t=>{if(inPit(d.n,t)){pts.push(null);return}const v=sg(d,t);pts.push(v==null?null:[t,v])});
+    ts.forEach(t=>{if(inPit(d.n,t)){pts.push(null);return}const v=PM?posAt(d,t):sg(d,t);pts.push(v==null?null:[t,v])});
     let p='',on=false;pts.forEach(q=>{if(!q){on=false;return}p+=(on?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1);on=true});
     if(p)sv+=`<path d="${p}" fill="none" stroke="${col(d.col)}" stroke-width="${(2.2*K.trail).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`});
   box.querySelector('svg.trails').innerHTML=`<defs><clipPath id="hc"><rect x="0" y="${y0-8}" width="${dx}" height="${y1-y0+16}"/></clipPath></defs><g clip-path="url(#hc)">${sv}</g>`}
@@ -2074,7 +2084,7 @@ function eCss(){const o=[],th=DZ.theme,tv=Object.keys(th).filter(k=>th[k]).map(k
     if(p.ta&&COLSUB[id])o.push(`.lad .lhd${COLSUB[id]}{text-align:${p.ta}!important}`);
     if(d.length)o.push(`${sel}{${d.map(x=>x.replace(/;/g,' !important;')+' !important').join(';')}}`)});
   document.body.classList.toggle('selbub',EDIT&&ESEL==='bub');
-  const g=EGS.find(g=>g[0]===ESEL);if(EDIT&&g)o.push(`body.editing ${g[2]}{outline:2px dashed #2f7cf6!important;outline-offset:2px}`);
+  const g=EGS.find(g=>g[0]===ESEL);if(EDIT&&g&&eTab.cur==='el')o.push(`body.editing ${g[2]}{outline:2px dashed #2f7cf6!important;outline-offset:2px}`);
   $('#ustyle').textContent=o.join('\n')}
 function eSave(){try{localStorage.setItem('f1-design',JSON.stringify(DZ))}catch(e){}}
 function eCommit(){const j=JSON.stringify(DZ);if(EH[EI]===j)return;EH=EH.slice(0,EI+1);EH.push(j);if(EH.length>200)EH.shift();EI=EH.length-1;eSave();eBtns()}
@@ -2109,7 +2119,7 @@ function eBuildTheme(){const cs=getComputedStyle(document.documentElement);
    +`<h5>Sauvegarde</h5><div class="edfoot"><button type="button" class="edbtn" id="edCopy">Copier tous mes réglages</button><button type="button" class="edbtn" id="edPaste">Coller des réglages</button><button type="button" class="edbtn" id="edResetAll">Tout réinitialiser</button></div><p class="edhint" id="edMsg"></p>`}
 function eSet(k,v){const p=eP();if(v===''||v==null)delete p[k];else p[k]=v;if(!Object.keys(p).length)delete DZ.el[ESEL];eCss()}
 function eSelect(id){ESEL=id;eCss();eBuildEl();eTab('el')}
-function eTab(t){$('#edTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('#edEl').hidden=t!=='el';$('#edTheme').hidden=t!=='theme';$('#edData').hidden=t!=='data';if(t==='data')kBuild();if(t==='theme')eBuildTheme()}
+function eTab(t){eTab.cur=t;setTimeout(eCss);$('#edTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('#edEl').hidden=t!=='el';$('#edTheme').hidden=t!=='theme';$('#edData').hidden=t!=='data';if(t==='data')kBuild();if(t==='theme')eBuildTheme()}
 function edOpen(t){EDIT=true;document.body.classList.add('editing');$('#ed').hidden=false;if(EH.length===0){EH=[JSON.stringify(DZ)];EI=0}eBtns();eCss();eBuildEl();eTab(t||'el')}
 function edClose(){EDIT=false;document.body.classList.remove('editing');$('#ed').hidden=true;eCss()}
 $('#edTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)eTab(b.dataset.t)});
