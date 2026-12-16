@@ -415,7 +415,7 @@ body{font-size:16px}
 #v-hist .lad .dot{width:calc(var(--lf)*1.05*var(--k-dot,1));height:calc(var(--lf)*1.05*var(--k-dot,1));margin:calc(var(--lf)*-.525*var(--k-dot,1) - 2px) 0 0 calc(var(--lf)*-.525*var(--k-dot,1) - 2px)}
 .lad .lb{left:calc(var(--dx) + var(--lh)*.7*var(--k-pad,1))}
 #v-hist .lad .lb{left:calc(var(--dx) + (var(--lf)*.75 + 8px)*var(--k-pad,1))}
-.k-no-code .lad .lb .cd,.k-no-ds .lad .lb .ds,.k-no-dl .lad .lb .dl,.k-no-lhd .lad .lhd,.k-no-dot .lad .dot,.k-no-lk .lad .lk,.k-no-more .more,.k-no-zsel .zsel,.k-no-tick .tick,.k-no-tlines #v-hist svg.trails line,.k-no-tlines #v-hist svg.trails text,.k-no-pos .lad .lb>span:first-child,.k-no-gap .lad .lb small,.k-no-iv .lad .lb u.iv,.k-no-tr .lad .lb .ds,.k-no-tr .lad .lb .dl,.k-no-tyc .lad .lb .tyc{display:none}
+.k-no-mtrk #v-map svg>path,.k-no-mdot #v-map .dt,.k-no-mdot #v-map .ring,.k-no-cap .cap,.k-no-code .lad .lb .cd,.k-no-ds .lad .lb .ds,.k-no-dl .lad .lb .dl,.k-no-lhd .lad .lhd,.k-no-dot .lad .dot,.k-no-lk .lad .lk,.k-no-more .more,.k-no-zsel .zsel,.k-no-tick .tick,.k-no-tlines #v-hist svg.trails line,.k-no-tlines #v-hist svg.trails text,.k-no-pos .lad .lb>span:first-child,.k-no-gap .lad .lb small,.k-no-iv .lad .lb u.iv,.k-no-tr .lad .lb .ds,.k-no-tr .lad .lb .dl,.k-no-tyc .lad .lb .tyc{display:none}
 .ksheet{position:absolute;left:0;right:0;bottom:0;max-height:52%;z-index:6;background:var(--bg);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column}
 .ksheet[hidden]{display:none}
 .khd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 6px;font:700 18px "Barlow Condensed",sans-serif}
@@ -467,8 +467,11 @@ body{font-size:16px}
 .racew select{font-size:19px!important;min-height:30px!important;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding-right:16px!important}
 .racew .car{font-size:11px}
 .hd .seg{flex:1;margin:0;padding:2px;border-radius:10px}
-.hd .seg button{font-size:12.5px;padding:6px 0;border-radius:8px}
-.hd .dots{flex:none;min-width:30px;min-height:30px;padding:0;font-size:18px}
+.hd .seg button{font-size:11px;padding:6px 1px;letter-spacing:-.01em;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .dots{flex:none;width:28px!important;height:30px!important;min-width:0;padding:0;font-size:18px}
+#voirBtn{font-size:0!important;position:relative}#voirBtn::after{content:"";position:absolute;inset:8px 6px;border:2px solid var(--mute);border-radius:4px;background:linear-gradient(90deg,var(--mute) 50%,transparent 50%)}
+.racew{max-width:30%!important}
+.hd{gap:5px!important}
 .cap{margin:4px 12px 0}
 .zsel{gap:4px}
 .zsel button{min-height:24px;font-size:11.5px;padding:0 9px;border-radius:12px}
@@ -502,14 +505,14 @@ body{font-size:16px}
 <style id="ustyle"></style>
 <style>
 /* ===== Éditeur graphique ===== */
-.ed{position:fixed;z-index:50;left:var(--edx,12px);top:var(--edy,52dvh);width:min(310px,calc(100vw - 16px));height:min(300px,44dvh);display:flex;flex-direction:column;background:rgba(255,255,255,.97);border:1px solid #d5d9df;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);font:13px/1.3 Inter,system-ui,sans-serif;color:#111418;overflow:hidden}
+.ed{position:fixed;z-index:50;left:var(--edx,12px);top:var(--edy,52dvh);width:min(350px,calc(100vw - 16px));height:min(320px,46dvh);display:flex;flex-direction:column;background:rgba(255,255,255,.97);border:1px solid #d5d9df;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);font:13px/1.3 Inter,system-ui,sans-serif;color:#111418;overflow:hidden}
 .ed.mini{height:auto}.ed.mini .edbody{display:none!important}
 .ed[hidden]{display:none}
 .edgrip{height:14px;cursor:move;touch-action:none;display:grid;place-items:center;flex:none}
 .edgrip::after{content:"";width:44px;height:5px;border-radius:3px;background:#c9ced5}
 .edtop{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 8px 6px;touch-action:none;cursor:move;flex:none}
 .edtabs{display:flex;gap:4px}
-.edtabs button,.edact button,.edbtn,.edseg button{font:600 12px Inter,sans-serif;border:1px solid #e2e5e9;background:#f4f5f7;color:#111418;border-radius:8px;min-height:28px;padding:0 8px;cursor:pointer}
+.edtabs button,.edact button,.edbtn,.edseg button{font:600 11.5px Inter,sans-serif;border:1px solid #e2e5e9;background:#f4f5f7;color:#111418;border-radius:8px;min-height:28px;padding:0 7px;cursor:pointer}
 .edtabs button[aria-pressed="true"],.edseg button[aria-pressed="true"]{background:#111418;color:#fff;border-color:#111418}
 .edact{display:flex;gap:3px}.edact button{min-width:28px;font-size:14px;padding:0 6px}.edact .ok{background:#2f7cf6;border-color:#2f7cf6;color:#fff;font-size:13px}
 .edbody{flex:1;overflow-y:auto;padding:0 10px 12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -538,9 +541,15 @@ body{font-size:16px}
 .edtg.al{flex:0 0 auto}.edtg.al button{min-width:38px;flex:none}
 .edrow label small{display:block;font-size:10px;color:#9aa1ab}
 .kchk{font-size:12px}
+.vdrv,.vteam{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.vdrv button,.vteam button{display:inline-flex;align-items:center;gap:5px;font:600 12px Inter,sans-serif;border:1px solid #e2e5e9;background:#f4f5f7;color:#9aa1ab;border-radius:14px;min-height:28px;padding:0 9px;cursor:pointer}
+.vdrv button i,.vteam button i{width:9px;height:9px;border-radius:50%;background:var(--c);opacity:.35}
+.vdrv button[aria-pressed="true"],.vteam button[aria-pressed="true"]{background:#fff;color:#111418;border-color:var(--c)}
+.vdrv button[aria-pressed="true"] i,.vteam button[aria-pressed="true"] i{opacity:1}
+.ed h5 small{text-transform:none;letter-spacing:0;font-weight:500}
 .edslide{flex:1;display:flex;align-items:center;gap:4px}.edslide input{flex:1;accent-color:#111418;margin:0}.edslide button{width:26px;height:26px;border:1px solid #e2e5e9;background:#f4f5f7;border-radius:7px;font-size:15px;line-height:1;cursor:pointer;color:#111418;padding:0}
 .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}.kgrid .kchk{min-height:30px;gap:6px}.kgrid .kchk input{width:17px;height:17px}
-body.editing #pages,body.editing .hdr,body.editing .bar{cursor:pointer}
+body.editing.edsel #pages,body.editing.edsel .hdr,body.editing.edsel .bar{cursor:pointer}
 body.editing .lad .lhd,body.editing .more,body.editing .ghost i{pointer-events:auto}
 body.editing.selbub .sknob span{display:block}
 /* couleurs qui suivent le thème (fond sombre possible) */
@@ -550,12 +559,12 @@ body.editing.selbub .sknob span{display:block}
 .sknob span,.gcard{background:var(--ink);color:var(--bg)}
 .ghost .gr{background:var(--bg)}
 .sknob{background:var(--bg)}
-body.editing .hdr::before{content:"Mode édition · touchez un élément";position:absolute;right:8px;top:-1px;font:600 9px Inter,sans-serif;color:#2f7cf6;z-index:30}
+body.editing.edsel .hdr::before{content:"Mode édition · touchez un élément";position:absolute;right:8px;top:-1px;font:600 9px Inter,sans-serif;color:#2f7cf6;z-index:30}
 .hdr{position:relative}
 </style>
 
 <header class="hdr">
-  <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="ladder" aria-selected="true">Échelle</button><button role="tab" data-v="hist">Historique</button><button role="tab" data-v="map">Carte</button></div><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
+  <div class="hd"><label class="racew"><select id="sess" aria-label="Course"></select><span class="car" aria-hidden="true">▾</span></label><div class="seg" id="chips" role="tablist" aria-label="Vue"><button role="tab" data-v="ladder" aria-selected="true">Échelle</button><button role="tab" data-v="hist">Historique</button><button role="tab" data-v="map">Carte</button></div><button type="button" class="dots" id="voirBtn" aria-label="Choisir ce qu'on voit">◐</button><button type="button" class="dots" id="menuBtn" aria-label="Autres vues" aria-expanded="false">⋯</button></div>
   <p class="cap" id="cap"></p>
   <div class="src" id="src">Chargement…</div>
 </header>
@@ -598,9 +607,10 @@ body.editing .hdr::before{content:"Mode édition · touchez un élément";positi
 <section class="ed" id="ed" hidden aria-label="Éditeur graphique">
   <div class="edgrip" id="edGrip" title="Glisser pour déplacer le panneau"></div>
   <div class="edtop">
-    <div class="edtabs" id="edTabs"><button type="button" data-t="data">Page</button><button type="button" data-t="el" aria-pressed="true">Élément</button><button type="button" data-t="theme">Couleurs</button></div>
+    <div class="edtabs" id="edTabs"><button type="button" data-t="voir">Voir</button><button type="button" data-t="data">Page</button><button type="button" data-t="el" aria-pressed="true">Élément</button><button type="button" data-t="theme">Couleurs</button></div>
     <span class="edact"><button type="button" id="edMini" title="Replier / déplier">▾</button><button type="button" id="edUndo" title="Annuler">↶</button><button type="button" id="edRedo" title="Rétablir">↷</button><button type="button" id="edClose" class="ok">OK</button></span>
   </div>
+  <div class="edbody" id="edVoir" hidden></div>
   <div class="edbody" id="edEl"></div>
   <div class="edbody" id="edTheme" hidden></div>
   <div class="edbody" id="edData" hidden><p class="edhint">Réglages par type de données : ils s'appliquent partout d'un coup.</p><div class="kbody" id="kbody"></div><div class="edfoot"><button type="button" class="edbtn" id="kreset">Réinitialiser la page</button></div></div>
@@ -1640,9 +1650,9 @@ const KSPEC=[
   ['Historique'],
   ['hlaps','Durée affichée',1,20,1,5,'tours'],['smooth','Lissage des traces',4,40,2,16,'s'],
   ['Afficher'],
-  ['show_code','Noms'],['show_pos','Place'],['show_ds','Secteur'],['show_dl','Tour'],['show_lhd','Titres de colonnes'],['show_dot','Points'],['show_lk','Traits nom → point'],['show_more','Compteurs « pilotes derrière »'],['show_zsel','Boutons Top'],['show_tick','Ligne du dernier fait'],['show_tlines','Repères de tours (Historique)'],['show_gap','Écart au leader'],['show_iv','Intervalle'],['show_tr','Secteur et tour'],['show_tyc','Pneus'],['show_ax','Graduations de l\'axe'],['show_grid','Lignes de la grille'],['show_neu','Zones voiture de sécurité (Historique)']];
+  ['show_mtrk','Tracé du circuit'],['show_mdot','Points sur la carte'],['show_cap','Ligne sous les onglets'],['show_code','Noms'],['show_pos','Place'],['show_ds','Secteur'],['show_dl','Tour'],['show_lhd','Titres de colonnes'],['show_dot','Points'],['show_lk','Traits nom → point'],['show_more','Compteurs « pilotes derrière »'],['show_zsel','Boutons Top'],['show_tick','Ligne du dernier fait'],['show_tlines','Repères de tours (Historique)'],['show_gap','Écart au leader'],['show_iv','Intervalle'],['show_tr','Secteur et tour'],['show_tyc','Pneus'],['show_ax','Graduations de l\'axe'],['show_grid','Lignes de la grille'],['show_neu','Zones voiture de sécurité (Historique)']];
 const KDEF={};KSPEC.forEach(r=>{if(r[2]==='sel')KDEF[r[0]]=r[4];else if(r.length>=5)KDEF[r[0]]=r[5]??1;else if(r.length===2)KDEF[r[0]]=true});
-let K={...KDEF};try{Object.assign(K,JSON.parse(localStorage.getItem('f1-reglages')||'{}'))}catch(e){}
+KDEF.hide=[];let K={...KDEF};try{Object.assign(K,JSON.parse(localStorage.getItem('f1-reglages')||'{}'))}catch(e){}
 function kApply(save){const R=document.documentElement;if(K.smooth!==kApply._sm){SMG=null;kApply._sm=K.smooth}if(K.hlaps!==kApply._hl){HWIN=null;kApply._hl=K.hlaps}KSPEC.forEach(r=>{if(r[2]==='sel')return;if(r.length>=5)R.style.setProperty('--k-'+r[0],K[r[0]]);else if(r.length===2)R.classList.toggle('k-no-'+r[0].slice(5),!K[r[0]])});
   if(save)try{localStorage.setItem('f1-reglages',JSON.stringify(K))}catch(e){}
   if(P){const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false);drawMap(true)}}
@@ -1703,6 +1713,7 @@ function renderLad(box,rows,force,hist){
   if(ZMODE!=='carte'){const nm=list.filter(o=>o.g!=null),top=ZMODE==='all'?nm:nm.filter(o=>o.i<ZMODE);lo=0;hi=fitHi(box,Math.max(GH?.gg||0,...top.map(o=>o.g),0))}
   else{lo=Z?Z[0]:0;hi=Z?Z[1]:autoHi(box,gmx)}let nUp=0,nDn=0;
   const GI=list.map(o=>o.g);
+  const HD=HID();if(HD.size)list=list.filter(o=>!HD.has(o.d.n));
   const PM=hist&&K.hmode==='pos';
   if(PM){list.forEach(o=>{o.g0=o.g;o.g=o.i});const n=list.length;if(Z){lo=Z[0];hi=Z[1]}else{lo=-0.6;hi=(ZMODE==='carte'||ZMODE==='all'?n:Math.min(n,ZMODE))-0.4}}
   {const ab=list.filter(o=>o.g!=null&&o.g<lo-1e-6),be=list.filter(o=>o.g==null||o.g>hi+1e-6),inn=list.filter(o=>!ab.includes(o)&&!be.includes(o));
@@ -1726,7 +1737,7 @@ function renderLad(box,rows,force,hist){
   const seen=new Set(),lapNow=Math.min(P.N,(rows[0]?.done||0)+1);
   pos.forEach((p,k)=>{const d=p.o.d,id=d.n,i=p.o.i;seen.add(String(id));let el=E[id];
     if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lk"></span><span class="lb"></span>`;lad.appendChild(el);E[id]=el}
-    const ahead=k>0&&!p.lap?pos[k-1]:null,att=ahead&&!ahead.lap&&(p.o.g0??p.o.g)-(ahead.o.g0??ahead.o.g)<1&&!inPit(id,T)&&!inPit(ahead.o.d.n,T);
+    const ahead=k>0&&!p.lap?pos[k-1]:null,ra=rows[i-1],att=i>0&&ra&&GI[i]!=null&&GI[i-1]!=null&&GI[i]-GI[i-1]<1&&!p.lap&&!inPit(id,T)&&!inPit(ra.d.n,T);
     el.style.transform=`translateY(${p.y}px)`;el.style.zIndex=String(100-Math.min(99,i));el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att&&!p.off&&!p.o.pre);el.classList.toggle('off',!!p.off);
     const off=p.ly-p.y,pit=inPit(id,T),ty=P.tyre(id,lapNow),tr=p.o.tr;
     el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
@@ -1754,7 +1765,7 @@ function renderLad(box,rows,force,hist){
   let lx=-99;for(let l=1;l<=P.N;l++){const t=lapStart(l);if(t>t0&&t<=T){const x=X(t);sv+=`<line x1="${x}" x2="${x}" y1="${y0-8}" y2="${y1+8}" stroke="var(--faint)"/>`;if(dx-x>26&&x-lx>34){sv+=`<text x="${x+3}" y="${H-4}">T${l}</text>`;lx=x}}}
   const hot=new Set(num.slice(0,3).map(o=>o.d));if(hitD)hot.add(hitD);
   const shown=new Set(inside.map(o=>o.d));
-  const htr=K.htr,keep=(r,i)=>htr==='all'||(htr==='shown'?shown.has(r.d):i<htr);
+  const htr=K.htr,HT=HID(),keep=(r,i)=>!HT.has(r.d.n)&&(htr==='all'||(htr==='shown'?shown.has(r.d):i<htr));
   rows.map((r,i)=>({d:r.d,i,k:keep(r,i)})).filter(o=>o.k&&o.i>0).reverse().concat(rows[0]&&keep(rows[0],0)?[{d:rows[0].d}]:[]).forEach(o=>{const d=o.d,pts=[];
     const dt=Math.max(4,Math.ceil(win/240/4)*4),ts=[t0];for(let t=Math.ceil(t0/dt+1e-9)*dt;t<T;t+=dt)ts.push(t);ts.push(T);
     ts.forEach(t=>{if(inPit(d.n,t)){pts.push(null);return}const v=PM?posAt(d,t):sg(d,t);pts.push(v==null?null:[t,v])});
@@ -1839,7 +1850,9 @@ function drawMap(force){
   /* points comme sur l'Échelle : gros point vert en duel (< 1 s), la voiture de devant dessinée par-dessus ;
      noms placés autour du point sans jamais se chevaucher (8 directions, puis plus loin avec un trait), sans sauter d'une image à l'autre */
   const NS='http://www.w3.org/2000/svg',fs=Math.round(12*K.mlab),R0=6.2*K.mdot,live=[],dirs=[[1,0],[1,-1],[1,1],[0,-1],[0,1],[-1,0],[-1,-1],[-1,1]];
+  const HM=HID();
   rows.forEach((r,i)=>{const p=carAt(r.d.n,T),id=r.d.n;let el=MAP.els[id];
+    if(HM.has(id)){if(el)el.setAttribute('visibility','hidden');return}
     if(!el){const c=col(r.d.col);el=document.createElementNS(NS,'g');el.innerHTML=`<line class="mlk" stroke="${c}" stroke-width="1.2" opacity=".7"/><circle class="ring" fill="none" stroke="var(--grn)" stroke-width="2.5" visibility="hidden"/><circle class="dt" fill="${c}" stroke="var(--bg)" stroke-width="1.8"/><text class="ml" style="fill:${c}"></text>`;cars.appendChild(el);MAP.els[id]=el}
     if(!p){el.setAttribute('visibility','hidden');return}seen.add(id);n++;const [x,y]=tf(p[0],p[1]);
     const prev=i>0?rows[i-1]:null,att=prev&&typeof r.gap==='number'&&typeof prev.gap==='number'&&r.gap-prev.gap<1&&r.gap-prev.gap>=0&&!inPit(id,T)&&!inPit(prev.d.n,T);
@@ -2143,7 +2156,7 @@ function eBuildTheme(){const cs=getComputedStyle(document.documentElement);
    +`<h5>Sauvegarde</h5><div class="edfoot"><button type="button" class="edbtn" id="edCopy">Copier tous mes réglages</button><button type="button" class="edbtn" id="edPaste">Coller des réglages</button><button type="button" class="edbtn" id="edResetAll">Tout réinitialiser</button></div><p class="edhint" id="edMsg"></p>`}
 function eSet(k,v){const p=eP();if(v===''||v==null)delete p[k];else p[k]=v;if(!Object.keys(p).length)delete DZ.el[ESEL];eCss()}
 function eSelect(id){ESEL=id;eCss();eBuildEl();eTab('el')}
-function eTab(t){eTab.cur=t;setTimeout(eCss);$('#edTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('#edEl').hidden=t!=='el';$('#edTheme').hidden=t!=='theme';$('#edData').hidden=t!=='data';if(t==='data')kBuild();if(t==='theme')eBuildTheme()}
+function eTab(t){eTab.cur=t;document.body.classList.toggle('edsel',t==='el');setTimeout(eCss);$('#edVoir').hidden=t!=='voir';if(t==='voir')vBuild();$('#edTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('#edEl').hidden=t!=='el';$('#edTheme').hidden=t!=='theme';$('#edData').hidden=t!=='data';if(t!=='voir')$('#edVoir').hidden=true;if(t==='data')kBuild();if(t==='theme')eBuildTheme()}
 function edOpen(t){EDIT=true;document.body.classList.add('editing');$('#ed').hidden=false;if(EH.length===0){EH=[JSON.stringify(DZ)];EI=0}eBtns();eCss();eBuildEl();eTab(t||'el')}
 function edClose(){EDIT=false;document.body.classList.remove('editing');$('#ed').hidden=true;eCss()}
 $('#edTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)eTab(b.dataset.t)});
@@ -2168,6 +2181,29 @@ $('#edTheme').addEventListener('click',async e=>{const pr=e.target.closest('[dat
   if(e.target.id==='edResetAll'){DZ={theme:{},el:{}};K={...KDEF};kApply(true);eCss();eCommit();eBuildTheme();eBuildEl()}
   if(e.target.id==='edCopy'){const j=JSON.stringify({design:DZ,reglages:K});try{await navigator.clipboard.writeText(j);$('#edMsg').textContent='Copié : collez-le dans un message.'}catch(_){$('#edMsg').textContent=j}}
   if(e.target.id==='edPaste'){const t=prompt('Collez ici des réglages copiés :');if(!t)return;try{const j=JSON.parse(t);if(j.design)DZ=j.design;if(j.reglages){K={...KDEF,...j.reglages};kApply(true)}eCss();eCommit();eBuildTheme();eBuildEl();$('#edMsg').textContent='Réglages appliqués.'}catch(_){$('#edMsg').textContent='Texte non reconnu.'}}});
+/* onglet « Voir » : quels pilotes, quelles infos, vue par vue */
+const VOIR=[['Échelle et Historique',['show_pos','show_code','show_gap','show_iv','show_ds','show_dl','show_tyc','show_dot','show_lk','show_lhd','show_ax','show_grid','show_more']],
+  ['Historique',['show_neu','show_tlines']],['Carte',['show_mtrk','show_mdot','show_mlk']],['Écran',['show_zsel','show_cap','show_tick']]];
+const HID=()=>new Set(K.hide||[]);
+function vBuild(){const h=HID(),rows=P?stateAt(T).rows:[],teams={};rows.forEach(r=>(teams[r.d.team||'?']??=[]).push(r.d));
+  const chk=k=>`<label class="kchk"><input type="checkbox" data-k="${k}"${K[k]?' checked':''}> ${ksp(k)[1]}</label>`;
+  const sel=k=>{const q=ksp(k);return `<div class="edrow"><label>${q[1]}</label><select data-ks="${k}">${q[3].map(([v,l])=>`<option value="${v}"${String(K[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`};
+  $('#edVoir').innerHTML=`<h5>Pilotes affichés <small>(${rows.length-rows.filter(r=>h.has(r.d.n)).length}/${rows.length})</small></h5>
+   <div class="edfoot" style="margin-top:2px"><button type="button" class="edbtn" data-vp="all">Tous</button><button type="button" class="edbtn" data-vp="none">Aucun</button><button type="button" class="edbtn" data-vp="3">Top 3</button><button type="button" class="edbtn" data-vp="10">Top 10</button></div>
+   <div class="vdrv">${rows.map((r,i)=>`<button type="button" data-vd="${r.d.n}" aria-pressed="${!h.has(r.d.n)}" style="--c:${col(r.d.col)}"><i></i>${i+1} ${esc(r.d.code)}</button>`).join('')}</div>
+   <h5>Par équipe</h5><div class="vteam">${Object.entries(teams).map(([t,ds])=>`<button type="button" data-vt="${ds.map(d=>d.n).join(',')}" aria-pressed="${ds.some(d=>!h.has(d.n))}" style="--c:${col(ds[0].col)}"><i></i>${esc(t||'?')}</button>`).join('')}</div>
+   <p class="edhint">Les places, écarts et intervalles restent les vrais : cacher un pilote ne change pas les chiffres des autres.</p>
+   <h5>Qui voir sur l'échelle</h5>${sel('htr')}${sel('mlabn')}${sel('mlabc')}
+   ${VOIR.map(([t,ks])=>`<h5>${t}</h5><div class="kgrid">${ks.map(chk).join('')}</div>`).join('')}`}
+function vRefresh(){kApply(true);vBuild()}
+$('#edVoir').addEventListener('click',e=>{const d=e.target.closest('[data-vd]'),t=e.target.closest('[data-vt]'),q=e.target.closest('[data-vp]');if(!d&&!t&&!q)return;const h=HID(),rows=P?stateAt(T).rows:[];
+  if(d){const n=+d.dataset.vd;h.has(n)?h.delete(n):h.add(n)}
+  if(t){const ns=t.dataset.vt.split(',').map(Number),on=ns.some(n=>!h.has(n));ns.forEach(n=>on?h.add(n):h.delete(n))}
+  if(q){h.clear();const v=q.dataset.vp;if(v==='none')rows.forEach(r=>h.add(r.d.n));else if(v!=='all')rows.forEach((r,i)=>{if(i>=+v)h.add(r.d.n)})}
+  K.hide=[...h];vRefresh()});
+$('#edVoir').addEventListener('input',e=>{const i=e.target.closest('input[data-k]');if(!i)return;K[i.dataset.k]=i.checked;kApply(true)});
+$('#edVoir').addEventListener('change',e=>{const s=e.target.closest('select[data-ks]');if(!s)return;const k=s.dataset.ks;K[k]=/^\d+$/.test(s.value)?+s.value:s.value;kApply(true)});
+$('#voirBtn').addEventListener('click',()=>edOpen('voir'));
 /* panneau flottant : on le déplace par sa barre du haut, on le replie avec ▾ ; position mémorisée */
 {const ed=$('#ed');let st=null;
  try{const p=JSON.parse(localStorage.getItem('f1-edpos')||'null');if(p){ed.style.setProperty('--edx',p.x+'px');ed.style.setProperty('--edy',p.y+'px')}}catch(e){}
@@ -2179,8 +2215,8 @@ $('#edTheme').addEventListener('click',async e=>{const pr=e.target.closest('[dat
 /* sélection au toucher seulement (rien ne bouge au doigt) ; l'appli ne réagit pas pendant l'édition */
 {const hit=t=>{for(const g of EGS)if(t.closest&&t.closest(g[2]))return g[0];return null};
  const inApp=t=>t.closest&&!t.closest('#ed')&&!t.closest('#menu');
- document.addEventListener('pointerdown',e=>{if(!EDIT||!inApp(e.target))return;e.preventDefault();e.stopPropagation();const id=hit(e.target);if(id&&id!==ESEL)eSelect(id)},true);
- ['pointermove','pointerup','click','touchstart','touchmove','mousedown','dblclick','wheel'].forEach(ev=>document.addEventListener(ev,e=>{if(EDIT&&inApp(e.target)){if(e.cancelable&&ev!=='pointermove'&&ev!=='pointerup')e.preventDefault();e.stopPropagation()}},{capture:true,passive:false}))}
+ document.addEventListener('pointerdown',e=>{if(!EDIT||eTab.cur!=='el'||!inApp(e.target))return;e.preventDefault();e.stopPropagation();const id=hit(e.target);if(id&&id!==ESEL)eSelect(id)},true);
+ ['pointermove','pointerup','click','touchstart','touchmove','mousedown','dblclick','wheel'].forEach(ev=>document.addEventListener(ev,e=>{if(EDIT&&eTab.cur==='el'&&inApp(e.target)){if(e.cancelable&&ev!=='pointermove'&&ev!=='pointerup')e.preventDefault();e.stopPropagation()}},{capture:true,passive:false}))}
 eCss();
 }
 </script>
