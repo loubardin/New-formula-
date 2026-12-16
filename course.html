@@ -55,7 +55,7 @@ body{display:flex;flex-direction:column;height:100dvh}
 @media(prefers-reduced-motion:reduce){.lad .car,.lad .lb,.lad .lk,.ghost i{transition:none}}
 /* carte */
 #v-map svg{position:absolute;inset:0;width:100%;height:100%}
-#v-map text{font:700 11px "Barlow Condensed",sans-serif}
+#v-map text{font:700 12px "Barlow Condensed",sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 .mapmsg{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:var(--mute);z-index:2}
 .vchart{position:absolute;inset:0;max-width:652px;margin:0 auto}
 .vchart>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -1632,6 +1632,8 @@ const KSPEC=[
   ['dot','Taille des points',.4,2,.05],['trail','Épaisseur des traces (Historique)',.3,3,.1],['grid','Épaisseur de la grille',0,3,.25],['lk','Traits nom → point',0,3,.25],
   ['Espaces'],
   ['sp','Espace entre les infos',0,2.5,.1],['pad','Espace point → nom',.4,2.5,.1],['sep','Écart minimal entre deux noms',.7,1.8,.05],
+  ['Carte'],['mdot','Taille des points',.5,2.5,.05],['mlab','Taille des noms',.6,2.5,.05],['mdist','Écart nom ↔ point',.4,3,.1],['mtrk','Épaisseur du tracé',.2,3,.1],['mattk','Grossissement en duel',1,2.5,.05,1.4],
+  ['mlabn','Noms affichés','sel',[[20,'Tous'],[10,'Top 10'],[6,'Top 6'],[3,'Top 3'],[0,'Aucun']],20],['mlabc','Contenu des noms','sel',[['pos','Place + code'],['code','Code'],['iv','Code + intervalle']],'pos'],['show_mlk','Traits nom → point (Carte)'],
   ['Page'],['ui','Barres',.6,1.6,.05],['hsplit','Part des traces',0,.85,.05,0],['hmode','Les traces montrent','sel',[['gap','Écart au leader'],['pos','Classement (places)']],'gap'],['htr','Traces dessinées','sel',[['all','Tous les pilotes'],['shown','Pilotes affichés'],[10,'Top 10'],[6,'Top 6'],[3,'Top 3']],'all'],['mx','Marges',0,3,.1],['colw','Largeur des colonnes',.6,2,.05],
   ['Échelle'],
   ['dotx','Position des points (vers la gauche ↔ droite)',.3,2.5,.05],['attk','Grossissement du point en duel (< 1 s)',1,2,.05,1.35],
@@ -1643,7 +1645,7 @@ const KDEF={};KSPEC.forEach(r=>{if(r[2]==='sel')KDEF[r[0]]=r[4];else if(r.length
 let K={...KDEF};try{Object.assign(K,JSON.parse(localStorage.getItem('f1-reglages')||'{}'))}catch(e){}
 function kApply(save){const R=document.documentElement;if(K.smooth!==kApply._sm){SMG=null;kApply._sm=K.smooth}if(K.hlaps!==kApply._hl){HWIN=null;kApply._hl=K.hlaps}KSPEC.forEach(r=>{if(r[2]==='sel')return;if(r.length>=5)R.style.setProperty('--k-'+r[0],K[r[0]]);else if(r.length===2)R.classList.toggle('k-no-'+r[0].slice(5),!K[r[0]])});
   if(save)try{localStorage.setItem('f1-reglages',JSON.stringify(K))}catch(e){}
-  if(P){const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}}
+  if(P){const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false);drawMap(true)}}
 const KMAP={code:'name',pos:'pos',gap:'gap',iv:'iv',ivc:'iv',ds:'tr',dl:'tr',tyc:'tyc',ax:'ax',dot:'dot',trail:'trail',lk:'lk',gl:'grid'};
 const COLSUB={pos:'>span:first-child',code:' .cd',gap:' small',iv:' u.iv',ds:' .ds',dl:' .dl',tyc:' .tyc'};
 const PAGE=[['Toute la page'],['k','ui','Taille des barres (haut et bas)'],['k','mx','Marges sur les côtés'],
@@ -1655,6 +1657,7 @@ const PAGE=[['Toute la page'],['k','ui','Taille des barres (haut et bas)'],['k',
   ['Points'],['k','dot','Taille des points'],['k','dotx','Position des points'],['k','attk','Grossissement en duel (< 1 s)'],
   ['Historique : la vue'],['s','hmode','Les traces montrent'],['s','htr','Traces dessinées'],['k','hsplit','Part des traces (0 = auto)'],
   ['k','hlaps','Durée affichée'],['k','smooth','Lissage des traces'],['k','trail','Épaisseur des traces'],
+  ['Carte'],['s','mlabn','Noms affichés'],['s','mlabc','Contenu des noms'],['k','mlab','Taille des noms'],['k','mdot','Taille des points'],['k','mattk','Grossissement en duel (< 1 s)'],['k','mdist','Écart nom ↔ point'],['k','mtrk','Épaisseur du tracé'],['c','show_mlk','Traits nom → point'],
   ['Afficher / cacher','Décochez ce que vous ne voulez pas voir'],['g',['show_code','show_pos','show_gap','show_iv','show_ds','show_dl','show_tyc','show_lhd','show_dot','show_lk','show_ax','show_grid','show_more','show_zsel','show_tick','show_neu','show_tlines']]];
 const ksp=k=>KSPEC.find(r=>r[0]===k);
 function kSlider(k,lab){const r=ksp(k);return `<div class="edrow"><label>${lab}</label><input type="range" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${K[k]}" data-k="${k}"><output>${kFmt(r,K[k])}</output></div>`}
@@ -1829,17 +1832,36 @@ function drawMap(force){
   const w0=bx[1]-bx[0],h0=by[1]-by[0],rot=(w0>h0)!==(W>H),cw=rot?h0:w0,chh=rot?w0:h0,sc=Math.min((W-40)/cw,(H-40)/chh);
   const tf=(x,y)=>{let u=x-bx[0],v=by[1]-y;if(rot){const t_=u;u=v;v=w0-t_}return [(W-cw*sc)/2+u*sc,(H-chh*sc)/2+v*sc]};
   let svg=box.querySelector('svg');
-  if(force||!svg||svg.dataset.k!==SK+'|'+W+'|'+H){svg?.remove();box.insertAdjacentHTML('afterbegin',`<svg data-k="${SK}|${W}|${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte du circuit et position des voitures"><path d="${MAP.outline.map((p,i)=>(i?'L':'M')+tf(p[0],p[1]).map(v=>v.toFixed(1)).join(' ')).join('')}Z" fill="none" stroke="var(--line)" stroke-width="9" stroke-linejoin="round"/><g id="cars"></g></svg>`);svg=box.querySelector('svg')}
+  if(force||!svg||svg.dataset.k!==SK+'|'+W+'|'+H){svg?.remove();box.insertAdjacentHTML('afterbegin',`<svg data-k="${SK}|${W}|${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte du circuit et position des voitures"><path d="${MAP.outline.map((p,i)=>(i?'L':'M')+tf(p[0],p[1]).map(v=>v.toFixed(1)).join(' ')).join('')}Z" fill="none" stroke="var(--line)" stroke-width="${(9*K.mtrk).toFixed(1)}" stroke-linejoin="round"/><g id="cars"></g></svg>`);svg=box.querySelector('svg')}
   const last=lastFacts()[0],hitD=last&&T-last.at<20?whoOf(last.title,last.txt):null,rows=ROWS.length?ROWS:stateAt(T).rows;let n=0;
   const cars=svg.querySelector('#cars');MAP.els??={};if(cars.dataset.k!==svg.dataset.k){cars.innerHTML='';MAP.els={};cars.dataset.k=svg.dataset.k}
   const seen=new Set();
+  /* points comme sur l'Échelle : gros point vert en duel (< 1 s), la voiture de devant dessinée par-dessus ;
+     noms placés autour du point sans jamais se chevaucher (8 directions, puis plus loin avec un trait), sans sauter d'une image à l'autre */
+  const NS='http://www.w3.org/2000/svg',fs=Math.round(12*K.mlab),R0=6.2*K.mdot,live=[],dirs=[[1,0],[1,-1],[1,1],[0,-1],[0,1],[-1,0],[-1,-1],[-1,1]];
   rows.forEach((r,i)=>{const p=carAt(r.d.n,T),id=r.d.n;let el=MAP.els[id];
-    if(!el){const c=col(r.d.col);el=document.createElementNS('http://www.w3.org/2000/svg','g');el.innerHTML=`<circle class="ring" r="11" fill="none" stroke="var(--grn)" stroke-width="3" visibility="hidden"/><circle class="dt" r="6" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="9" y="4" fill="${c}">${esc(r.d.code)}</text>`;cars.appendChild(el);MAP.els[id]=el}
+    if(!el){const c=col(r.d.col);el=document.createElementNS(NS,'g');el.innerHTML=`<line class="mlk" stroke="${c}" stroke-width="1.2" opacity=".7"/><circle class="ring" fill="none" stroke="var(--grn)" stroke-width="2.5" visibility="hidden"/><circle class="dt" fill="${c}" stroke="var(--bg)" stroke-width="1.8"/><text class="ml" style="fill:${c}"></text>`;cars.appendChild(el);MAP.els[id]=el}
     if(!p){el.setAttribute('visibility','hidden');return}seen.add(id);n++;const [x,y]=tf(p[0],p[1]);
-    el.setAttribute('visibility','visible');el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-    el.querySelector('.dt').setAttribute('r',i<3?7:5.5);el.querySelector('text').setAttribute('visibility',i<10?'visible':'hidden');el.querySelector('.ring').setAttribute('visibility',hitD===r.d?'visible':'hidden')});
-  /* le leader passe au premier plan */
-  const lead=rows[0]&&MAP.els[rows[0].d.n];if(lead&&cars.lastChild!==lead)cars.appendChild(lead);
+    const prev=i>0?rows[i-1]:null,att=prev&&typeof r.gap==='number'&&typeof prev.gap==='number'&&r.gap-prev.gap<1&&r.gap-prev.gap>=0&&!inPit(id,T)&&!inPit(prev.d.n,T);
+    const rr=R0*(i<3?1.15:1)*(att?K.mattk:1);el.setAttribute('visibility','visible');el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    el.querySelector('.dt').setAttribute('r',rr.toFixed(1));const rg=el.querySelector('.ring');rg.setAttribute('r',(rr+2.6).toFixed(1));rg.setAttribute('visibility',att||hitD===r.d?'visible':'hidden');rg.setAttribute('stroke',att?'var(--grn)':'var(--ink)');
+    const show=i<K.mlabn,iv=prev&&typeof r.gap==='number'&&typeof prev.gap==='number'?r.gap-prev.gap:null;
+    const txt=K.mlabc==='code'?r.d.code:K.mlabc==='iv'?r.d.code+(iv!=null&&i>0?' '+fr(Math.max(0,iv)):''):(i+1)+' '+r.d.code;
+    const t=el.querySelector('.ml');if(t._t!==txt){t.textContent=txt;t._t=txt}t.setAttribute('visibility',show?'visible':'hidden');t.style.fontSize=fs+'px';
+    live.push({el,x,y,r:rr,show,w:fs*0.56*txt.length+4,h:fs*1.05,i})});
+  /* placement des noms : d'abord les points (obstacles), puis les noms du leader vers le dernier */
+  const boxes=live.map(o=>[o.x-o.r-1,o.y-o.r-1,o.x+o.r+1,o.y+o.r+1]),hitB=(b,skip)=>boxes.some((q,j)=>j!==skip&&b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])||b[0]<2||b[1]<2||b[2]>W-2||b[3]>H-2;
+  const fr_=(MAP._f=(MAP._f||0)+1)%20===0;
+  live.forEach((o,j)=>{const t=o.el.querySelector('.ml'),lk=o.el.querySelector('.mlk');if(!o.show){lk.setAttribute('visibility','hidden');return}
+    const gap=(o.r+3)*K.mdist,box=(ci,sc)=>{const [dx,dy]=dirs[ci],d=gap*sc,cx=o.x+dx*(d+(dx?0:0)),cy=o.y+dy*(d+o.h/2*(dy?1:0));const l=dx>0?cx:dx<0?cx-o.w:cx-o.w/2;return [l,cy-o.h/2,l+o.w,cy+o.h/2]};
+    const tries=[];const pv=o.el._c;if(pv&&!(fr_&&pv[1]>1))tries.push(pv);[1,1.9,2.9,4].forEach(sc=>dirs.forEach((_,ci)=>tries.push([ci,sc])));
+    let pick=null;for(const c of tries){const b=box(c[0],c[1]);if(!hitB(b,-1)){pick=c;boxes.push(b);break}}
+    if(!pick){pick=pv||[0,1];boxes.push(box(pick[0],pick[1]))}o.el._c=pick;
+    const [dx,dy]=dirs[pick[0]],b=boxes[boxes.length-1],tx=dx>0?b[0]-o.x:dx<0?b[2]-o.x:(b[0]+b[2])/2-o.x,ty=(b[1]+b[3])/2-o.y;
+    t.setAttribute('x',tx.toFixed(1));t.setAttribute('y',ty.toFixed(1));t.setAttribute('text-anchor',dx>0?'start':dx<0?'end':'middle');t.setAttribute('dominant-baseline','central');
+    const far=pick[1]>1&&K.show_mlk;lk.setAttribute('visibility',far?'visible':'hidden');if(far){lk.setAttribute('x1',(dx*o.r).toFixed(1));lk.setAttribute('y1',(dy*o.r).toFixed(1));lk.setAttribute('x2',(tx-dx*2).toFixed(1));lk.setAttribute('y2',ty.toFixed(1))}});
+  /* ordre de dessin : la voiture de devant par-dessus celle de derrière */
+  const ok=rows.map(r=>r.d.n).join(',');if(MAP._ok!==ok){MAP._ok=ok;rows.slice().reverse().forEach(r=>{const e=MAP.els[r.d.n];if(e)cars.appendChild(e)})}
   $('#mapmsg').textContent=n?'':MAP.busy.size?'Chargement des positions…':MAP.err?`Positions indisponibles (${MAP.err}).`:'Pas de position à cet instant.'}
 new ResizeObserver(()=>{if(P){const r=stateAt(T).rows;drawLadder(r,true);drawHist(r,true);drawMap(true)}}).observe($('#view'));
 
@@ -2061,7 +2083,7 @@ const EG=[
  ['more','Compteur « pilotes derrière »','.more','t'],['lreset','Bouton « Échelle auto »','#lreset','t'],
  ['trail','Traces (Historique)','#v-hist svg.trails path','v'],['tlines','Repères de tours (Historique)','#v-hist svg.trails line','v'],['ttext','Numéros de tours (Historique)','#v-hist svg.trails text','v'],
  ['gring','Fantôme d\'arrêt','.ghost .gr','t'],['gline','Ligne du fantôme','.ghost .gl','b'],['gcard','Carte « s\'il s\'arrêtait »','.gcard','t'],
- ['map','Carte',''],['mtrack','Tracé du circuit','#v-map svg>path','v'],['mcar','Points des voitures','#v-map .dt','v'],['mtxt','Noms sur la carte','#v-map text','v'],
+ ['map','Carte',''],['mtrack','Tracé du circuit','#v-map svg>path','v'],['mcar','Points des voitures','#v-map .dt','v'],['mtxt','Noms sur la carte','#v-map text','v'],['mlk','Traits nom → point (Carte)','#v-map .mlk','v'],
  ['bas','Bas de l\'écran',''],
  ['tick','Ligne du dernier fait','.tick','t'],['ticktt','Texte du dernier fait','.tick .tt','t'],
  ['play','Bouton lecture','#play','t'],['track','Barre du temps','.strack','b'],['fill','Partie écoulée','#sfill','b'],['knob','Poignée','.sknob','b'],['bub','Bulle de glissement','#sbub','t'],
