@@ -41,7 +41,7 @@ body{display:flex;flex-direction:column;height:100dvh}
 .lad{position:absolute;inset:0}
 .lad .ax{position:absolute;left:6px;font:10px Inter,sans-serif;color:var(--mute);transform:translateY(-50%)}
 .lad .gl0{position:absolute;left:34px;right:8px;height:1px;background:var(--line)}
-.lad .car{position:absolute;left:0;top:0;transition:transform .5s ease;will-change:transform}
+.lad .car{position:absolute;left:0;top:0;transition:transform .16s linear;will-change:transform}
 .lad .dot{position:absolute;left:70px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid var(--bg)}
 .lad .lb{position:absolute;left:84px;white-space:nowrap;transform:translateY(-50%);font:700 14px/1 "Barlow Condensed",sans-serif;transition:transform .5s ease}
 .lad .lb small{font:600 11px Inter,sans-serif;color:var(--mute);margin-left:6px}
@@ -496,6 +496,17 @@ body{font-size:16px}
 .sknob span small{display:block;font:600 13px/1.2 Inter,sans-serif;opacity:.8;margin-top:3px;font-variant-numeric:tabular-nums}
 .scrub.drag .sknob span{display:block}
 .lad .dot{transition:transform .3s ease}
+.lad .lb{transition:transform .38s cubic-bezier(.3,.7,.3,1)!important}
+.lad .lk{transition:top .38s cubic-bezier(.3,.7,.3,1),height .38s cubic-bezier(.3,.7,.3,1),opacity .3s ease!important}
+.lad .car.gain .dot{animation:gainp 1.4s ease-out}
+.lad .car.gain .lb>span:first-child{animation:gainl 1.6s ease-out}
+.lad .car.loss .lb>span:first-child{animation:lossl 1.6s ease-out}
+@keyframes gainp{0%{box-shadow:0 0 0 0 rgba(10,143,55,.65)}70%{box-shadow:0 0 0 14px rgba(10,143,55,0)}100%{box-shadow:0 0 0 0 rgba(10,143,55,0)}}
+@keyframes gainl{0%,40%{background:var(--grn);color:#fff!important;border-radius:4px}100%{background:transparent}}
+@keyframes lossl{0%,40%{background:var(--hot);color:#fff!important;border-radius:4px}100%{background:transparent}}
+.fast .lb,.live .lb{transition-duration:.1s!important}
+.wbadge{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:5;background:var(--ink);color:var(--bg);font:700 20px/1 "Barlow Condensed",sans-serif;padding:8px 14px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .2s}
+.wbadge.on{opacity:.92}
 .hdr,.tick,.bar{zoom:var(--k-ui,1)}
 .hd,.tick,.bar .wrap.brow{padding-left:calc(12px*var(--k-mx,1))!important;padding-right:calc(12px*var(--k-mx,1))!important}
 .cap{margin-left:calc(12px*var(--k-mx,1))!important;margin-right:calc(12px*var(--k-mx,1))!important}
@@ -1620,6 +1631,11 @@ document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.c
 /* ---------- Échelle des écarts : l'instant, sur toute la hauteur ---------- */
 const LAD={};
 function inPit(n,t){return P.stops.some(s=>s.d.n===n&&s.date&&RF.t0&&t>=(s.date-RF.t0)/1000-2&&t<=(s.date-RF.t0)/1000+(s.lane||24))}
+/* écart au leader à l'instant t, interpolé entre deux mesures (≈ toutes les 4 s) : les points glissent au lieu de sauter */
+function gapAt(n,t){const a=TM?.I?.[n];if(!a||!a.length||a[0][0]>t)return null;let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m][0]<=t)lo=m;else hi=m-1}
+  const p=a[lo],q=a[lo+1];if(typeof p[1]!=='number')return null;if(q&&typeof q[1]==='number'&&q[0]>p[0]&&q[0]-p[0]<12&&t>=p[0])return p[1]+(q[1]-p[1])*(t-p[0])/(q[0]-p[0]);return t-p[0]<20?p[1]:null}
+/* arrêt au stand élargi : entrée de la voie des stands − 6 s → sortie + 14 s (l'écart y est faussé) */
+function pitWin(n,t){const ps=P.pitSet[n];if(ps)for(const l of ps){const a=P.end(n,l-1),b=P.end(n,l);if(a!=null&&b!=null&&t>=a&&t<=b)return true}return P.stops.some(s=>s.d.n===n&&s.date&&RF.t0&&t>=(s.date-RF.t0)/1000-6&&t<=(s.date-RF.t0)/1000+(s.lane||24)+14)}
 function posAt(d,t){const q=lastAt(TM?.P?.[d.n],t);if(q)return q[1]-1;let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;l=Math.max(1,l-1);const p=P.pos[d.n]?.[l];return p!=null?p-1:null}
 function pitLoss(){const {stops,t,pitSet,neutral,end}=P,v=[];
   stops.forEach(s=>{if(s.neut)return;const n=s.d.n,i=s.i,o=s.o;if(end(n,o)==null||end(n,o)>T)return;const ref=[];
@@ -1703,7 +1719,7 @@ function renderLad(box,rows,force,hist){
   const hasI=TM&&Object.keys(TM.I||{}).length>0,lapT=median(P.m.filter(Number.isFinite))||90,lead=rows[0]?.d;
   const sg=(d,t)=>{if(d===lead&&t>=T-1)return 0;if(hasI){const q=lastAt(smGap(d.n),t);if(q&&t-q[0]<30)return Math.max(0,q[1])}
     let l=1;while(l<P.N&&lapStart(l+1)<=t)l++;l=Math.max(1,l-1);const L=P.ord[l]?.[0];return L&&P.end(d.n,l)!=null?Math.max(0,P.end(d.n,l)-P.end(L.n,l)):null};
-  let list=rows.map((r,i)=>{const g=i===0?0:(typeof r.gap==='number'?Math.max(0,r.gap):hist?sg(r.d,T):null);
+  let list=rows.map((r,i)=>{const gi=i===0?0:gapAt(r.d.n,T),g=i===0?0:gi!=null?Math.max(0,gi):(typeof r.gap==='number'?Math.max(0,r.gap):hist?sg(r.d,T):null);
     const g1=i===0?null:sg(r.d,T-lapT),tr=g!=null&&g1!=null&&T>lapT*1.5&&!inPit(r.d.n,T)&&!inPit(r.d.n,T-lapT)?g-g1:null;return {r,i,d:r.d,g,tr}});
   /* 1er tour : chronos absents ou incohérents → ordre de course, au moins 0,2 s entre deux voitures (estimation affichée « ≈ ») */
   if(!(rows[0]?.done>0)){let prev=0;list.forEach(o=>{if(o.i===0){prev=0;return}if(o.g==null||o.g<prev+0.2){o.g=prev+0.2;o.pre=true}prev=o.g})}
@@ -1738,10 +1754,12 @@ function renderLad(box,rows,force,hist){
     for(let ch=true;ch;){ch=false;for(let i=0;i<cl.length-1;i++){const a=cl[i],b=cl[i+1];if((b.c-(b.ps.length-1)*sep/2)-(a.c+(a.ps.length-1)*sep/2)<sep){const ps=a.ps.concat(b.ps);cl.splice(i,2,{ps,c:ps.reduce((u,p)=>u+p.y,0)/ps.length});ch=true;break}}}
     cl.forEach(k=>{const h=(k.ps.length-1)*sep/2,c=Math.max(lo2+h,Math.min(hi2-h,k.c));k.ps.forEach((p,j)=>p.ly=c-h+j*sep)})}
   let ly=-1e9;pos.forEach(p=>{p.ly=Math.max(p.ly,ly+sep);ly=p.ly});let lim=H-8-(nDn?18:0);for(let k=pos.length-1;k>=0;k--){pos[k].ly=Math.min(pos[k].ly,lim);lim=pos[k].ly-sep}
+  const jumpT=Math.abs(T-(box._lt??T))>45;box._lt=T;
   const seen=new Set(),lapNow=Math.min(P.N,(rows[0]?.done||0)+1);
   pos.forEach((p,k)=>{const d=p.o.d,id=d.n,i=p.o.i;seen.add(String(id));let el=E[id];
     if(!el){el=document.createElement('div');el.className='car';el.dataset.n=id;el.innerHTML=`<span class="dot" style="background:${col(d.col)}"></span><span class="lk"></span><span class="lb"></span>`;lad.appendChild(el);E[id]=el}
     const ahead=k>0&&!p.lap?pos[k-1]:null,ra=rows[i-1],att=i>0&&ra&&GI[i]!=null&&GI[i-1]!=null&&GI[i]-GI[i-1]<1&&!p.lap&&!inPit(id,T)&&!inPit(ra.d.n,T);
+    const pi=el._pi;if(pi!=null&&!jumpT&&pi!==i&&!box.classList.contains('live')){el.classList.remove('gain','loss');void el.offsetWidth;el.classList.add(i<pi?'gain':'loss');clearTimeout(el._gt);el._gt=setTimeout(()=>el.classList.remove('gain','loss'),1600)}el._pi=i;
     el.style.transform=`translateY(${p.y}px)`;el.style.zIndex=String(100-Math.min(99,i));el.classList.toggle('hit',hitD===d);el.classList.toggle('att',!!att&&!p.off&&!p.o.pre);el.classList.toggle('off',!!p.off);
     const off=p.ly-p.y,pit=inPit(id,T),ty=P.tyre(id,lapNow),tr=p.o.tr;
     el.querySelector('.lb').style.transform=`translateY(calc(${off}px - 50%))`;
@@ -1771,10 +1789,14 @@ function renderLad(box,rows,force,hist){
   const shown=new Set(inside.map(o=>o.d));
   const htr=K.htr,HT=HID(),keep=(r,i)=>!HT.has(r.d.n)&&(htr==='all'||(htr==='shown'?shown.has(r.d):i<htr));
   rows.map((r,i)=>({d:r.d,i,k:keep(r,i)})).filter(o=>o.k&&o.i>0).reverse().concat(rows[0]&&keep(rows[0],0)?[{d:rows[0].d}]:[]).forEach(o=>{const d=o.d,pts=[];
-    const dt=Math.max(4,Math.ceil(win/240/4)*4),ts=[t0];for(let t=Math.ceil(t0/dt+1e-9)*dt;t<T;t+=dt)ts.push(t);ts.push(T);
-    ts.forEach(t=>{if(inPit(d.n,t)){pts.push(null);return}const v=PM?posAt(d,t):sg(d,t);pts.push(v==null?null:[t,v])});
-    let p='',on=false;pts.forEach(q=>{if(!q){on=false;return}p+=(on?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1);on=true});
-    if(p)sv+=`<path d="${p}" fill="none" stroke="${col(d.col)}" stroke-width="${(2.2*K.trail).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`});
+    const dt=[1,2,4,8,15,30,60].find(k=>win/k<=220)||120,ts=[t0];for(let t=Math.ceil(t0/dt+1e-9)*dt;t<T;t+=dt)ts.push(t);ts.push(T);
+    const lead=rows[0]?.d===d,cur=list.find(o=>o.d===d);
+    ts.forEach((t,k)=>{if(pitWin(d.n,t)){pts.push('pit');return}let v;if(PM)v=posAt(d,t);else if(k===ts.length-1&&cur&&!PM)v=cur.g0??cur.g;else{v=gapAt(d.n,t);if(v==null)v=lead&&t>T-1?0:sg(d,t)}pts.push(v==null?null:[t,Math.max(0,v)])});
+    for(let k=1;k<pts.length;k++){const a_=pts[k-1],b_=pts[k];if(Array.isArray(a_)&&Array.isArray(b_)&&!PM&&Math.abs(b_[1]-a_[1])>Math.max(3,(b_[0]-a_[0])*0.6))pts.splice(k,0,'pit'),k++}
+    let p='',on=false,afterPit=false,mk='',lastXY=null;pts.forEach(q=>{if(!q||q==='pit'){on=false;if(q==='pit')afterPit=true;return}const x=X(q[0]).toFixed(1),y=Y(q[1]).toFixed(1);
+      if(!on&&afterPit){if(lastXY)mk+=`<line x1="${lastXY[0]}" y1="${lastXY[1]}" x2="${x}" y2="${y}" stroke="${col(d.col)}" stroke-width="1.2" stroke-dasharray="2 4" opacity=".55"/>`;mk+=`<circle cx="${x}" cy="${y}" r="3.4" fill="var(--bg)" stroke="${col(d.col)}" stroke-width="1.6"/>`;afterPit=false}
+      p+=(on?'L':'M')+x+' '+y;on=true;lastXY=[x,y]});
+    if(p)sv+=`<path d="${p}" fill="none" stroke="${col(d.col)}" stroke-width="${(2.2*K.trail).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>${mk}`});
   box.querySelector('svg.trails').innerHTML=`<defs><clipPath id="hc"><rect x="0" y="${y0-8}" width="${dx}" height="${y1-y0+16}"/></clipPath></defs><g clip-path="url(#hc)">${sv}</g>`}
 $('#v-ladder').addEventListener('click',e=>{const b=$('#v-ladder');if(b._moved)return;const c=e.target.closest('.car'),n=c?+c.dataset.n:null;SELD=(n==null||n===SELD)?null:n;b._ahi=null;drawLadder(stateAt(T).rows,false)});
 
@@ -1803,19 +1825,23 @@ function autoHi(box,g){const need=g*1.08+0.2,c=HSTEPS.find(v=>v>=need)||HSTEPS[H
   box._ahi=h;box._aht=T;return h}
 function setGZ(key,lo,hi){if(ZMODE!=='carte'){ZMODE='carte';zSave();renderZsel()}const span=Math.max(0.5,hi-lo);lo=Math.max(0,lo);hi=lo+span;GZ[key]=span>=200?null:[lo,hi];const r=stateAt(T).rows;drawLadder(r,false);drawHist(r,false)}
 function gestures(box,key){const pts=new Map();let pin=null,pan=null,lastTap=0;
-  const full=()=>Math.max(60,T),setW=w=>{HWIN=Math.max(30,Math.min(full(),w));const r=stateAt(T).rows;drawHist(r,true);drawLadder(r,true)};
+  const full=()=>Math.max(60,T),lapT=()=>median(P.m.filter(Number.isFinite))||90;
+  let bt=null;const badge=txt=>{let b=box.querySelector('.wbadge');if(!b){box.insertAdjacentHTML('beforeend','<div class="wbadge"></div>');b=box.querySelector('.wbadge')}b.textContent=txt;b.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),700)};
+  const setW=w=>{HWIN=Math.max(30,Math.min(Math.max(full(),lapT()*2),w));const r=stateAt(T).rows;drawHist(r,true);drawLadder(r,true);const n=HWIN/lapT();badge(n<1.5?`${Math.round(HWIN)} s`:`${n<10?n.toFixed(1).replace('.',','):Math.round(n)} tours`)};
+  let sraf=0,want=0;const scrubTo=t=>{want=Math.max(0,Math.min(TEND,t));if(!sraf)sraf=requestAnimationFrame(()=>{sraf=0;T=want;render(false)})};
   const cur=()=>{const g=box._geo;return g?[g.lo,g.hi]:[0,GDEF]},gy=cy=>{const g=box._geo,r=box.getBoundingClientRect();return g?g.lo+(cy-r.top-g.y0)/Math.max(1,g.y1-g.y0)*(g.hi-g.lo):0};
   box.addEventListener('wheel',e=>{e.preventDefault();if((key==='hist'||K.show_trails)&&(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))){setW((HWIN||270)*((e.deltaX||e.deltaY)>0?1.25:0.8));return}
     const [lo,hi]=cur(),k=e.deltaY>0?1.25:0.8,c=gy(e.clientY);setGZ(key,c-(c-lo)*k,c+(hi-c)*k)},{passive:false});
   box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);box.classList.add('live');pts.set(e.pointerId,[e.clientX,e.clientY]);box._moved=false;
     if(pts.size===2){const p=[...pts.values()],dxp=Math.abs(p[0][0]-p[1][0]),dyp=Math.abs(p[0][1]-p[1][1]);pin={vert:dyp>=dxp,d:Math.max(20,dyp>=dxp?dyp:dxp),z:cur(),c:gy((p[0][1]+p[1][1])/2),w:HWIN};pan=null}
-    else{pan={y:e.clientY,x:e.clientX,z:cur()};const n=performance.now();if(n-lastTap<300){GZ[key]=null;HWIN=null;setGZ(key,0,1e9)}lastTap=n}});
+    else{pan={y:e.clientY,x:e.clientX,z:cur(),t:T,ax:null};const n=performance.now();if(n-lastTap<300){GZ[key]=null;HWIN=null;setGZ(key,0,1e9)}lastTap=n}});
   box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pin&&pts.size===2){const p=[...pts.values()],d=Math.max(20,pin.vert?Math.abs(p[0][1]-p[1][1]):Math.abs(p[0][0]-p[1][0])),k=pin.d/d;box._moved=true;
       if(pin.vert){const [lo,hi]=pin.z;setGZ(key,pin.c-(pin.c-lo)*k,pin.c+(hi-pin.c)*k)}else if(key==='hist'||K.show_trails)setW(pin.w*k);return}
-    if(pan){const dy=e.clientY-pan.y;if(Math.abs(dy)>8||Math.abs(e.clientX-pan.x)>8)box._moved=true;
-      if(Math.abs(dy)>8){const g=box._geo,[lo,hi]=pan.z,dg=-dy/Math.max(1,(g?g.y1-g.y0:300))*(hi-lo);setGZ(key,lo+dg,hi+dg)}}});
-  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size){pan=null;box.classList.remove('live')}};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)}
+    if(pan){const dy=e.clientY-pan.y,dxx=e.clientX-pan.x;if(!pan.ax&&Math.hypot(dxx,dy)>8){pan.ax=Math.abs(dxx)>Math.abs(dy)?'t':'y';box._moved=true;if(pan.ax==='t'){if(timer)stop();$('#scrub').classList.add('drag')}}
+      if(pan.ax==='y'){const g=box._geo,[lo,hi]=pan.z,dg=-dy/Math.max(1,(g?g.y1-g.y0:300))*(hi-lo);setGZ(key,lo+dg,hi+dg)}
+      if(pan.ax==='t'){const g=box._geo,w=Math.max(80,(g?g.dx:200)-44),win=Math.min(HWIN||lapT()*5,Math.max(30,pan.t));scrubTo(pan.t-dxx*(K.show_trails?win/w:lapT()/120))}}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size){if(pan?.ax==='t'){$('#scrub').classList.remove('drag');render(true)}pan=null;box.classList.remove('live')}};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)}
 gestures($('#v-ladder'),'ladder');gestures($('#v-hist'),'hist');
 $('#lreset').addEventListener('click',()=>{const k=VIEW==='hist'?'hist':'ladder';GZ[k]=null;setGZ(k,0,1e9)});
 
