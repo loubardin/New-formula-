@@ -1867,14 +1867,14 @@ async function mapOutline(){
   if(MAP.outline||MAP.busy.has('o'))return;MAP.busy.add('o');
   try{let l=2;while(l<P.N&&(P.neutral[l]||P.neutral[l+1]))l++;const d=P.ord[l]?.[0];if(!d)throw new Error('tour introuvable');
     const a=lapStart(l),b=P.end(d.n,l);const rows=await get(`location?session_key=${SK}&driver_number=${d.n}&date>${encodeURIComponent(iso(a))}&date<${encodeURIComponent(iso(b))}`);
-    const pts=rows.filter(r=>r.x||r.y).map(r=>[r.x,r.y]);if(pts.length<20)throw new Error('tracé incomplet');MAP.outline=pts}
-  catch(e){MAP.err=e.message}finally{MAP.busy.delete('o');drawMap(true)}}
+    const ok=rows.filter(r=>r.x||r.y),pts=ok.map(r=>[r.x,r.y]);if(pts.length<20)throw new Error('tracé incomplet');MAP.otimes=ok.map(r=>Date.parse(r.date));MAP.ol=null;MAP.outline=pts}
+  catch(e){MAP.err=e.message}finally{MAP.busy.delete('o');drawMap(true);drawPace()}}
 async function mapChunk(k){
   if(k<0||MAP.ch[k]||MAP.busy.has(k))return;MAP.busy.add(k);
   try{const rows=await get(`location?session_key=${SK}&date>=${encodeURIComponent(iso(k*CHS))}&date<${encodeURIComponent(iso((k+1)*CHS))}`);
     const by={};rows.forEach(r=>{if(!(r.x||r.y))return;(by[r.driver_number]??=[]).push([(Date.parse(r.date)-RF.t0)/1000,r.x,r.y])});
     Object.values(by).forEach(a=>a.sort((u,v)=>u[0]-v[0]));MAP.ch[k]=by}
-  catch(e){MAP.err=e.message}finally{MAP.busy.delete(k);drawMap()}}
+  catch(e){MAP.err=e.message}finally{MAP.busy.delete(k);drawMap();drawPace()}}
 function carAt(n,t){const k=Math.floor(t/CHS);for(const kk of [k,k-1]){const a=MAP.ch[kk]?.[n];if(!a||!a.length)continue;
   let lo=0,hi=a.length-1;if(a[0][0]>t)continue;while(lo<hi){const mid=(lo+hi+1)>>1;if(a[mid][0]<=t)lo=mid;else hi=mid-1}
   const p=a[lo],q=a[lo+1]||MAP.ch[kk+1]?.[n]?.[0];if(q&&q[0]>p[0]&&q[0]-p[0]<3){const f=(t-p[0])/(q[0]-p[0]);return [p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f]}return [p[1],p[2]]}return null}
@@ -2148,12 +2148,41 @@ function paceFactor(n,done){let sum=0,got=0;
   for(let l=done+1;l>=Math.max(2,done-2)&&got<3;l--){if(P.neutral[l]||P.pitSet[n].has(l))continue;const e=secEnds(n,l),L=P.Lp(n)[l];if(!e||!L)continue;
     for(let k=2;k>=0&&got<3;k--){if(e[k]>T)continue;const x=L.s[k],m=medSec(l,k);if(Number.isFinite(x)&&m!=null){sum+=x-m;got++}}}
   return got===3?sum:null}
+/* ===== Rythme continu par GPS =====
+   Le tour de référence (positions + heures) donne, pour chaque point du circuit, la fraction du tour en temps.
+   Position d'une voiture → fraction du tour → avance sur la voiture fantôme à cet endroit précis. Une valeur toutes les 2 s. */
+function olBuild(){if(MAP.ol)return MAP.ol;const p=MAP.outline,tm=MAP.otimes;if(!p||!tm||p.length!==tm.length)return null;const t0=tm[0],t1=tm[tm.length-1];if(!(t1>t0))return null;
+  return MAP.ol={p,f:tm.map(t=>(t-t0)/(t1-t0)),n:p.length}}
+/* projection sur le tracé : segment le plus proche parmi ceux compatibles avec l'endroit attendu (évite de « sauter » sur une portion voisine) */
+function olProj(O,x,y,ex){const n=O.n,e=ex-Math.floor(ex);let bi=-1,bd=1e18,bu=0,ai=0,ad=1e18,au=0;
+  for(let i=0;i<n-1;i++){const a=O.p[i],b=O.p[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1;let u=((x-a[0])*dx+(y-a[1])*dy)/L;u=u<0?0:u>1?1:u;const qx=a[0]+u*dx-x,qy=a[1]+u*dy-y,d=qx*qx+qy*qy;
+    if(d<ad){ad=d;ai=i;au=u}let df=Math.abs(O.f[i]-e);df=Math.min(df,1-df);if(df<0.22&&d<bd){bd=d;bi=i;bu=u}}
+  if(bi<0){bi=ai;bu=au}return O.f[bi]+(O.f[bi+1]-O.f[bi])*bu}
+/* position à l'instant t, seulement si une mesure GPS existe à moins de 3 s (jamais de position périmée) */
+function carFresh(n,t){const k=Math.floor(t/CHS);for(const kk of [k,k-1,k+1]){const a=MAP.ch[kk]?.[n];if(!a||!a.length||a[0][0]>t||a[a.length-1][0]<t-3)continue;
+  let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m][0]<=t)lo=m;else hi=m-1}const p=a[lo];let q=a[lo+1];if(!q){const b=MAP.ch[kk+1]?.[n];q=b&&b[0]}
+  if(t-p[0]>3)return null;if(q&&q[0]>p[0]&&q[0]-p[0]<3){const f=(t-p[0])/(q[0]-p[0]);return [p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f]}return [p[1],p[2]]}return null}
+function lapsDone(n,t){const a=paceTab(n);for(let j=a.length-1;j>0;j--)if(a[j][0]<=t)return a[j][2];return 0}
+function gpsRaw(n,t){if(!SK||MAP.sk!==SK)return null;const O=olBuild();if(!O)return null;const p=carFresh(n,t);if(!p)return null;
+  const k=lapsDone(n,t),ek=k?P.end(n,k):lapStart(1),ek1=P.end(n,k+1),ex=ek1!=null?(t-ek)/(ek1-ek):(t-ek)/paceRef();
+  const r=olProj(O,p[0],p[1],ex);let f=r;[r-1,r+1].forEach(c=>{if(Math.abs(c-ex)<Math.abs(f-ex))f=c});const D=k+f;if(D<0||D>P.N)return null;
+  const G=ghostCum(),kk=Math.min(P.N-1,Math.floor(D));return G[kk]+(G[kk+1]-G[kk])*(D-kk)-(t-lapStart(1))}
+/* recalage sur les temps officiels : le GPS donne la forme à l'intérieur du tour, les fins de tour restent exactes */
+function gpsY(n,t){const raw=gpsRaw(n,t);if(raw==null)return null;const k=lapsDone(n,t),ek=k?P.end(n,k):lapStart(1),ek1=P.end(n,k+1),ref=paceAt(n,t);
+  if(ref!=null&&Math.abs(raw-ref)>12)return null;if(ek1==null)return raw;
+  P._ga??={};const key=n*1000+k;let c=P._ga[key];if(!c){const g0=gpsRaw(n,ek+0.6),g1=gpsRaw(n,ek1-0.6),p0=paceAt(n,ek+0.6),p1=paceAt(n,ek1-0.6);if(g0==null||g1==null||p0==null||p1==null||Math.abs(g0-p0)>3||Math.abs(g1-p1)>3)return null;c=P._ga[key]=[g0-p0,g1-p1]}
+  const u=(t-ek)/(ek1-ek),y=raw-(c[0]*(1-u)+c[1]*u);return ref!=null&&Math.abs(y-ref)>6?null:y}
+function paceY(n,t){const g=gpsY(n,t);return g!=null?g:paceAt(n,t)}
+function trailY(n,t){P._gy??={};const m=(P._gy[n]??=new Map());if(m.has(t))return m.get(t);const g=gpsY(n,t);if(g!=null){m.set(t,g);return g}return paceAt(n,t)}
+function lapAt(n,t){const a=paceTab(n);for(let j=a.length-1;j>0;j--)if(a[j][0]<=t)return a[j][2]+1;return 1}
+function paceLoad(t0,t1){if(!SK)return;if(MAP.sk!==SK){MAP.sk=SK;MAP.outline=null;MAP.ol=null;MAP.ch={};MAP.err=null;P._gy={}}
+  if(!MAP.outline){if(!MAP.err)mapOutline();return}for(let k=Math.floor(t0/CHS);k<=Math.floor(t1/CHS);k++)mapChunk(k)}
 function drawPace(){
   if(VIEW!=='pace'||!P)return;const box=$('#v-pace'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
   let svg=box.querySelector('svg');if(!svg){box.innerHTML='<svg class="pace" xmlns="http://www.w3.org/2000/svg"></svg>';svg=box.querySelector('svg');paceGestures(box)}
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const R=paceRef(),rows=stateAt(T).rows,HD=new Set(K.hide||[]);
-  const cur=rows.map((r,i)=>({r,i,d:r.d,y:paceAt(r.d.n,T)})).filter(c=>c.y!=null&&!HD.has(c.d.n));if(!cur.length){svg.innerHTML='';return}
+  paceLoad(Math.max(0,T-Math.max(30,PV.win??5*R)),T);const cur=rows.map((r,i)=>({r,i,d:r.d,y:paceY(r.d.n,T)})).filter(c=>c.y!=null&&!HD.has(c.d.n));if(!cur.length){svg.innerHTML='';return}
   const yL=cur[0].y;cur.forEach(c=>c.lapped=yL-c.y>R*0.85);
   /* échelle verticale : tout le monde (sauf les attardés), fluide ; ou zoom manuel accroché au leader */
   const vis=cur.filter(c=>!c.lapped),top=Math.max(...vis.map(c=>c.y)),bot=Math.min(...vis.map(c=>c.y)),pad=Math.max(.8,(top-bot)*.06);
@@ -2170,9 +2199,12 @@ function drawPace(){
   let lx=-99;for(let l=1;l<=P.N;l++){const t=lapStart(l);if(t>t0&&t<=T){const x=X(t);o+=`<line x1="${x}" x2="${x}" y1="${mt}" y2="${H-mb}" class="pl"/>`;if(xc-x>22&&x-lx>30){o+=`<text x="${x}" y="${H-8}" class="pt" text-anchor="middle">T${l}</text>`;lx=x}}}
   o+=`<line x1="${xc}" x2="${xc}" y1="${mt}" y2="${H-mb}" class="pnow"/>`;
   /* traces : segments par tour ; tours d'arrêt au stand en pointillé */
-  let tr='';cur.slice().reverse().forEach(c=>{const a=paceTab(c.d.n),C=col(c.d.col),ps=P.pitSet[c.d.n];let pts=[[t0,paceAt(c.d.n,t0),null]];a.forEach(q=>{if(q[0]>t0&&q[0]<T)pts.push(q)});pts.push([T,c.y,null]);
-    let sol='',das='';for(let j=1;j<pts.length;j++){const p=pts[j-1],q=pts[j];if(p[1]==null||q[1]==null)continue;const nxt=a.find(z=>z[0]>=q[0]-1e-6&&z[2]!=null),lap=q[2]??nxt?.[2]??null,pit=lap!=null&&ps?.has(lap);
-      const sgm=`M${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}L${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`;if(pit)das+=sgm;else sol+=sgm}
+  let tr='';const dt=Math.max(2,Math.ceil(win/220/2)*2);
+  cur.slice().reverse().forEach(c=>{const n=c.d.n,C=col(c.d.col),ps=P.pitSet[n],ts=[t0];for(let t=Math.ceil(t0/dt)*dt;t<T;t+=dt)ts.push(t);
+    const pts=ts.map(t=>[t,trailY(n,t),lapAt(n,t)]);pts.push([T,c.y,lapAt(n,T)]);
+    for(let j=1;j<pts.length-1;j++){const a_=pts[j-1][1],b_=pts[j][1],c_=pts[j+1][1];if(a_!=null&&b_!=null&&c_!=null&&pts[j][2]===pts[j-1][2]||a_!=null&&b_!=null&&c_!=null){const m=[a_,b_,c_].sort((u,v)=>u-v)[1];pts[j]=[pts[j][0],m,pts[j][2],b_]}}
+    let sol='',das='',ps0=null,pd0=null;for(let j=0;j<pts.length;j++){const q=pts[j];if(q[1]==null){ps0=pd0=null;continue}const xy=X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1),pit=ps?.has(q[2]);
+      if(pit){das+=(pd0?'L':'M')+xy;pd0=1;if(ps0){sol+='L'+xy}ps0=null}else{sol+=(ps0?'L':'M')+xy;ps0=1;if(pd0){das+='L'+xy}pd0=null}}
     tr+=`<path d="${sol}" stroke="${C}" class="ptr${c.lapped?' far':''}"/>`+(das?`<path d="${das}" stroke="${C}" class="ptr pit"/>`:'')});
   o+=`<defs><clipPath id="pclip"><rect x="${x0}" y="${mt-6}" width="${xc-x0+2}" height="${H-mt-mb+12}"/></clipPath></defs><g clip-path="url(#pclip)">${tr}</g>`;
   /* points au centre + noms qui ne se chevauchent pas */
