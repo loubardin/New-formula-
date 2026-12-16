@@ -1626,7 +1626,7 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-const CAP={pace:'▲▼ : s/tour gagnées ou perdues sur le peloton (3 derniers secteurs) · trace qui monte = plus rapide',hist:'Écart au leader et son évolution · pincer en hauteur : zoom · en largeur : durée',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart au leader · toucher un pilote : arrêt simulé · pincer : zoom',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+const CAP={pace:'Hauteur = écart en secondes · trace qui monte = plus rapide que le peloton · ▲▼ : s/tour sur le peloton (3 derniers secteurs)',hist:'Écart au leader et son évolution · pincer en hauteur : zoom · en largeur : durée',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart au leader · toucher un pilote : arrêt simulé · pincer : zoom',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
 $('#cap').textContent=CAP.pace;
 function setView(v){if(v==='hist'||v==='ladder')v='pace';VIEW=v;$('#cap').textContent=CAP[v]||'';renderZsel();
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
@@ -2133,7 +2133,11 @@ $('#sess').addEventListener('change',async e=>{stop();try{await loadAll(e.target
    L'écart vertical entre deux points = leur écart en piste. Points au centre, passé à gauche, juste le nom à droite. */
 const PV={span:null,off:0,lo:null,hi:null,win:null};
 function paceRef(){if(P._ref)return P._ref;const v=[];for(let l=2;l<=P.N;l++)if(Number.isFinite(P.m[l])&&!P.neutral[l])v.push(P.m[l]);return P._ref=median(v)||90}
-function paceTab(n){P._pe??={};if(P._pe[n])return P._pe[n];const R=paceRef(),a=[[lapStart(1),0]],d=P.ds.find(x=>x.n===n);for(let l=1;l<=(d?.N||0);l++){const e=P.end(n,l);if(e!=null)a.push([e,l*R-(e-lapStart(1)),l])}return P._pe[n]=a}
+/* voiture fantôme = le peloton : à chaque tour, elle roule au temps médian de ce tour (même essence, même piste, voiture de sécurité comprise).
+   y = avance (s) sur ce fantôme. Deux pilotes : écart vertical = écart en piste. Pente = rythme face au peloton (même référence que ▲▼). */
+function ghostCum(){if(P._gc)return P._gc;const R=paceRef(),c=[0];const m1=median(P.ds.map(d=>P.t(d.n,1)).filter(Number.isFinite))||R;
+  for(let l=1;l<=P.N;l++)c[l]=c[l-1]+(l===1?m1:(Number.isFinite(P.m[l])?P.m[l]:R));return P._gc=c}
+function paceTab(n){P._pe??={};if(P._pe[n])return P._pe[n];const G=ghostCum(),a=[[lapStart(1),0]],d=P.ds.find(x=>x.n===n);for(let l=1;l<=(d?.N||0);l++){const e=P.end(n,l);if(e!=null)a.push([e,G[l]-(e-lapStart(1)),l])}return P._pe[n]=a}
 function paceAt(n,t){const a=paceTab(n);if(a.length<2||t<a[0][0])return null;let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m][0]<=t)lo=m;else hi=m-1}
   const p=a[lo],q=a[lo+1];if(!q)return p[1];return p[1]+(q[1]-p[1])*(t-p[0])/(q[0]-p[0])}
 /* Facteur de rythme : sur un « tour glissant » fait des 3 derniers secteurs bouclés, combien le pilote va
