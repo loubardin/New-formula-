@@ -527,7 +527,9 @@ body{font-size:16px}
 #v-pace .pdot.far,#v-pace .pn.far{opacity:.4}
 #v-pace .pn{font-family:"Barlow Condensed",sans-serif;font-weight:var(--p-nw,700);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 #v-pace .plk{fill:none;stroke-width:1;opacity:.55}
-#v-pace .psel{font:700 13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+#v-pace .pmore{font-weight:700;fill:var(--mute)}
+#v-pace .pfu{fill:var(--grn);font-weight:700}#v-pace .pfd{fill:var(--hot);font-weight:700}
+#v-pace .psel{font:600 12.5px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .rs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.12);display:flex;flex-direction:column;font:13px/1.3 Inter,system-ui,sans-serif;color:var(--ink);padding-bottom:env(safe-area-inset-bottom,0px)}
 .rs[hidden]{display:none}
 .rshd{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 4px;flex:none}.rshd b{font:700 16px "Barlow Condensed",sans-serif}
@@ -1642,7 +1644,7 @@ function drawLive(rows,lap,force){
   box.addEventListener('dblclick',()=>setZW(0,Infinity));
   $('#zreset').addEventListener('click',e=>{e.stopPropagation();setZW(0,Infinity)})}
 new ResizeObserver(()=>{if(P){const st=stateAt(T);drawLive(st.rows,st.lap,true)}}).observe($('#vchart'));
-const CAP={pace:'Hauteur = écart (s) · trace qui monte = plus rapide · ▲▼ = s/tour sur le peloton · toucher un point = détail',hist:'Écart au leader et son évolution · pincer en hauteur : zoom · en largeur : durée',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart au leader · toucher un pilote : arrêt simulé · pincer : zoom',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
+const CAP={pace:'Hauteur = écart (s) · trace qui monte = plus rapide · ▲▼ = s/tour sur le peloton · toucher un pilote = duel',hist:'Écart au leader et son évolution · pincer en hauteur : zoom · en largeur : durée',lead:'Écart de chaque pilote avec le leader. Plus une courbe est basse, plus il est loin derrière.',focus:'Écart avec le pilote choisi : au-dessus, ceux qui sont devant lui ; en dessous, ceux qui sont derrière.',ladder:'Écart au leader · toucher un pilote : arrêt simulé · pincer : zoom',map:'Position des voitures sur le circuit.',pos:'Position de chaque pilote, tour par tour.',class:'Classement à cet instant. Écart en vert : il revient sur celui de devant.',recit:'La course racontée en 7 points, mise à jour pendant le rejeu.'};
 $('#cap').textContent=CAP.pace;
 function setView(v){if(v==='hist'||v==='ladder')v='pace';VIEW=v;$('#cap').textContent=CAP[v]||'';renderZsel();
   document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('#menu button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
@@ -2197,22 +2199,34 @@ function carFresh(n,t){const k=Math.floor(t/CHS);for(const kk of [k,k-1,k+1]){co
   let lo=0,hi=a.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m][0]<=t)lo=m;else hi=m-1}const p=a[lo];let q=a[lo+1];if(!q){const b=MAP.ch[kk+1]?.[n];q=b&&b[0]}
   if(t-p[0]>3)return null;if(q&&q[0]>p[0]&&q[0]-p[0]<3){const f=(t-p[0])/(q[0]-p[0]);return [p[1]+(q[1]-p[1])*f,p[2]+(q[2]-p[2])*f]}return [p[1],p[2]]}return null}
 function lapsDone(n,t){const a=paceTab(n);for(let j=a.length-1;j>0;j--)if(a[j][0]<=t)return a[j][2];return 0}
-function gpsRaw(n,t){if(!SK||MAP.sk!==SK)return null;const O=olBuild();if(!O)return null;const p=carFresh(n,t);if(!p)return null;
+function gpsRaw0(n,t){if(!SK||MAP.sk!==SK)return null;const O=olBuild();if(!O)return null;const p=carFresh(n,t);if(!p)return null;
   const k=lapsDone(n,t),ek=k?P.end(n,k):lapStart(1),ek1=P.end(n,k+1),ex=ek1!=null?(t-ek)/(ek1-ek):(t-ek)/paceRef();
   const r=olProj(O,p[0],p[1],ex);let f=r;[r-1,r+1].forEach(c=>{if(Math.abs(c-ex)<Math.abs(f-ex))f=c});const D=k+f;if(D<0||D>P.N)return null;
-  const G=ghostCum(),kk=Math.min(P.N-1,Math.floor(D));return G[kk]+(G[kk+1]-G[kk])*(D-kk)-(t-lapStart(1))}
+  const G=ghostCum(),kk=Math.min(P.N-1,Math.floor(D));return [G[kk]+(G[kk+1]-G[kk])*(D-kk)-(t-lapStart(1)),r-Math.floor(r),k]}
+/* correction du profil : le tour de référence ne répartit pas le temps exactement comme le peloton. L'erreur dépend seulement de
+   l'endroit du circuit ; on la mesure sur toutes les voitures (médiane par tranche de circuit) et on la retire. */
+const PCB=120;
+function profBuild(){const nk=Object.keys(MAP.ch).length;if(MAP._pcn===nk&&MAP.pc)return MAP.pc;if(!olBuild())return null;MAP._pcn=nk;
+  const bins=Array.from({length:PCB},()=>[]);
+  for(const ch of Object.values(MAP.ch))for(const [ns,a] of Object.entries(ch)){const n=+ns;if(!P.pitSet[n])continue;
+    for(let j=0;j<a.length;j+=8){const t=a[j][0],k=lapsDone(n,t);if(k<1||P.neutral[k+1]||P.neutral[k]||P.pitSet[n].has(k+1)||P.end(n,k+1)==null)continue;
+      const g=gpsRaw0(n,t),q=paceAt(n,t);if(!g||q==null)continue;const d=g[0]-q;if(Math.abs(d)<4)bins[Math.min(PCB-1,Math.floor(g[1]*PCB))].push(d)}}
+  const m=bins.map(b=>b.length>=6?median(b):null);if(m.filter(v=>v!=null).length<PCB*.5){MAP.pc=null;return null}
+  for(let i=0;i<PCB;i++)if(m[i]==null){let a=i,b=i;while(m[(a+PCB)%PCB]==null)a--;while(m[b%PCB]==null)b++;const va=m[(a+PCB)%PCB],vb=m[b%PCB];m[i]=va+(vb-va)*(i-a)/(b-a)}
+  const mean=m.reduce((u,v)=>u+v,0)/PCB;MAP.pc=m.map(v=>v-mean);P._gy={};P._ga={};return MAP.pc}
+function gpsRaw(n,t){const g=gpsRaw0(n,t);if(!g)return null;const pc=MAP.pc;if(!pc)return g[0];const x=g[1]*PCB-.5,i=Math.floor(x),u=x-i,a=pc[(i+PCB)%PCB],b=pc[(i+1)%PCB];return g[0]-(a+(b-a)*u)}
 /* recalage sur les temps officiels : le GPS donne la forme à l'intérieur du tour, les fins de tour restent exactes */
 function gpsY(n,t){const raw=gpsRaw(n,t);if(raw==null)return null;const k=lapsDone(n,t),ek=k?P.end(n,k):lapStart(1),ek1=P.end(n,k+1),ref=paceAt(n,t);
   if(P.neutral[k+1]||P.neutral[k]||P.neutral[k+2])return null;const pitLap=P.pitSet[n]?.has(k+1);if(!pitLap&&ref!=null&&Math.abs(raw-ref)>12)return null;if(ek1==null)return raw;
   P._ga??={};const key=n*1000+k;let c=P._ga[key];if(!c){const g0=gpsRaw(n,ek+0.6),g1=gpsRaw(n,ek1-0.6),p0=paceAt(n,ek+0.6),p1=paceAt(n,ek1-0.6);if(g0==null||g1==null||p0==null||p1==null||Math.abs(g0-p0)>3||Math.abs(g1-p1)>3)return null;c=P._ga[key]=[g0-p0,g1-p1]}
-  const u=(t-ek)/(ek1-ek),y=raw-(c[0]*(1-u)+c[1]*u);if(!pitLap&&ref!=null){if(Math.abs(y-ref)>6)return null;return ref+Math.max(-1.5,Math.min(1.5,y-ref))}return y}
+  const u=(t-ek)/(ek1-ek),y=raw-(c[0]*(1-u)+c[1]*u);if(ref!=null){if(!pitLap){if(Math.abs(y-ref)>6)return null;return ref+Math.max(-1.5,Math.min(1.5,y-ref))}return Math.min(y,ref+1.5)}return y}
 function paceY(n,t){if(S.src!=='gps')return paceAt(n,t);const g=gpsY(n,t);return g!=null?g:paceAt(n,t)}
 function trailY(n,t){if(S.src!=='gps')return paceAt(n,t);P._gy??={};const m=(P._gy[n]??=new Map());if(m.has(t))return m.get(t);const g=gpsY(n,t);if(g!=null){m.set(t,g);return g}return paceAt(n,t)}
 function lapAt(n,t){const a=paceTab(n);for(let j=a.length-1;j>0;j--)if(a[j][0]<=t)return a[j][2]+1;return 1}
 function paceLoad(t0,t1){if(!SK||S.src!=='gps')return;if(MAP.sk!==SK){MAP.sk=SK;MAP.outline=null;MAP.ol=null;MAP.ch={};MAP.err=null;P._gy={}}
   if(!MAP.outline){if(!MAP.err)mapOutline();return}for(let k=Math.floor(t0/CHS);k<=Math.floor(t1/CHS);k++)mapChunk(k)}
 /* ===== Réglages de la vue Rythme (un seul objet, mémorisé sur le téléphone) ===== */
-const SDEF={sm:8,src:'gps',laps:5,zoom:0,tw:2.4,top:90,dot:100,dotb:2,name:100,nw:700,pfz:100,lblw:100,axz:100,gop:100,now:1.5,scop:13,pitw:1.4,ring:100,mates:'clair',pf:true,ax:true,sc:true,pit:true,hide:[],theme:'clair'};
+const SDEF={frame:'top6',sm:8,src:'gps',laps:5,zoom:0,tw:2.4,top:90,dot:100,dotb:2,name:100,nw:700,pfz:100,lblw:100,axz:100,gop:100,now:1.5,scop:13,pitw:1.4,ring:100,mates:'clair',pf:true,ax:true,sc:true,pit:true,hide:[],theme:'clair'};
 let S={...SDEF};try{Object.assign(S,JSON.parse(localStorage.getItem('f1-rythme')||'{}'))}catch(e){}if(typeof S.mates==='boolean')S.mates='clair';
 const sSave=()=>{try{localStorage.setItem('f1-rythme',JSON.stringify(S))}catch(e){}};
 /* coéquipier « second » (numéro le plus grand de l'équipe) : trait pointillé, point creux */
@@ -2221,15 +2235,19 @@ const lighten=(c,a)=>{const h=c.replace('#','');const v=[0,2,4].map(i=>parseInt(
 const pcol=d=>{const c=col(d.col);return mate2(d)?lighten(c,.45):c};
 const PANIM={},PRANK={};let SELP=null,PLASTT=null;
 function drawPace(){
-  if(VIEW!=='pace'||!P)return;const box=$('#v-pace'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+  if(VIEW!=='pace'||!P)return;if(S.src==='gps'&&MAP.sk===SK&&MAP.outline&&Object.keys(MAP.ch).length!==MAP._pcn)profBuild();const box=$('#v-pace'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
   let svg=box.querySelector('svg');if(!svg){box.innerHTML='<svg class="pace" xmlns="http://www.w3.org/2000/svg"></svg>';svg=box.querySelector('svg');paceGestures(box)}
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);{const st=box.style;st.setProperty('--p-top',S.top/100);st.setProperty('--p-dotb',S.dotb+'px');st.setProperty('--p-nw',S.nw);st.setProperty('--p-axz',S.axz/100);st.setProperty('--p-gop',S.gop/100);st.setProperty('--p-now',S.now+'px');st.setProperty('--p-scop',S.scop/100);st.setProperty('--p-pitw',S.pitw+'px')}
   const R=paceRef(),rows=stateAt(T).rows,HD=HID();if(PV.win==null)PV.win=S.laps*R;if(PV.span==null&&S.zoom)PV.span=S.zoom;
   paceLoad(Math.max(0,T-Math.max(30,PV.win??5*R)),T);const cur=rows.map((r,i)=>({r,i,d:r.d,y:paceY(r.d.n,T)})).filter(c=>c.y!=null&&!HD.has(c.d.n));if(!cur.length){svg.innerHTML='';return}
   const yL=cur[0].y;cur.forEach(c=>c.lapped=yL-c.y>R*0.85);
   /* échelle verticale : tout le monde (sauf les attardés), fluide ; ou zoom manuel accroché au leader */
-  const vis=cur.filter(c=>!c.lapped),top=Math.max(...vis.map(c=>c.y)),bot=Math.min(...vis.map(c=>c.y)),pad=Math.max(.8,(top-bot)*.06);
-  let tHi,tLo;if(PV.span){tHi=top+pad-PV.off;tLo=tHi-PV.span}else{tHi=top+pad;tLo=Math.min(bot-pad,tHi-6)}
+  /* cadrage : duel (pilote touché ± 2 places), sinon le groupe choisi (Top 3 / 6 / 10 / tout) */
+  const selC=SELP!=null?cur.find(c=>c.d.n===SELP):null;if(SELP!=null&&!selC)SELP=null;
+  const nF={top3:3,top6:6,top10:10}[S.frame],inF=selC?(c=>Math.abs(c.i-selC.i)<=2&&!c.lapped):nF?(c=>c.i<nF&&!c.lapped):(c=>!c.lapped);
+  let vis=cur.filter(inF);if(!vis.length)vis=cur.filter(c=>!c.lapped);if(!vis.length)vis=cur;
+  const top=Math.max(...vis.map(c=>c.y)),bot=Math.min(...vis.map(c=>c.y)),pad=Math.max(selC?.35:.8,(top-bot)*.08);
+  let tHi,tLo;if(PV.span&&!selC){tHi=top+pad-PV.off;tLo=tHi-PV.span}else{tHi=top+pad;tLo=Math.min(bot-pad,tHi-(selC?2.5:4))}
   const k=timer&&PV.hi!=null?0.18:1;PV.hi=PV.hi==null?tHi:PV.hi+(tHi-PV.hi)*k;PV.lo=PV.lo==null?tLo:PV.lo+(tLo-PV.lo)*k;
   const yhi=PV.hi,ylo=PV.lo,mt=14,mb=24,Y=v=>mt+(yhi-v)/(yhi-ylo)*(H-mt-mb);
   const fs=Math.round(Math.max(13,Math.min(18,H/36))*S.name/100),xc=Math.round(W-(fs*5.4+24)*S.lblw/100),x0=34,win=Math.max(30,PV.win??5*R),t0=Math.max(lapStart(1),T-win),X=t=>x0+(t-t0)/Math.max(1,T-t0)*(xc-x0);
@@ -2237,34 +2255,40 @@ function drawPace(){
   /* voiture de sécurité : bande jaune */
   for(let l=1,a=null;l<=P.N+1;l++){const on=S.sc&&l<=P.N&&P.neutral[l];if(on&&a==null)a=l;if(!on&&a!=null){const xa=Math.max(x0,X(lapStart(a))),xb=Math.min(xc,X(l<=P.N?lapStart(l):TEND));if(xb>xa)o+=`<rect x="${xa}" y="${mt}" width="${xb-xa}" height="${H-mt-mb}" fill="var(--sc)" style="opacity:var(--p-scop)"/>`;a=null}}
   /* grille : 0 = le leader, puis −5 s, −10 s… ; tours en bas */
-  const span=yhi-ylo,st=[0.5,1,2,5,10,15,20,30,60].find(v=>span/v<=6)||120;
-  for(let v=0;S.ax&&yL-v>=ylo-1e-6;v+=st){const y=Y(yL-v);if(y<mt-1)continue;o+=`<line x1="${x0}" x2="${W-6}" y1="${y}" y2="${y}" class="pg"/><text x="${x0-4}" y="${y+3.5}" class="pt" text-anchor="end">${v?'−'+fr(v,st<1?1:0):'0'}</text>`}
+  const span=yhi-ylo,st=[0.2,0.5,1,2,5,10,15,20,30,60].find(v=>span/v<=6)||120;
+  const ref=selC?selC.y:yL;for(let k=Math.ceil((ylo-ref)/st-1e-9);S.ax&&k<=Math.floor((yhi-ref)/st+1e-9);k++){const v=k*st,y=Y(ref+v);if(y<mt-1||y>H-mb+1)continue;
+    o+=`<line x1="${x0}" x2="${W-6}" y1="${y}" y2="${y}" class="pg"${k===0&&selC?' style="opacity:1;stroke:var(--mute2)"':''}/><text x="${x0-4}" y="${y+3.5}" class="pt" text-anchor="end">${k===0?(selC?'0':'0'):(v>0?'+':'−')+fr(Math.abs(v),st<1?1:0)}</text>`}
   let lx=-99;for(let l=1;S.ax&&l<=P.N;l++){const t=lapStart(l);if(t>t0&&t<=T){const x=X(t);o+=`<line x1="${x}" x2="${x}" y1="${mt}" y2="${H-mb}" class="pl"/>`;if(xc-x>22&&x-lx>30){o+=`<text x="${x}" y="${H-8}" class="pt" text-anchor="middle">T${l}</text>`;lx=x}}}
   o+=`<line x1="${xc}" x2="${xc}" y1="${mt}" y2="${H-mb}" class="pnow"/>`;
   /* traces : segments par tour ; tours d'arrêt au stand en pointillé */
   let tr='';const dt=Math.max(2,Math.ceil(win/220/2)*2);
   cur.slice().reverse().forEach(c=>{const n=c.d.n,C=pcol(c.d),ps=P.pitSet[n],ts=[t0];for(let t=Math.ceil(t0/dt)*dt;t<T;t+=dt)ts.push(t);
     const pts=ts.map(t=>[t,trailY(n,t),lapAt(n,t)]);pts.push([T,c.y,lapAt(n,T)]);
-    const hw=Math.round(S.sm/2/dt);if(hw>0){const sm=pts.map((q,j)=>{if(q[1]==null||inPit(n,q[0])||j===pts.length-1)return q[1];let s_=0,c_=0;for(let k=j-hw;k<=j+hw;k++){const z=pts[k];if(z&&z[1]!=null&&!inPit(n,z[0])){s_+=z[1];c_++}}return s_/c_});pts.forEach((q,j)=>q[1]=sm[j])}
+    const hw=Math.round(S.sm/2/dt);if(hw>0){const sm=pts.map((q,j)=>{if(q[1]==null||inPit(n,q[0]))return q[1];let s_=0,c_=0;for(let k=j-hw;k<=Math.min(j+hw,pts.length-1);k++){const z=pts[k];if(z&&z[1]!=null&&!inPit(n,z[0])){s_+=z[1];c_++}}return s_/c_});pts.forEach((q,j)=>q[1]=sm[j]);const lv=pts[pts.length-1][1];if(lv!=null&&!inPit(n,T))c.ys=lv}
     for(let j=1;S.sm>0&&j<pts.length-1;j++){const a_=pts[j-1][1],b_=pts[j][1],c_=pts[j+1][1];if(a_!=null&&b_!=null&&c_!=null&&pts[j][2]===pts[j-1][2]||a_!=null&&b_!=null&&c_!=null){const m=[a_,b_,c_].sort((u,v)=>u-v)[1];pts[j]=[pts[j][0],m,pts[j][2],b_]}}
     let sol='',das='',ps0=null,pd0=null;for(let j=0;j<pts.length;j++){const q=pts[j];if(q[1]==null){ps0=pd0=null;continue}const xy=X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1),pit=inPit(n,q[0]);
       if(pit&&S.pit){das+=(pd0?'L':'M')+xy;pd0=1;if(ps0){sol+='L'+xy}ps0=null}else{sol+=(ps0?'L':'M')+xy;ps0=1;if(pd0){das+='L'+xy}pd0=null}}
-    const m2=mate2(c.d),dim=SELP!=null&&SELP!==n,sw=(S.tw*(SELP===n?1.6:1)).toFixed(2);
+    const m2=mate2(c.d),dim=selC!=null&&!(Math.abs(c.i-selC.i)<=1),sw=(S.tw*(SELP===n?1.6:1)).toFixed(2);
     tr+=`<path d="${sol}" stroke="${C}" style="stroke-width:${sw}px" class="ptr${c.lapped||dim?' far':''}"/>`+(das?`<path d="${das}" stroke="${C}" class="ptr pit${dim?' far':''}"/>`:'')});
   o+=`<defs><clipPath id="pclip"><rect x="${x0}" y="${mt-6}" width="${xc-x0+2}" height="${H-mt-mb+12}"/></clipPath></defs><g clip-path="url(#pclip)">${tr}</g>`;
   /* points au centre + noms qui ne se chevauchent pas */
   const sep=fs*1.12,lo2=mt+fs/2,hi2=H-mb-fs/2;
-  const L=cur.map(c=>({c,y:Math.max(mt,Math.min(H-mb,Y(c.y)))}));L.sort((a,b)=>a.y-b.y);
+  const inside=c=>Y(c.y)>=mt-4&&Y(c.y)<=H-mb+4,upN=cur.filter(c=>Y(c.y)<mt-4).length,dnN=cur.filter(c=>Y(c.y)>H-mb+4).length;
+  if(upN)o+=`<text x="${xc}" y="${mt-2}" class="pt pmore" text-anchor="middle">↑ ${upN}</text>`;if(dnN)o+=`<text x="${xc}" y="${H-mb+14}" class="pt pmore" text-anchor="middle">↓ ${dnN}</text>`;
+  const L=cur.filter(inside).map(c=>({c,y:Y(c.ys??c.y)}));L.sort((a,b)=>a.y-b.y);
   /* noms exactement à hauteur de leur point ; si la place est prise (par un pilote mieux classé), le nom n'est pas affiché */
   const now=performance.now(),jumpT=PLASTT==null||Math.abs(T-PLASTT)>20;PLASTT=T;
   cur.forEach(c=>{const pr=PRANK[c.d.n];if(!jumpT&&timer&&pr!=null&&c.i<pr)PANIM[c.d.n]=now;PRANK[c.d.n]=c.i});
   const taken=[];L.slice().sort((a,b)=>(b.c.d.n===SELP)-(a.c.d.n===SELP)||a.c.i-b.c.i).forEach(p=>{p.ly=p.y;p.show=p.y>=lo2-fs*.3&&p.y<=hi2+fs*.3&&!taken.some(y=>Math.abs(y-p.y)<sep);if(p.show)taken.push(p.y)});
   let dots='';L.slice().sort((a,b)=>b.c.i-a.c.i).forEach(p=>{const c=p.c,C=pcol(c.d),far=c.lapped||c.y<ylo;
-    const r0=(c.i<3?7.5:6.5)*S.dot/100,m2=mate2(c.d),dim=SELP!=null&&SELP!==c.d.n,an=PANIM[c.d.n];
+    const r0=(c.i<3?7.5:6.5)*S.dot/100,m2=mate2(c.d),dim=selC!=null&&!(Math.abs(c.i-selC.i)<=1),an=PANIM[c.d.n];
     if(an&&now-an<1300){const u=(now-an)/1300;dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${(r0+3+16*u*S.ring/100).toFixed(1)}" fill="none" stroke="var(--grn)" stroke-width="${(3*(1-u)).toFixed(2)}" opacity="${(1-u).toFixed(2)}"/>`}
     if(SELP===c.d.n)dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${(r0+4).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
-    dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${r0.toFixed(1)}" fill="${C}" class="pdot${far||dim?' far':''}" data-n="${c.d.n}"/>`;if(!p.show)return;dots+=`<text x="${xc+16}" y="${p.ly.toFixed(1)}" data-n="${c.d.n}" class="pn${far||(SELP!=null&&SELP!==c.d.n)?' far':''}" style="fill:${C};font-size:${fs}px" dominant-baseline="central">${esc(c.d.code)}${far?' ↓':''}${(()=>{const f=!S.pf||far||inPit(c.d.n,T)?null:paceFactor(c.d.n,c.r.done);return f==null?'':`<tspan class="pf ${Math.abs(f)<0.1?'eq':f<0?'up':'dn'}" dx="5" style="font-size:${Math.round(fs*.72*S.pfz/100)}px">${Math.abs(f)<0.05?'=':(f<0?'▲':'▼')+fr(Math.abs(f))}</tspan>`})()}</text>`});
-  if(SELP!=null){const c=cur.find(x=>x.d.n===SELP),a=c&&cur.find(x=>x.i===c.i-1);if(c){const g=a?a.y-c.y:null;o+=`<text x="${W-8}" y="${mt+2}" class="psel" text-anchor="end" dominant-baseline="hanging">P${c.i+1} ${esc(c.d.code)}${g!=null&&!c.lapped?` · ${fr(Math.max(0,g))} s derrière ${esc(a.d.code)}`:''}</text>`}else SELP=null}
+    dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${r0.toFixed(1)}" fill="${C}" class="pdot${far||dim?' far':''}" data-n="${c.d.n}"/>`;if(!p.show)return;dots+=`<text x="${xc+16}" y="${p.ly.toFixed(1)}" data-n="${c.d.n}" class="pn${far||dim?' far':''}" style="fill:${C};font-size:${fs}px" dominant-baseline="central">${esc(c.d.code)}${far?' ↓':''}${(()=>{const f=!S.pf||far||inPit(c.d.n,T)?null:paceFactor(c.d.n,c.r.done);return f==null?'':`<tspan class="pf ${Math.abs(f)<0.1?'eq':f<0?'up':'dn'}" dx="5" style="font-size:${Math.round(fs*.72*S.pfz/100)}px">${Math.abs(f)<0.05?'=':(f<0?'▲':'▼')+fr(Math.abs(f))}</tspan>`})()}</text>`});
+  if(selC){const a=cur.filter(x=>x.i<selC.i).sort((u,v)=>v.i-u.i)[0],b=cur.filter(x=>x.i>selC.i).sort((u,v)=>u.i-v.i)[0],t1=Math.max(lapStart(1),T-R);
+    const ln=(o2,lab,sign)=>{if(!o2||o2.lapped)return '';const g=sign*(o2.y-selC.y),y1a=paceY(o2.d.n,t1),y1b=paceY(selC.d.n,t1),g1=y1a!=null&&y1b!=null?sign*(y1a-y1b):null,dg=g1!=null?g-g1:null;
+      return `<tspan x="${x0+2}" dy="1.25em">${lab} <tspan style="fill:${pcol(o2.d)};font-weight:800">${esc(o2.d.code)}</tspan> ${fr(Math.max(0,g))} s${dg!=null&&Math.abs(dg)>=0.05?` <tspan class="${(sign>0?dg<0:dg>0)?'pfu':'pfd'}">${sign>0?(dg<0?'▲ revient de ':'▼ perd '):(dg>0?'▲ s\'échappe de ':'▼ se fait reprendre ')}${fr(Math.abs(dg))} s/tour</tspan>`:''}</tspan>`};
+    o+=`<text x="${x0+2}" y="${mt-4}" class="psel" dominant-baseline="hanging"><tspan style="fill:${pcol(selC.d)};font-weight:800">Duel P${selC.i+1} ${esc(selC.d.code)}</tspan>${ln(a,'devant :',1)}${ln(b,'derrière :',-1)}</text>`}
   svg.innerHTML=o+dots;
   if(!timer&&Object.values(PANIM).some(a=>now-a<1300))requestAnimationFrame(drawPace)}
 function paceGestures(box){const pts=new Map();let pin=null,pan=null,last=0,sraf=0,want=0;
@@ -2285,7 +2309,7 @@ function paceGestures(box){const pts=new Map();let pin=null,pan=null,last=0,sraf
   const pickDot=e=>{const r=box.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,svg=box.querySelector('svg');let best=null,bd=22;
     svg.querySelectorAll('circle.pdot').forEach(c=>{const d=Math.hypot(+c.getAttribute('cx')-x,+c.getAttribute('cy')-y);if(d<bd){bd=d;best=c}});
     const tx=[...svg.querySelectorAll('text.pn')].find(t=>{const b=t.getBBox();return x>=b.x-4&&x<=b.x+b.width+4&&y>=b.y-3&&y<=b.y+b.height+3});
-    const el=tx||best,n=el?+el.dataset.n:null;SELP=(n==null||n===SELP)?null:n;drawPace()};
+    const el=tx||best,n=el?+el.dataset.n:null;SELP=(n==null||n===SELP)?null:n;PV.hi=PV.lo=null;drawPace()};
   box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)}
 /* ===== Panneau de réglages : posé sur la barre du bas (fil + lecture), le graphique garde exactement sa taille ===== */
 function rsPlace(){const r=$('#tick').getBoundingClientRect(),h=Math.max(130,innerHeight-r.top);$('#rs').style.height=h+'px'}
@@ -2295,6 +2319,7 @@ function rsBuild(){const rows=P?stateAt(T).rows:[],h=HID();
   const tg=(k,l)=>`<button type="button" class="rst" data-t="${k}" aria-pressed="${!!S[k]}">${l}</button>`;
   $('#rsb').innerHTML=`<h6>Données</h6>
    <div class="rsrow"><span>Lissage</span>${seg('smp',[['0','Aucun'],['8','Léger'],['20','Fort']])}</div>${rng('sm','Lissage précis',0,40,2,' s')}
+   <div class="rsrow"><span>Cadrage</span>${seg('frame',[['top3','Top 3'],['top6','Top 6'],['top10','Top 10'],['all','Tout']])}</div>
    <div class="rsrow"><span>Source</span>${seg('src',[['gps','GPS continu'],['lap','Fin de tour']])}</div>
    ${rng('laps','Durée affichée',1,20,1,' tours')}${rng('zoom','Hauteur (0 = auto)',0,120,1,' s')}
    <h6>Traces</h6>${rng('tw','Épaisseur',1,6,.2,' px')}${rng('top','Opacité',30,100,5,' %')}
@@ -2316,7 +2341,7 @@ $('#rsb').addEventListener('input',e=>{const i=e.target.closest('input[data-k]')
   i.nextElementSibling.textContent=k==='zoom'&&!S[k]?'auto':S[k]+({sm:' s',laps:' tours',zoom:' s',tw:' px',dotb:' px',now:' px',pitw:' px'}[k]||' %');
   if(k==='laps')PV.win=null;if(k==='zoom'){PV.span=S.zoom||null;PV.off=0}if(k==='sm')$('#rsb').querySelectorAll('.rsseg[data-k=smp] button').forEach(b=>b.setAttribute('aria-pressed',String(S.sm===+b.dataset.v)));sApply(k==='zoom')});
 $('#rsb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const sg=b.closest('.rsseg');
-  if(sg){const k=sg.dataset.k,v=b.dataset.v;if(k==='smp')S.sm=+v;else S[k]=k==='nw'?+v:v;if(k==='src')P._gy={};sApply(k==='src');rsBuild();return}
+  if(sg){const k=sg.dataset.k,v=b.dataset.v;if(k==='smp')S.sm=+v;else S[k]=k==='nw'?+v:v;if(k==='src')P._gy={};if(k==='frame'){PV.span=null;PV.off=0}sApply(k==='src'||k==='frame');rsBuild();return}
   if(b.dataset.t){S[b.dataset.t]=!S[b.dataset.t];sApply();rsBuild();return}
   if(b.dataset.p){const rows=stateAt(T).rows;S.hide=b.dataset.p==='all'?[]:rows.filter((r,i)=>i>=+b.dataset.p).map(r=>r.d.n);sApply(true);rsBuild();return}
   if(b.dataset.d){const n=+b.dataset.d,h=HID();h.has(n)?h.delete(n):h.add(n);S.hide=[...h];sApply(true);rsBuild()}});
