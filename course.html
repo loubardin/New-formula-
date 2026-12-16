@@ -2178,11 +2178,10 @@ function drawPace(){
   /* points au centre + noms qui ne se chevauchent pas */
   const sep=fs*1.12,lo2=mt+fs/2,hi2=H-mb-fs/2;
   const L=cur.map(c=>({c,y:Math.max(mt,Math.min(H-mb,Y(c.y)))}));L.sort((a,b)=>a.y-b.y);
-  let cl=L.map(p=>({ps:[p],m:p.y}));for(let ch=true;ch;){ch=false;for(let i=0;i<cl.length-1;i++){const a=cl[i],b=cl[i+1];if((b.m-(b.ps.length-1)*sep/2)-(a.m+(a.ps.length-1)*sep/2)<sep){const ps=a.ps.concat(b.ps);cl.splice(i,2,{ps,m:ps.reduce((u,p)=>u+p.y,0)/ps.length});ch=true;break}}}
-  cl.forEach(g=>{const h=(g.ps.length-1)*sep/2,m=Math.max(lo2+h,Math.min(hi2-h,g.m));g.ps.forEach((p,j)=>p.ly=m-h+j*sep)});
+  /* noms exactement à hauteur de leur point ; si la place est prise (par un pilote mieux classé), le nom n'est pas affiché */
+  const taken=[];L.slice().sort((a,b)=>a.c.i-b.c.i).forEach(p=>{p.ly=p.y;p.show=p.y>=lo2-fs*.3&&p.y<=hi2+fs*.3&&!taken.some(y=>Math.abs(y-p.y)<sep);if(p.show)taken.push(p.y)});
   let dots='';L.slice().sort((a,b)=>b.c.i-a.c.i).forEach(p=>{const c=p.c,C=col(c.d.col),far=c.lapped||c.y<ylo;
-    if(Math.abs(p.ly-p.y)>2)dots+=`<path d="M${xc+8} ${p.y.toFixed(1)}L${xc+16} ${p.ly.toFixed(1)}" class="plk" stroke="${C}"/>`;
-    dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${c.i<3?7.5:6.5}" fill="${C}" class="pdot${far?' far':''}"/><text x="${xc+16}" y="${p.ly.toFixed(1)}" class="pn${far?' far':''}" style="fill:${C};font-size:${fs}px" dominant-baseline="central">${esc(c.d.code)}${far?' ↓':''}${(()=>{const f=far||inPit(c.d.n,T)?null:paceFactor(c.d.n,c.r.done);return f==null?'':`<tspan class="pf ${Math.abs(f)<0.1?'eq':f<0?'up':'dn'}" dx="5" style="font-size:${Math.round(fs*.72)}px">${Math.abs(f)<0.05?'=':(f<0?'▲':'▼')+fr(Math.abs(f))}</tspan>`})()}</text>`});
+    dots+=`<circle cx="${xc}" cy="${p.y.toFixed(1)}" r="${c.i<3?7.5:6.5}" fill="${C}" class="pdot${far?' far':''}"/>`;if(!p.show)return;dots+=`<text x="${xc+16}" y="${p.ly.toFixed(1)}" class="pn${far?' far':''}" style="fill:${C};font-size:${fs}px" dominant-baseline="central">${esc(c.d.code)}${far?' ↓':''}${(()=>{const f=far||inPit(c.d.n,T)?null:paceFactor(c.d.n,c.r.done);return f==null?'':`<tspan class="pf ${Math.abs(f)<0.1?'eq':f<0?'up':'dn'}" dx="5" style="font-size:${Math.round(fs*.72)}px">${Math.abs(f)<0.05?'=':(f<0?'▲':'▼')+fr(Math.abs(f))}</tspan>`})()}</text>`});
   svg.innerHTML=o+dots}
 function paceGestures(box){const pts=new Map();let pin=null,pan=null,last=0,sraf=0,want=0;
   const R=()=>paceRef(),geo=()=>({h:box.clientHeight-38,span:PV.hi-PV.lo}),scrubTo=t=>{want=Math.max(0,Math.min(TEND,t));if(!sraf)sraf=requestAnimationFrame(()=>{sraf=0;T=want;render(false)})};
