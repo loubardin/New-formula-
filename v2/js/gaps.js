@@ -15,6 +15,8 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 
 export function GapsView(box, { onPick, onScrub } = {}) {
   const CARD_H = 52, GAP = 6, TOP = 64, PMIN = 3, PMAX = 120;
+  /* Y0 = hauteur de l'écart 0 (leader) : laisse la place au-dessus pour les courbes passées devant le leader actuel (ses arrêts au stand) */
+  let Y0 = TOP + 36, firstDraw = true;
   /* durée d'historique affichée : curseur à crans (1, 2, 3, 5, 10, 20 tours, course entière) ; décalage vers le passé en glissant */
   const SPANS = [1, 2, 3, 5, 10, 20, null].map(l => ({ id: l ? String(l) : 'all', short: l ? String(l) : 'Course', label: l ? l + (l > 1 ? ' tours' : ' tour') : 'Course entière', laps: l }));
   let span = store.get('ecarts-span') || '2', panT = 0, WIN = 180, maxPan = 0;
@@ -38,7 +40,7 @@ export function GapsView(box, { onPick, onScrub } = {}) {
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
   const midY = t => (t[0].clientY + t[1].clientY) / 2 - box.getBoundingClientRect().top;
   const redraw = () => { if (last) draw({ ...last, dt: 0 }); };
-  const setPX = (v, scr) => { const sec = (scr + offY - TOP) / PX; PX = Math.max(PMIN, Math.min(PMAX, v)); offY = TOP + sec * PX - scr; redraw(); };
+  const setPX = (v, scr) => { const sec = (scr + offY - Y0) / PX, neg = (Y0 - TOP - 36) / PX; PX = Math.max(PMIN, Math.min(PMAX, v)); Y0 = TOP + 36 + neg * PX; offY = Y0 + sec * PX - scr; redraw(); };
   const begin = t => {
     if (t.length >= 2) { G.mode = 'pinch'; G.d0 = dist(t); G.px0 = PX; G.scr = midY(t); }
     else if (t.length === 1 && slider && t[0].clientY - box.getBoundingClientRect().top < 40) { G.mode = 'slider'; pickSpan(t[0].clientX - box.getBoundingClientRect().left); }
@@ -103,7 +105,11 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     WIN = sp.laps ? sp.laps * lapT : Math.max(60, T); maxPan = Math.max(0, T - WIN); panT = Math.min(panT, maxPan);
     const t1 = T - panT, t0 = t1 - WIN, key = span + ':' + Math.round(t0) + ':' + s.rows[0]?.n;
     if (key !== histKey || slowTick) { hist = history(R, s, t0, t1); histKey = key; }
-    const y = g => TOP + g * PX, x = t => 8 + (t - t0) / WIN * (AX - 16); secPerPx = WIN / (AX - 16);
+    /* au-dessus du leader : autant de place que l'écart le plus négatif de l'historique affiché ; l'écran ne saute pas quand ça change */
+    let gmin = 0; for (const n in hist) for (const p of hist[n]) if (p && p[1] < gmin) gmin = p[1];
+    const nY0 = TOP + 36 + Math.max(0, -gmin) * PX; offY += nY0 - Y0; Y0 = nY0;
+    if (firstDraw) { offY = Y0 - TOP - 36; firstDraw = false; } /* au départ : le leader juste sous le bandeau */
+    const y = g => Y0 + g * PX, x = t => 8 + (t - t0) / WIN * (AX - 16); secPerPx = WIN / (AX - 16);
     /* points à leur vrai écart (lissés) */
     const k = dt ? Math.min(1, dt * 6) : 1;
     rows.forEach(r => { const t = y(r.gapNum); SM[r.n] = SM[r.n] == null || !dt ? t : SM[r.n] + (t - SM[r.n]) * k; });
@@ -112,11 +118,12 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     rows.map((r, i) => SM[r.n] - i * S).forEach((v, i) => { blocks.push({ sum: v, n: 1, from: i });
       while (blocks.length > 1) { const b = blocks[blocks.length - 1], a = blocks[blocks.length - 2]; if (a.sum / a.n <= b.sum / b.n) break; a.sum += b.sum; a.n += b.n; blocks.pop(); } });
     const CY = []; blocks.forEach(b => { for (let j = 0; j < b.n; j++) CY[b.from + j] = b.sum / b.n + (b.from + j) * S; });
-    const lift = Math.max(0, TOP - CY[0]); for (let i = 0; i < CY.length; i++) CY[i] += lift;
+    const lift = Math.max(0, TOP + CARD_H / 2 + 4 - CY[0]); for (let i = 0; i < CY.length; i++) CY[i] += lift;
     const H = Math.max(box.clientHeight, Math.max(SM[rows[rows.length - 1].n], CY[CY.length - 1]) + CARD_H);
     let o = '', hd = ''; /* hd = bandeau fixe en haut (choix de durée, numéros de tours) : ne défile pas */
     const st = stepFor(PX);
-    for (let g = 0; y(g) < H; g += st) o += `<line x1="0" y1="${y(g)}" x2="${AX}" y2="${y(g)}" stroke="#eef0f2" stroke-width="1"/>`;
+    const g0 = -Math.floor((Y0 - TOP) / PX / st) * st;
+    for (let g = g0; y(g) < H; g += st) o += `<line x1="0" y1="${y(g)}" x2="${AX}" y2="${y(g)}" stroke="#eef0f2" stroke-width="1"/>`;
     /* repères : fin de chaque tour du leader dans la fenêtre (un tour sur n pour rester lisible) */
     { const Ln = rows[0].n, laps = []; for (let l = 1; l < (R.L[Ln]?.length || 0); l++) { const e = R.L[Ln][l]?.end; if (e != null && e >= t0 && e <= t1) laps.push([l, e]); }
       const every = [1, 2, 5, 10, 20].find(v => laps.length / v * 34 <= AX - 16) || 20; laps.forEach(([l, e]) => { if (l % every) return; const xx = x(e);
@@ -130,20 +137,20 @@ export function GapsView(box, { onPick, onScrub } = {}) {
         hd += `<circle cx="${xx}" cy="14" r="3" fill="${i <= ci ? '#111418' : '#c9cdd2'}"/><text x="${xx}" y="33" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" font-weight="${i === ci ? 700 : 500}" fill="${i === ci ? '#111418' : '#9aa1aa'}">${v.short}</text>`; });
       hd += `<circle cx="${x0 + ci * step}" cy="14" r="9" fill="#fff" stroke="#111418" stroke-width="2.5"/>`; }
     /* trait « maintenant » */
-    o += `<line x1="${AX}" y1="${TOP - 26}" x2="${AX}" y2="${H - 6}" stroke="#111418" stroke-width="2.5" stroke-linecap="round"/>`;
+    o += `<line x1="${AX}" y1="0" x2="${AX}" y2="${H - 6}" stroke="#111418" stroke-width="2.5" stroke-linecap="round"/>`;
     /* vrais historiques, sur la même échelle (épaisseur réglée sur le groupe) */
     o += '<g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">';
     rows.slice().reverse().forEach(r => { let d = '', pen = false;
-      (hist[r.n] || []).forEach(p => { if (!p) { pen = false; return; } const yy = Math.max(TOP - 24, y(p[1])); d += (pen ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + yy.toFixed(1); pen = true; });
+      (hist[r.n] || []).forEach(p => { if (!p) { pen = false; return; } const yy = y(p[1]); d += (pen ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + yy.toFixed(1); pen = true; });
       if (pen && panT < 1) d += 'L' + AX + ' ' + SM[r.n].toFixed(1); /* relié au point seulement si la fenêtre finit maintenant */
       o += `<path d="${d}" stroke="${r.d.col}"${sel != null && r.n !== sel ? ' opacity=".2"' : ''}${r.d.second ? ' stroke-dasharray="5 3"' : ''}/>`; });
     o += '</g>';
     /* plein écran : le nom de chaque pilote au bout de sa courbe (écartés pour rester lisibles) */
-    if (fold > .05) { const ends = []; rows.forEach(r => { const a = hist[r.n] || []; for (let i = a.length - 1; i >= 0; i--) if (a[i]) { ends.push({ r, y: Math.max(TOP - 18, y(a[i][1])) }); break; } });
+    if (fold > .05) { const ends = []; rows.forEach(r => { const a = hist[r.n] || []; for (let i = a.length - 1; i >= 0; i--) if (a[i]) { ends.push({ r, y: y(a[i][1]) }); break; } });
       ends.sort((a, b) => a.y - b.y); let prev = -1e9; ends.forEach(e => { e.ly = Math.max(e.y, prev + 12); prev = e.ly; });
       o += `<g opacity="${fold.toFixed(2)}">` + ends.map(e => `<text x="${AX + 6}" y="${(e.ly + 4).toFixed(1)}" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="${e.r.d.col}" stroke="#fff" stroke-width="3" paint-order="stroke"${sel != null && e.r.n !== sel ? ' opacity=".3"' : ''}>${esc(e.r.d.code)}</text>`).join('') + '</g>'; }
     /* valeurs de l'échelle, par-dessus les courbes */
-    for (let g = 0; y(g) < H; g += st) o += `<text x="${AX - 8}" y="${y(g) - 4}" text-anchor="end" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="#8a919b" stroke="#fff" stroke-width="3" paint-order="stroke">${g ? '+' + g + ' s' : 'leader'}</text>`;
+    for (let g = g0; y(g) < H; g += st) o += `<text x="${AX - 8}" y="${y(g) - 4}" text-anchor="end" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="#8a919b" stroke="#fff" stroke-width="3" paint-order="stroke">${g > 0 ? '+' + g + ' s' : g < 0 ? '−' + (-g) + ' s' : 'leader'}</text>`;
     /* points : la voiture de devant par-dessus (effacés en plein écran) */
     if (fold < .95) o += `<g opacity="${(1 - fold).toFixed(2)}">`;
     if (fold < .95) rows.slice().reverse().forEach(r => { const yy = SM[r.n], c = r.d.col;
