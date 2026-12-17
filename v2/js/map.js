@@ -98,6 +98,9 @@ export function MapView(canvas, { onPick } = {}) {
     const NAME = '700 13px "Barlow Condensed","Arial Narrow",Inter,sans-serif';
     cars.slice().sort((u, w) => (u.r.n === sel ? -1 : 0) - (w.r.n === sel ? -1 : 0) || u.r.pos - w.r.pos).forEach(c => label(c.xy[0], c.xy[1], c.r.d.code + (c.r.inPit ? ' · stand' : ''), c.r.inPit ? '#2f7cf6' : '#111', NAME));
     if (ghost) label(ghost[0], ghost[1], `${selCar.r.d.code} s'il s'arrête : ${F1.nthFr(selCar.r.rejoin)}${s.neu ? ' (VSC)' : ''}`, '#2f7cf6', '600 11.5px Inter,sans-serif');
+    /* aucune voiture : le dire, avec la raison */
+    if (!cars.length) { g.fillStyle = '#6a7280'; g.font = '500 13px Inter,sans-serif'; g.textAlign = 'center';
+      g.fillText(gps.err ? 'Positions GPS indisponibles (' + gps.err + '), nouvel essai…' : 'Chargement des positions GPS…', W / 2, H - 14); }
     lastCars = cars;
   }
 

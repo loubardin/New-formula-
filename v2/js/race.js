@@ -36,10 +36,10 @@ export async function loadRace(sk, say = () => {}) {
 }
 
 /* ---------- GPS ---------- */
-export const CHS = 240; /* une requête = 4 minutes de positions de toutes les voitures */
+export const CHS = 120; /* une requête = 2 minutes de positions de toutes les voitures (≈10 000 lignes ; au-delà OpenF1 refuse) */
 export function GPS(R) {
   const iso = s => new Date(R.t0 + s * 1000).toISOString();
-  const G = {}, chunks = new Map(); let outline = null, outlineP = null;
+  const G = {}, chunks = new Map(), failed = new Map(); let outline = null, outlineP = null;
   const add = rows => { rows.forEach(r => { if (!(r.x || r.y)) return; (G[r.driver_number] ??= []).push([(Date.parse(r.date) - R.t0) / 1000, r.x, r.y]); }); };
   const sortAll = () => Object.values(G).forEach(a => a.sort((u, w) => u[0] - w[0]));
   const self = {
@@ -62,12 +62,16 @@ export function GPS(R) {
     async chunk(k, prio = 3) {
       if (k < -1 || k * CHS > R.TEND + CHS) return;
       if (chunks.has(k)) return chunks.get(k);
-      const p = get(P.loc(R.sk, iso(k * CHS), iso((k + 1) * CHS)), { prio }).then(rows => { add(rows); sortAll(); return true; }).catch(() => { chunks.delete(k); return false; });
+      /* après un échec, pas de nouvel essai avant 20 s (sinon une requête à chaque image) */
+      if (failed.has(k) && Date.now() - failed.get(k) < 20e3) return false;
+      const p = get(P.loc(R.sk, iso(k * CHS), iso((k + 1) * CHS)), { prio }).then(rows => { if (!rows.length) throw new Error('vide'); add(rows); sortAll(); failed.delete(k); self.err = null; return true; })
+        .catch(e => { chunks.delete(k); failed.set(k, Date.now()); self.err = e.message; return false; });
       chunks.set(k, p); return p;
     },
     /* ce qu'il faut autour de T : la tranche courante d'abord, puis les suivantes (lecture) */
     want(T) { const k = Math.floor(T / CHS); self.chunk(k, 1); if (T - k * CHS > CHS - 60) self.chunk(k + 1, 2); if (T - k * CHS < 10) self.chunk(k - 1, 2); },
     have: T => { const k = Math.floor(T / CHS); return chunks.has(k); },
+    err: null,
     /* position à T, interpolée entre deux mesures ; jamais plus vieille que 3 s */
     at(n, T) { const a = G[n]; if (!a || !a.length || a[0][0] > T) return null; let lo = 0, hi = a.length - 1;
       while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m][0] <= T) lo = m; else hi = m - 1; }
