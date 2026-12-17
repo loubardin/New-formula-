@@ -15,11 +15,16 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 
 export function GapsView(box, { onPick, onScrub } = {}) {
   const CARD_H = 52, GAP = 6, TOP = 64, PMIN = 3, PMAX = 120;
-  /* durée d'historique affichée, au choix : 2 tours, 10 tours, toute la course ; et décalage vers le passé (glisser) */
-  const SPANS = [{ id: '2', label: '2 tours', laps: 2 }, { id: '10', label: '10 tours', laps: 10 }, { id: 'all', label: 'Course', laps: null }];
+  /* durée d'historique affichée : curseur à crans (1, 2, 3, 5, 10, 20 tours, course entière) ; décalage vers le passé en glissant */
+  const SPANS = [1, 2, 3, 5, 10, 20, null].map(l => ({ id: l ? String(l) : 'all', short: l ? String(l) : 'Course', label: l ? l + (l > 1 ? ' tours' : ' tour') : 'Course entière', laps: l }));
   let span = store.get('ecarts-span') || '2', panT = 0, WIN = 180, maxPan = 0;
+  if (!SPANS.some(v => v.id === span)) span = '2';
+  /* plein écran : dès qu'on glisse vers le passé, les cartes s'effacent et les courbes prennent toute la largeur */
+  let peek = false, fold = 0, foldAt = 0, foldRaf = 0, slider = null;
+  const pickSpan = sx => { if (!slider) return; const i = Math.round((sx - slider.x0) / slider.step); const v = SPANS[Math.max(0, Math.min(SPANS.length - 1, i))];
+    if (v.id !== span) { span = v.id; store.set('ecarts-span', span); } redraw(); };
   let PX = +store.get('ecarts-px') || 24; /* pixels par seconde */
-  const SM = {}; let hist = {}, histKey = '', last = null, hits = { cards: [], zoom: [], spans: [] };
+  const SM = {}; let hist = {}, histKey = '', last = null, hits = { cards: [], zoom: [] };
   /* support de dessin permanent : seul son contenu change, jamais l'élément touché (sinon le navigateur perd le geste) */
   const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svgEl.style.display = 'block'; box.appendChild(svgEl);
 
@@ -36,6 +41,7 @@ export function GapsView(box, { onPick, onScrub } = {}) {
   const setPX = (v, scr) => { const sec = (scr + offY - TOP) / PX; PX = Math.max(PMIN, Math.min(PMAX, v)); offY = TOP + sec * PX - scr; redraw(); };
   const begin = t => {
     if (t.length >= 2) { G.mode = 'pinch'; G.d0 = dist(t); G.px0 = PX; G.scr = midY(t); }
+    else if (t.length === 1 && slider && t[0].clientY - box.getBoundingClientRect().top < 40) { G.mode = 'slider'; pickSpan(t[0].clientX - box.getBoundingClientRect().left); }
     else if (t.length === 1) { G.mode = 'pan'; G.y0 = t[0].clientY; G.x0 = t[0].clientX; G.off0 = offY; G.pan0 = panT; G.axis = null; }
     else G.mode = null; };
   box.addEventListener('touchstart', e => { e.preventDefault();
@@ -43,11 +49,14 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     else G.moved = true; begin(e.touches); }, { passive: false });
   box.addEventListener('touchmove', e => { e.preventDefault(); if (!G.mode) return;
     if (G.mode === 'pinch' && e.touches.length >= 2) { pinched = true; setPX(G.px0 * dist(e.touches) / G.d0, G.scr); }
+    else if (G.mode === 'slider' && e.touches.length === 1) { G.moved = true; pickSpan(e.touches[0].clientX - box.getBoundingClientRect().left); }
     else if (G.mode === 'pan' && e.touches.length === 1) { const dx = e.touches[0].clientX - G.x0, dy = e.touches[0].clientY - G.y0;
       /* le sens se décide au premier mouvement net : vertical = défiler les pilotes, horizontal = faire défiler le passé des courbes
          (vers la droite = plus ancien ; le moment de la course ne change pas) */
       if (!G.axis && Math.hypot(dx, dy) > 8) { G.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; G.moved = true; }
-      if (G.axis === 'x') { panT = Math.max(0, Math.min(maxPan, G.pan0 + dx * secPerPx)); redraw(); }
+      if (G.axis === 'x') { panT = Math.max(0, Math.min(maxPan, G.pan0 + dx * secPerPx));
+        if (dx > 30) peek = true; else if (dx < -30 && panT <= 1) peek = false; /* plein écran même si rien de plus ancien à montrer */
+        redraw(); }
       else if (G.axis === 'y') { offY = G.off0 - dy; redraw(); } } }, { passive: false });
   const end = e => { e.preventDefault(); if (e.touches.length === 0) G.axis = null;
     if (G.mode === 'pinch') store.set('ecarts-px', PX.toFixed(2));
@@ -57,13 +66,13 @@ export function GapsView(box, { onPick, onScrub } = {}) {
   /* Safari : bloquer le zoom de la page entière */
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => box.addEventListener(t, e => e.preventDefault(), { passive: false }));
   /* souris / ordinateur : molette = défiler, clic = toucher */
-  box.addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) panT = Math.max(0, Math.min(maxPan, panT - e.deltaX * secPerPx)); else offY += e.deltaY; redraw(); }, { passive: false });
+  box.addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { panT = Math.max(0, Math.min(maxPan, panT - e.deltaX * secPerPx)); peek = e.deltaX < 0 || panT > 1; } else offY += e.deltaY; redraw(); }, { passive: false });
   box.addEventListener('click', e => { if (e.pointerType === 'touch' || pinched) return; tap(e.clientX, e.clientY); });
   function tap(cx, cy) { const r = svgEl.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
-    const sp = hits.spans.find(b => x >= b.x0 && x <= b.x1 && y - offY >= b.y0 && y - offY <= b.y1); if (sp) { span = sp.id; panT = 0; store.set('ecarts-span', span); redraw(); return; }
+    if (y - offY < 40) { pickSpan(x); return; }
     const z = hits.zoom.find(b => Math.hypot(b.x - x, b.y - y) < 20);
     if (z) { setPX(PX * (z.sign === '+' ? 1.5 : 1 / 1.5), box.clientHeight / 2); store.set('ecarts-px', PX.toFixed(2)); return; }
-    const c = hits.cards.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1); if (c) onPick && onPick(c.n); }
+    const c = fold > .5 ? null : hits.cards.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1); if (c) onPick && onPick(c.n); }
 
   /* ---------- historique : écart avec le leader actuel, toutes les 3 s ; coupé pendant ses propres passages au stand ---------- */
   function history(R, s, t0, t1) {
@@ -84,9 +93,13 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     last = args; const { R, s, T, dt, sel, slowTick } = args;
     const W = box.clientWidth; if (!W) return;
     const rows = s.rows.filter(r => r.gapNum != null); if (!rows.length) return;
-    const AX = Math.round(W * .36), CX = AX + 22, CW = W - CX - 12;
+    /* repli animé des cartes (≈ 0,2 s) */
+    const now = performance.now(), want = peek || panT > 1 ? 1 : 0, kf = Math.min(1, (now - foldAt) / 1000 * 10); foldAt = now;
+    fold = Math.abs(want - fold) < .01 ? want : fold + (want - fold) * kf;
+    if (fold !== want && !foldRaf) foldRaf = requestAnimationFrame(() => { foldRaf = 0; redraw(); });
+    const AX0 = Math.round(W * .36), AX = Math.round(AX0 + (W - 46 - AX0) * fold), CX = AX0 + 22 + fold * W, CW = W - AX0 - 34;
     /* fenêtre affichée : [t1 − WIN, t1], t1 = maintenant − décalage */
-    const lapT = R.MED[Math.max(2, Math.min(R.N, s.lap))] || 90, sp = SPANS.find(v => v.id === span) || SPANS[0];
+    const lapT = R.MED[Math.max(2, Math.min(R.N, s.lap))] || 90, sp = SPANS.find(v => v.id === span) || SPANS[1];
     WIN = sp.laps ? sp.laps * lapT : Math.max(60, T); maxPan = Math.max(0, T - WIN); panT = Math.min(panT, maxPan);
     const t1 = T - panT, t0 = t1 - WIN, key = span + ':' + Math.round(t0) + ':' + s.rows[0]?.n;
     if (key !== histKey || slowTick) { hist = history(R, s, t0, t1); histKey = key; }
@@ -106,14 +119,16 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     for (let g = 0; y(g) < H; g += st) o += `<line x1="0" y1="${y(g)}" x2="${AX}" y2="${y(g)}" stroke="#eef0f2" stroke-width="1"/>`;
     /* repères : fin de chaque tour du leader dans la fenêtre (un tour sur n pour rester lisible) */
     { const Ln = rows[0].n, laps = []; for (let l = 1; l < (R.L[Ln]?.length || 0); l++) { const e = R.L[Ln][l]?.end; if (e != null && e >= t0 && e <= t1) laps.push([l, e]); }
-      const every = Math.max(1, Math.ceil(laps.length * 34 / (AX - 16))); laps.forEach(([l, e]) => { if (l % every) return; const xx = x(e);
+      const every = [1, 2, 5, 10, 20].find(v => laps.length / v * 34 <= AX - 16) || 20; laps.forEach(([l, e]) => { if (l % every) return; const xx = x(e);
         o += `<line x1="${xx}" y1="0" x2="${xx}" y2="${H}" stroke="#eef0f2" stroke-width="1"/>`; hd += `<text x="${xx}" y="54" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="#9aa1aa">T${l}</text>`; }); }
-    /* choix de la durée */
-    hits.spans = []; { let xx = 8; SPANS.forEach(v => { const w = v.label.length * 6.6 + 16, on = v.id === span;
-      hd += `<rect x="${xx}" y="8" width="${w}" height="24" rx="12" fill="${on ? '#111418' : '#eef0f2'}"/><text x="${xx + w / 2}" y="24.5" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="${on ? '#fff' : '#111418'}">${v.label}</text>`;
-      hits.spans.push({ id: v.id, x0: xx, x1: xx + w, y0: 4, y1: 36 }); xx += w + 6; }); }
-    /* décalé dans le passé : on le dit, avec le moyen de revenir */
-    if (panT > 1) hd += `<text x="${W - 12}" y="24.5" text-anchor="end" font-family="Inter,sans-serif" font-size="11.5" font-weight="600" fill="#2f7cf6">il y a ${F1.clock(panT)}</text>`;
+    /* curseur de durée : intitulé à gauche, crans à droite */
+    { const x0 = 124, x1 = W - 26, step = (x1 - x0) / (SPANS.length - 1), ci = SPANS.indexOf(sp); slider = { x0, step };
+      hd += `<text x="12" y="17" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="#111418">${sp.label}</text>`;
+      hd += `<text x="12" y="33" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="${panT > 1 ? '#2f7cf6' : '#9aa1aa'}">${panT > 1 ? 'il y a ' + F1.clock(panT) : 'jusqu\'ici'}</text>`;
+      hd += `<line x1="${x0}" y1="14" x2="${x1}" y2="14" stroke="#e6e8eb" stroke-width="4" stroke-linecap="round"/><line x1="${x0}" y1="14" x2="${x0 + ci * step}" y2="14" stroke="#111418" stroke-width="4" stroke-linecap="round"/>`;
+      SPANS.forEach((v, i) => { const xx = x0 + i * step;
+        hd += `<circle cx="${xx}" cy="14" r="3" fill="${i <= ci ? '#111418' : '#c9cdd2'}"/><text x="${xx}" y="33" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" font-weight="${i === ci ? 700 : 500}" fill="${i === ci ? '#111418' : '#9aa1aa'}">${v.short}</text>`; });
+      hd += `<circle cx="${x0 + ci * step}" cy="14" r="9" fill="#fff" stroke="#111418" stroke-width="2.5"/>`; }
     /* trait « maintenant » */
     o += `<line x1="${AX}" y1="${TOP - 26}" x2="${AX}" y2="${H - 6}" stroke="#111418" stroke-width="2.5" stroke-linecap="round"/>`;
     /* vrais historiques, sur la même échelle (épaisseur réglée sur le groupe) */
@@ -123,17 +138,23 @@ export function GapsView(box, { onPick, onScrub } = {}) {
       if (pen && panT < 1) d += 'L' + AX + ' ' + SM[r.n].toFixed(1); /* relié au point seulement si la fenêtre finit maintenant */
       o += `<path d="${d}" stroke="${r.d.col}"${sel != null && r.n !== sel ? ' opacity=".2"' : ''}${r.d.second ? ' stroke-dasharray="5 3"' : ''}/>`; });
     o += '</g>';
+    /* plein écran : le nom de chaque pilote au bout de sa courbe (écartés pour rester lisibles) */
+    if (fold > .05) { const ends = []; rows.forEach(r => { const a = hist[r.n] || []; for (let i = a.length - 1; i >= 0; i--) if (a[i]) { ends.push({ r, y: Math.max(TOP - 18, y(a[i][1])) }); break; } });
+      ends.sort((a, b) => a.y - b.y); let prev = -1e9; ends.forEach(e => { e.ly = Math.max(e.y, prev + 12); prev = e.ly; });
+      o += `<g opacity="${fold.toFixed(2)}">` + ends.map(e => `<text x="${AX + 6}" y="${(e.ly + 4).toFixed(1)}" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="${e.r.d.col}" stroke="#fff" stroke-width="3" paint-order="stroke"${sel != null && e.r.n !== sel ? ' opacity=".3"' : ''}>${esc(e.r.d.code)}</text>`).join('') + '</g>'; }
     /* valeurs de l'échelle, par-dessus les courbes */
     for (let g = 0; y(g) < H; g += st) o += `<text x="${AX - 8}" y="${y(g) - 4}" text-anchor="end" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="#8a919b" stroke="#fff" stroke-width="3" paint-order="stroke">${g ? '+' + g + ' s' : 'leader'}</text>`;
-    /* points : la voiture de devant par-dessus */
-    rows.slice().reverse().forEach(r => { const yy = SM[r.n], c = r.d.col;
+    /* points : la voiture de devant par-dessus (effacés en plein écran) */
+    if (fold < .95) o += `<g opacity="${(1 - fold).toFixed(2)}">`;
+    if (fold < .95) rows.slice().reverse().forEach(r => { const yy = SM[r.n], c = r.d.col;
       o += r.d.second ? `<circle cx="${AX}" cy="${yy}" r="11" fill="#fff" stroke="${c}" stroke-width="4"/>` : `<circle cx="${AX}" cy="${yy}" r="12" fill="${c}" stroke="#fff" stroke-width="2"/>`;
       o += `<text x="${AX}" y="${yy + 4.5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="${r.d.second ? '#111418' : '#fff'}">${r.pos}</text>`;
       if (r.n === sel) o += `<circle cx="${AX}" cy="${yy}" r="16" fill="none" stroke="#2f7cf6" stroke-width="2"/>`; });
+    if (fold < .95) o += '</g>';
     /* cartes */
     const fin = R.E.some(e => e.kind === 'end' && e.at <= T);
-    rows.forEach((r, i) => { const cy = CY[i], top = cy - CARD_H / 2, c = r.d.col, h = CARD_H;
-      if (Math.abs(cy - SM[r.n]) > 4) o += `<path d="M${AX + 13} ${SM[r.n].toFixed(1)} L${CX - 4} ${cy.toFixed(1)}" stroke="#9aa1aa" stroke-width="1.2" fill="none"/>`;
+    if (fold < .95) rows.forEach((r, i) => { const cy = CY[i], top = cy - CARD_H / 2, c = r.d.col, h = CARD_H;
+      if (Math.abs(cy - SM[r.n]) > 4 && fold < .05) o += `<path d="M${AX + 13} ${SM[r.n].toFixed(1)} L${CX - 4} ${cy.toFixed(1)}" stroke="#9aa1aa" stroke-width="1.2" fill="none"/>`;
       /* ligne 1 : écart avec la voiture devant + ce qu'il lui reprend ou perd (aux lignes de secteur, seulement si net) */
       const sure = r.trend != null && r.trendSure, up = sure && r.trend < -0.1, dn = sure && r.trend > 0.1;
       const l1 = r.inPit ? ['au stand', '#2f7cf6'] : r.afterNote ? [`pén. ${r.trackPos}e→${r.pos}e`, '#d81f26'] : r.pos === 1 ? ['leader', '#6a7280']
@@ -159,7 +180,7 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     offY = Math.max(0, Math.min(offY, H - box.clientHeight)); svgEl.style.transform = `translateY(${-offY}px)`;
     o += `<g transform="translate(0 ${offY.toFixed(1)})"><rect x="0" y="0" width="${W}" height="62" fill="#fff"/><line x1="0" y1="62" x2="${W}" y2="62" stroke="#e6e8eb"/>${hd}</g>`;
     svgEl.setAttribute('width', W); svgEl.setAttribute('height', H); svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`); svgEl.innerHTML = o;
-    hits = { cards: rows.map((r, i) => ({ n: r.n, x0: CX, x1: CX + CW, y0: CY[i] - CARD_H / 2, y1: CY[i] + CARD_H / 2 })), zoom: [], spans: hits.spans };
+    hits = { cards: rows.map((r, i) => ({ n: r.n, x0: CX, x1: CX + CW, y0: CY[i] - CARD_H / 2, y1: CY[i] + CARD_H / 2 })), zoom: [] };
   }
   return { draw, state: () => ({ PX, offY }) };
 }
