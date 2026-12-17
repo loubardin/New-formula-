@@ -33,15 +33,24 @@ export function GapsView(box, { onPick } = {}) {
     const z = hits.zoom.find(b => Math.hypot(b.x - x, b.y - y) < 18);
     if (z) { setPX(PX * (z.sign === '+' ? 1.5 : 1 / 1.5), box.clientHeight / 2); store.set('ecarts-px', PX.toFixed(2)); return; }
     const c = hits.cards.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1); if (c) onPick && onPick(c.n); });
-  box.addEventListener('touchstart', e => { if (e.touches.length !== 2) return; const r = box.getBoundingClientRect();
-    d0 = dist(e.touches); px0 = PX; pinched = true; anchor = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top; e.preventDefault(); }, { passive: false });
-  /* suite du geste écoutée sur la page : le contenu de l'onglet est redessiné à chaque image, l'élément touché disparaît */
-  document.addEventListener('touchmove', e => { if (e.touches.length !== 2 || anchor == null) return; e.preventDefault();
-    const s = PX, want = px0 * dist(e.touches) / d0; PX = s; setPX(want, anchor); }, { passive: false });
-  const end = e => { if (anchor != null && e.touches.length < 2) { store.set('ecarts-px', PX.toFixed(2)); anchor = null; setTimeout(() => pinched = false, 300); } };
-  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
-  /* Safari : empêcher le zoom de toute la page pendant le geste */
-  ['gesturestart', 'gesturechange'].forEach(t => box.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  /* début / suite / fin d'un pincement, quelle que soit la source */
+  const pinchStart = cy => { const r = box.getBoundingClientRect(); px0 = PX; pinched = true; anchor = cy - r.top; box.style.overflowY = 'hidden'; /* pas de défilement pendant le geste */ };
+  const pinchMove = ratio => { if (anchor != null) setPX(px0 * ratio, anchor); };
+  const pinchEnd = () => { if (anchor == null) return; store.set('ecarts-px', PX.toFixed(2)); anchor = null; box.style.overflowY = ''; setTimeout(() => pinched = false, 300); };
+  if ('ongesturestart' in window) {
+    /* iPhone / iPad : Safari fournit ses propres événements de pincement (e.scale), plus fiables que les doigts un par un */
+    box.addEventListener('gesturestart', e => { e.preventDefault(); pinchStart(e.clientY ?? box.getBoundingClientRect().top + box.clientHeight / 2); }, { passive: false });
+    box.addEventListener('gesturechange', e => { e.preventDefault(); pinchMove(e.scale); }, { passive: false });
+    box.addEventListener('gestureend', e => { e.preventDefault(); pinchEnd(); }, { passive: false });
+  } else {
+    /* Android et autres : deux doigts, distance réelle entre eux */
+    box.addEventListener('touchstart', e => { if (e.touches.length !== 2) return; d0 = dist(e.touches);
+      pinchStart((e.touches[0].clientY + e.touches[1].clientY) / 2); e.preventDefault(); }, { passive: false });
+    /* suite du geste écoutée sur la page : un élément touché peut disparaître pendant le geste */
+    document.addEventListener('touchmove', e => { if (e.touches.length !== 2 || anchor == null) return; e.preventDefault(); pinchMove(dist(e.touches) / d0); }, { passive: false });
+    const end = e => { if (e.touches.length < 2) pinchEnd(); };
+    document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  }
 
   /* ---------- historique : écart avec le leader actuel, toutes les 3 s ; coupé pendant ses propres passages au stand ---------- */
   function history(R, s, T) {
