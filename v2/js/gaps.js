@@ -14,7 +14,7 @@ const COND = "'Barlow Condensed','Roboto Condensed','Arial Narrow','Liberation S
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
 export function GapsView(box, { onPick, onScrub } = {}) {
-  const CARD_H = 52, GAP = 6, WIN = 180, TOP = 80, PMIN = 3, PMAX = 120;
+  const CARD_H = 52, GAP = 6, WIN = 180, TOP = 46, PMIN = 3, PMAX = 120;
   let PX = +store.get('ecarts-px') || 24; /* pixels par seconde */
   const SM = {}; let hist = {}, histT = -1, last = null, hits = { cards: [], zoom: [] };
   /* support de dessin permanent : seul son contenu change, jamais l'élément touché (sinon le navigateur perd le geste) */
@@ -97,13 +97,8 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     for (let g = 0; y(g) < H; g += st) o += `<line x1="0" y1="${y(g)}" x2="${AX}" y2="${y(g)}" stroke="#eef0f2" stroke-width="1"/>`;
     for (let m = 1; m < WIN / 60; m++) { const xx = x(T - m * 60); o += `<line x1="${xx}" y1="${TOP - 30}" x2="${xx}" y2="${H}" stroke="#eef0f2" stroke-width="1"/>`;
       o += `<text x="${xx}" y="${TOP - 34}" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="#9aa1aa">−${m} min</text>`; }
-    /* trait « maintenant » et pastille */
+    /* trait « maintenant » */
     o += `<line x1="${AX}" y1="${TOP - 26}" x2="${AX}" y2="${H - 6}" stroke="#111418" stroke-width="2.5" stroke-linecap="round"/>`;
-    const neu = s.neu, pill = `T${s.lap} · ${F1.clock(T)}`;
-    o += `<rect x="${AX - 62}" y="8" width="124" height="30" rx="15" fill="${neu ? '#f2c230' : '#111418'}"/><text x="${AX}" y="28.5" text-anchor="middle" font-family="${COND}" font-size="18" font-weight="700" fill="${neu ? '#111418' : '#fff'}">${esc(neu ? neu.type + ' · ' + pill : pill)}</text>`;
-    /* échelle : − 1 s = N px + */
-    const zb = (cx, sign) => `<g data-zoom="${sign}" style="cursor:pointer"><circle cx="${cx}" cy="23" r="14" fill="#eef0f2"/><text x="${cx}" y="28.5" text-anchor="middle" font-family="Inter,sans-serif" font-size="17" font-weight="700" fill="#111418">${sign === '+' ? '+' : '−'}</text></g>`;
-    o += zb(W - 112, '-') + `<text x="${W - 68}" y="27" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" font-weight="600" fill="#6a7280">1 s = ${Math.round(PX)} px</text>` + zb(W - 26, '+');
     /* vrais historiques, sur la même échelle (épaisseur réglée sur le groupe) */
     o += '<g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">';
     rows.slice().reverse().forEach(r => { let d = '', pen = false;
@@ -146,7 +141,7 @@ export function GapsView(box, { onPick, onScrub } = {}) {
       o += '</g>'; });
     offY = Math.max(0, Math.min(offY, H - box.clientHeight)); svgEl.style.transform = `translateY(${-offY}px)`;
     svgEl.setAttribute('width', W); svgEl.setAttribute('height', H); svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`); svgEl.innerHTML = o;
-    hits = { cards: rows.map((r, i) => ({ n: r.n, x0: CX, x1: CX + CW, y0: CY[i] - CARD_H / 2, y1: CY[i] + CARD_H / 2 })), zoom: [{ x: W - 112, y: 23, sign: '-' }, { x: W - 26, y: 23, sign: '+' }] };
+    hits = { cards: rows.map((r, i) => ({ n: r.n, x0: CX, x1: CX + CW, y0: CY[i] - CARD_H / 2, y1: CY[i] + CARD_H / 2 })), zoom: [] };
   }
   return { draw, state: () => ({ PX, offY }) };
 }

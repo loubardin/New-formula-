@@ -91,3 +91,7 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 #v-gaps svg *{pointer-events:none}
 .r .x.k{color:#b26a00}
 .k-strat i{background:#2f7cf6}
+/* demandé : vue épurée — ni ligne du tour, ni gros titre, ni fil */
+#course .lapline #lap,#course .lapline #clk,#course .lapline #neu{display:none}
+#head{display:none}
+#tick{display:none}
