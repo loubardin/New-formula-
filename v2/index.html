@@ -12,7 +12,7 @@
 <script>
 /* Mise à jour forcée : à chaque publication, BUILD et version.json changent ensemble.
    Si le serveur annonce une autre version, la page se recharge une fois avec ?v=<version> (jamais deux fois pour la même). */
-const BUILD = '202612171841';
+const BUILD = '202612171858';
 (function () {
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !j.v || j.v === BUILD) return; const q = new URLSearchParams(location.search); if (q.get('v') === j.v) return;
@@ -32,12 +32,12 @@ const BUILD = '202612171841';
 <section class="app" id="course">
   <div class="lapline"><span class="lap" id="lap">Tour –</span><span class="clk" id="clk"></span><span id="neu"></span>
     <button id="pick" class="pickbtn" hidden>Pilotes</button>
-    <div class="seg" role="tablist" id="views"><button data-v="map" aria-selected="true">Carte</button><button data-v="gaps" aria-selected="false">Écarts</button><button data-v="tyres" aria-selected="false">Pneus</button></div></div>
+    <div class="seg" role="tablist" id="views"><button data-v="map" aria-selected="true">Carte</button><button data-v="gaps" aria-selected="false">Écarts</button><button data-v="pronos" aria-selected="false">Pronos</button></div></div>
   <div class="status" id="status" hidden></div>
   <div class="head" id="head" role="button" tabindex="0"></div>
   <div id="v-map" class="view"><div id="map"><canvas id="cv" aria-label="Carte du circuit"></canvas></div><div id="list"></div></div>
   <div id="v-gaps" class="view" hidden></div>
-  <div id="v-tyres" class="view soon" hidden>Pneus : étape 3 de la construction.</div>
+  <div id="v-pronos" class="view" hidden></div>
   <div class="bottom" id="bottom"></div>
 </section>
 

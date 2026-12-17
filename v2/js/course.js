@@ -4,6 +4,7 @@ import { stats } from './api.js';
 import { seasonRaces, loadRace, GPS } from './race.js';
 import { MapView } from './map.js';
 import { GapsView } from './gaps.js';
+import { PronosView } from './pronos.js';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,6 +17,7 @@ const App = { R: null, gps: null, T: 0, speed: 1, playing: false, sel: null, vie
 window.NF = App; /* pour les contrôles automatiques */
 const map = MapView($('#cv'), { onPick: n => select(n) });
 const gaps = GapsView($('#v-gaps'), { onPick: n => select(n) });
+const pronos = PronosView($('#v-pronos'));
 /* choix des pilotes affichés dans Écarts : le bouton dit combien sont masqués */
 const pickLabel = () => { const h = gaps.hiddenCount(); $('#pick').textContent = h ? `Pilotes · ${h} masqué${h > 1 ? 's' : ''}` : 'Pilotes'; $('#pick').classList.toggle('on', h > 0); };
 $('#pick').onclick = () => gaps.openPicker($('#pickSheet'));
@@ -32,7 +34,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
 if (location.hash === '#saison') document.querySelector('[data-tab=saison]').click();
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => { App.view = b.dataset.v;
   document.querySelectorAll('#views button').forEach(x => x.setAttribute('aria-selected', x === b));
-  ['map', 'gaps', 'tyres'].forEach(v => $('#v-' + v).hidden = v !== App.view); $('#pick').hidden = App.view !== 'gaps'; if (App.view === 'map') map.resize(); frame(0); });
+  ['map', 'gaps', 'pronos'].forEach(v => $('#v-' + v).hidden = v !== App.view); $('#pick').hidden = App.view !== 'gaps'; if (App.view === 'map') map.resize(); frame(0); });
 
 /* ---------- barre du bas : dernier fait, curseur, lecture ---------- */
 $('#bottom').innerHTML = `<div class="tick" id="tick" role="button" tabindex="0"></div>
@@ -77,6 +79,7 @@ function frame(dt) {
   const s = App.s; App.gps.want(T);
   if (App.view === 'map') map.draw({ R, s, T, dt, gps: App.gps, sel: App.sel });
   else if (App.view === 'gaps') gaps.draw({ R, s, T, dt, sel: App.sel, slowTick });
+  else if (App.view === 'pronos' && slowTick) pronos.draw({ R, s, T });
   const p = T / R.TEND * 100; $('#sfill').style.width = p + '%'; $('#sknob').style.left = p + '%';
   $('#sbub').innerHTML = `<b>T${s.lap}</b> ${F1.clock(T)}`; $('#clk').textContent = F1.clock(T);
   $('#play').innerHTML = App.playing ? '❚❚' : '▶&#xFE0E;';
