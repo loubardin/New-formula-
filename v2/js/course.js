@@ -3,6 +3,7 @@ import F1 from './engine.js';
 import { stats } from './api.js';
 import { seasonRaces, loadRace, GPS } from './race.js';
 import { MapView } from './map.js';
+import { GapsView } from './gaps.js';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,6 +15,7 @@ const say = (t, warn) => { const el = $('#status'); el.hidden = !t; el.textConte
 const App = { R: null, gps: null, T: 0, speed: 1, playing: false, sel: null, view: 'map', s: null, sT: -1, races: [], radios: {} };
 window.NF = App; /* pour les contrôles automatiques */
 const map = MapView($('#cv'), { onPick: n => select(n) });
+const gaps = GapsView($('#v-gaps'), { onPick: n => select(n) });
 
 /* ---------- onglets ---------- */
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -65,9 +67,11 @@ function select(n) { App.sel = App.sel === n ? null : n; frame(0); }
 function frame(dt) {
   const R = App.R; if (!R) return; const T = App.T;
   /* l'état complet est recalculé 10 fois par seconde (ou à chaque saut) ; la carte, elle, bouge à chaque image */
-  if (!App.s || dt === 0 || Math.abs(T - App.sT) >= 0.1 * Math.max(1, App.speed)) { App.s = F1.state(R, T); App.sT = T; slow(); }
+  let slowTick = false;
+  if (!App.s || dt === 0 || Math.abs(T - App.sT) >= 0.1 * Math.max(1, App.speed)) { App.s = F1.state(R, T); App.sT = T; slow(); slowTick = true; }
   const s = App.s; App.gps.want(T);
   if (App.view === 'map') map.draw({ R, s, T, dt, gps: App.gps, sel: App.sel });
+  else if (App.view === 'gaps') gaps.draw({ R, s, T, dt, sel: App.sel, slowTick });
   const p = T / R.TEND * 100; $('#sfill').style.width = p + '%'; $('#sknob').style.left = p + '%';
   $('#sbub').innerHTML = `<b>T${s.lap}</b> ${F1.clock(T)}`; $('#clk').textContent = F1.clock(T);
   $('#play').innerHTML = App.playing ? '❚❚' : '▶&#xFE0E;';
@@ -123,6 +127,7 @@ async function open(sk) {
     $('#strack').innerHTML = R.NEU.map(z => `<i class="sneu" style="left:${z.a / R.TEND * 100}%;width:${Math.max(.6, (z.b - z.a) / R.TEND * 100)}%"></i>`).join('');
     const q = new URLSearchParams(location.search); App.T = q.has('t') ? +q.get('t') : R.TEND;
     if (q.get('sel')) { const d = R.D.find(d => d.code === q.get('sel')); if (d) App.sel = d.n; }
+    if (q.get('vue')) document.querySelector(`#views [data-v="${q.get('vue')}"]`)?.click();
     say(''); frame(0);
     App.gps.loadOutline().then(o => { if (o) map.setTrack(o, 'c' + (App.races.find(r => r.sk === sk)?.mk ?? sk)); frame(0); });
     App.gps.want(App.T);
