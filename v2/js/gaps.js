@@ -79,15 +79,36 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     if (z) { setPX(PX * (z.sign === '+' ? 1.5 : 1 / 1.5), box.clientHeight / 2); store.set('ecarts-px', PX.toFixed(2)); return; }
     const c = fold > .5 ? null : hits.cards.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1); if (c) onPick && onPick(c.n); }
 
-  /* ---------- historique : écart avec le leader actuel, toutes les 3 s ; coupé pendant ses propres passages au stand ---------- */
+  /* ---------- historique : écart avec le leader actuel ----------
+     La courbe est coupée pendant chaque arrêt du pilote (et pendant ceux du leader de référence, qui décalent tout le monde) :
+     pas de trait vertical, mais un point jaune « stand » au début de l'arrêt et à la reprise de la courbe normale.
+     Les bornes de chaque arrêt sont ajoutées aux instants échantillonnés : même avec un grand pas (vue « Course »), aucun arrêt n'est sauté. */
+  /* Pointes parasites : quand le leader de la course change (son arrêt), les écarts OpenF1 changent de référence
+     voiture par voiture, pas au même instant → quelques secondes de valeurs fausses. Un point trop loin de la médiane
+     de ses voisins est retiré ; un saut restant impossible en piste (> 0,5 s d'écart par seconde) coupe la courbe. */
+  function despike(a, step) {
+    const out = a.slice(), tol = 2 + .15 * step;
+    for (let i = 0; i < a.length; i++) { if (!a[i]) continue; const nb = [];
+      for (let j = i - 3; j <= i + 3; j++) if (j !== i && a[j]) nb.push(a[j][1]);
+      if (nb.length >= 2) { nb.sort((u, v) => u - v); const m = nb[nb.length >> 1]; if (Math.abs(a[i][1] - m) > tol) out[i] = null; } }
+    const res = []; let prev = null;
+    for (const p of out) { if (p && prev && Math.abs(p[1] - prev[1]) / Math.max(1, p[0] - prev[0]) > .5) res.push(null); res.push(p); prev = p || prev; if (!p) prev = null; }
+    return res; }
+  const PRE = 5, POST = 15; /* marge autour du passage dans la voie des stands (s) */
+  let pdots = {};
   function history(R, s, t0, t1) {
-    const L = s.rows[0]; if (!L) return {}; const out = {}, step = Math.max(3, (t1 - t0) / 160); /* ~160 points par courbe, quelle que soit la durée */
-    for (const r of s.rows) { const pits = R.PIT[r.n] || [], a = [];
-      for (let t = Math.max(0, t0); t <= t1 + .01; t += step) {
-        if (pits.some(p => t >= p.inn && t <= p.out)) { a.push(null); continue; }
-        const g = F1.gapAt(R, r.n, t), gl = F1.gapAt(R, L.n, t);
-        a.push(typeof g === 'number' && typeof gl === 'number' ? [t, g - gl] : null); }
-      out[r.n] = a; }
+    const L = s.rows[0]; if (!L) return {}; const out = {}, step = Math.max(3, (t1 - t0) / 160); pdots = {};
+    const wins = n => (R.PIT[n] || []).map(p => ({ a: p.inn - PRE, b: p.out + POST })).filter(w => w.b >= t0 && w.a <= t1);
+    const refW = wins(L.n);
+    for (const r of s.rows) { const own = wins(r.n), all = r.n === L.n ? own : own.concat(refW), ts = [], a = [], dots = [];
+      for (let t = Math.max(0, t0); t <= t1 + .01; t += step) ts.push(t);
+      all.forEach(w => ts.push(w.a, w.b, (w.a + w.b) / 2)); ts.sort((u, v) => u - v);
+      const pt = t => { const g = F1.gapAt(R, r.n, t), gl = F1.gapAt(R, L.n, t); return typeof g === 'number' && typeof gl === 'number' ? [t, g - gl] : null; };
+      for (const t of ts) { if (t < t0 - .01 || t > t1 + .01) continue;
+        if (all.some(w => t > w.a + .01 && t < w.b - .01)) { if (a.length && a[a.length - 1]) a.push(null); continue; }
+        const p = pt(t); a.push(p);
+        if (p && own.some(w => Math.abs(t - w.a) < .01 || Math.abs(t - w.b) < .01)) dots.push(p); }
+      out[r.n] = despike(a, step); pdots[r.n] = dots; }
     return out;
   }
 
@@ -149,6 +170,8 @@ export function GapsView(box, { onPick, onScrub } = {}) {
       if (pen && panT < 1) d += 'L' + AX + ' ' + SM[r.n].toFixed(1); /* relié au point seulement si la fenêtre finit maintenant */
       o += `<path d="${d}" stroke="${r.d.col}"${sel != null && r.n !== sel ? ' opacity=".2"' : ''}${r.d.second ? ' stroke-dasharray="5 3"' : ''}/>`; });
     o += '</g>';
+    /* points « stand » : début de l'arrêt et reprise de la courbe */
+    rows.forEach(r => (pdots[r.n] || []).forEach(p => { o += `<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="4.5" fill="#f2c230" stroke="#111418" stroke-width="1.5"${sel != null && r.n !== sel ? ' opacity=".25"' : ''}/>`; }));
     /* plein écran : le nom de chaque pilote au bout de sa courbe (écartés pour rester lisibles) */
     if (fold > .05) { const ends = []; rows.forEach(r => { const a = hist[r.n] || []; for (let i = a.length - 1; i >= 0; i--) if (a[i]) { ends.push({ r, y: y(a[i][1]) }); break; } });
       ends.sort((a, b) => a.y - b.y); let prev = -1e9; ends.forEach(e => { e.ly = Math.max(e.y, prev + 12); prev = e.ly; });
