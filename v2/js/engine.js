@@ -115,10 +115,20 @@ function lastSectors(R, n, T, count, skip) { const out = []; const lapsN = R.L[n
       const x = R.L[n][l].s[k], m = R.medSec[l][k]; if (Number.isFinite(x) && Number.isFinite(m)) out.push({ l, k, d: x - m }); } }
   return out; }
 function paceNow(R, n, T) { const s = lastSectors(R, n, T, 3, true); return s.length === 3 ? s.reduce((u, v) => u + v.d, 0) : null; }
-/* état face à lui-même : rythme actuel comparé à son propre rythme des 4 tours d'avant (même mesure) */
-function selfState(R, n, T) { const cur = paceNow(R, n, T); if (cur == null) return null; const s = lastSectors(R, n, T, 15, true).slice(3);
-  if (s.length < 9) return null; const base = median([0, 3, 6, 9].filter(i => i + 3 <= s.length).map(i => s[i].d + s[i + 1].d + s[i + 2].d)); const v = cur - base;
-  return { v, word: v < -0.35 ? 'attaque' : v > 0.35 ? 'souffre' : 'gère' }; }
+/* état face à lui-même : ses VRAIS temps au tour, comparés à son propre relais (pas au peloton, qui change pendant les arrêts).
+   Base = médiane de ses 5 tours précédents dans ce relais (pas tout le relais : l'usure normale n'est pas de la souffrance),
+   sans le tour de sortie ni le suivant (pic des pneus neufs), sans neutralisation.
+   Ses 2 derniers tours bouclés tous deux > +0,5 s = souffre ; tous deux < −0,3 s = attaque ; sinon gère. */
+function selfState(R, n, T) {
+  const a = R.L[n] || []; let done = 0; while (done + 1 < a.length && a[done + 1]?.end != null && a[done + 1].end <= T) done++;
+  const lastPit = (R.PIT[n] || []).filter(p => p.out <= T).pop(), from = lastPit ? lastPit.lap + 3 : 3;
+  const ok = []; for (let l = from; l <= done; l++) { const x = a[l]; if (!x?.dur || R.isPitLap(n, l) || R.lapNeutral(n, l)) continue; ok.push(x.dur); }
+  if (ok.length < 5) return null;
+  const cur = (ok[ok.length - 1] + ok[ok.length - 2]) / 2, base = median(ok.slice(-7, -2)), v = cur - base;
+  /* les DEUX derniers tours doivent aller dans le même sens (un seul tour lent = trafic, erreur : pas de la souffrance) */
+  const d1 = ok[ok.length - 1] - base, d2 = ok[ok.length - 2] - base;
+  return { v, cur, base, word: d1 < -0.3 && d2 < -0.3 ? 'attaque' : d1 > 0.5 && d2 > 0.5 ? 'souffre' : 'gère' };
+}
 
 /* état complet de la course à T */
 function state(R, T) {
