@@ -45,8 +45,11 @@ export function MapView(canvas, { onPick } = {}) {
   /* ---------- dessin ---------- */
   function resize() { const r = canvas.getBoundingClientRect(); dpr = devicePixelRatio || 1; W = r.width; H = r.height; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); fit(); }
 
+  /* le cadre de la carte peut changer de taille après le premier dessin (liste remplie, rotation) :
+     on recale le canvas à chaque fois, sinon le navigateur étire l'image et le tracé se déforme */
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => resize()).observe(canvas);
   function draw({ R, s, T, dt, gps, sel }) {
-    if (!W) resize();
+    { const r = canvas.getBoundingClientRect(); if (!W || Math.abs(r.width - W) > .5 || Math.abs(r.height - H) > .5) resize(); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     if (!geo) { g.fillStyle = '#6a7280'; g.font = '500 13px Inter,sans-serif'; g.textAlign = 'center'; g.fillText(gps.ready() ? 'Positions GPS indisponibles' : 'Chargement du tracé…', W / 2, H / 2); lastCars = []; return; }
     /* voitures : position GPS → repère de base */
