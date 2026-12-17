@@ -13,7 +13,7 @@ const fr = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const COND = "'Barlow Condensed','Roboto Condensed','Arial Narrow','Liberation Sans Narrow',sans-serif";
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
-export function GapsView(box, { onPick } = {}) {
+export function GapsView(box, { onPick, onScrub } = {}) {
   const CARD_H = 52, GAP = 6, WIN = 180, TOP = 80, PMIN = 3, PMAX = 120;
   let PX = +store.get('ecarts-px') || 24; /* pixels par seconde */
   const SM = {}; let hist = {}, histT = -1, last = null, hits = { cards: [], zoom: [] };
@@ -25,22 +25,27 @@ export function GapsView(box, { onPick } = {}) {
      fait défiler (un doigt), règle l'échelle (deux doigts) et reconnaît un toucher (doigt posé puis levé sans bouger).
      Ainsi aucun geste natif ne peut « voler » le suivant. Le doigt restant après un pincement continue en défilement. */
   let offY = 0, pinched = false;
-  const G = { mode: null, y0: 0, off0: 0, d0: 1, px0: PX, sec: 0, scr: 0, tapX: 0, tapY: 0, t0: 0, moved: false };
+  const G = { mode: null, y0: 0, x0: 0, off0: 0, d0: 1, px0: PX, sec: 0, scr: 0, tapX: 0, tapY: 0, t0: 0, moved: false, axis: null };
+  let secPerPx = 1; /* glisser à l'horizontale : 1 px = autant de secondes que l'historique tracé (la courbe suit le doigt) */
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
   const midY = t => (t[0].clientY + t[1].clientY) / 2 - box.getBoundingClientRect().top;
   const redraw = () => { if (last) draw({ ...last, dt: 0 }); };
   const setPX = (v, scr) => { const sec = (scr + offY - TOP) / PX; PX = Math.max(PMIN, Math.min(PMAX, v)); offY = TOP + sec * PX - scr; redraw(); };
   const begin = t => {
     if (t.length >= 2) { G.mode = 'pinch'; G.d0 = dist(t); G.px0 = PX; G.scr = midY(t); }
-    else if (t.length === 1) { G.mode = 'pan'; G.y0 = t[0].clientY; G.off0 = offY; }
+    else if (t.length === 1) { G.mode = 'pan'; G.y0 = t[0].clientY; G.x0 = t[0].clientX; G.off0 = offY; G.axis = null; }
     else G.mode = null; };
   box.addEventListener('touchstart', e => { e.preventDefault();
     if (e.touches.length === 1) { G.tapX = e.touches[0].clientX; G.tapY = e.touches[0].clientY; G.t0 = Date.now(); G.moved = false; }
     else G.moved = true; begin(e.touches); }, { passive: false });
   box.addEventListener('touchmove', e => { e.preventDefault(); if (!G.mode) return;
     if (G.mode === 'pinch' && e.touches.length >= 2) { pinched = true; setPX(G.px0 * dist(e.touches) / G.d0, G.scr); }
-    else if (G.mode === 'pan' && e.touches.length === 1) { const dy = e.touches[0].clientY - G.y0; if (Math.abs(dy) > 6) G.moved = true; offY = G.off0 - dy; redraw(); } }, { passive: false });
-  const end = e => { e.preventDefault();
+    else if (G.mode === 'pan' && e.touches.length === 1) { const dx = e.touches[0].clientX - G.x0, dy = e.touches[0].clientY - G.y0;
+      /* le sens se décide au premier mouvement net : vertical = défiler, horizontal = remonter le temps */
+      if (!G.axis && Math.hypot(dx, dy) > 8) { G.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; G.moved = true; if (G.axis === 'x') onScrub && onScrub('start'); }
+      if (G.axis === 'x') onScrub && onScrub('move', -dx * secPerPx);
+      else if (G.axis === 'y') { offY = G.off0 - dy; redraw(); } } }, { passive: false });
+  const end = e => { e.preventDefault(); if (G.axis === 'x' && e.touches.length === 0) { onScrub && onScrub('end'); G.axis = null; }
     if (G.mode === 'pinch') store.set('ecarts-px', PX.toFixed(2));
     if (!e.touches.length && !G.moved && Date.now() - G.t0 < 500) tap(G.tapX, G.tapY);
     begin(e.touches); /* 2 → 1 doigt : on continue en défilement depuis ici */ };
@@ -76,7 +81,7 @@ export function GapsView(box, { onPick } = {}) {
     const rows = s.rows.filter(r => r.gapNum != null); if (!rows.length) return;
     if (slowTick || histT < 0 || Math.abs(T - histT) > 30) { hist = history(R, s, T); histT = T; }
     const AX = Math.round(W * .36), CX = AX + 22, CW = W - CX - 12;
-    const y = g => TOP + g * PX, x = t => 8 + (t - (T - WIN)) / WIN * (AX - 16);
+    const y = g => TOP + g * PX, x = t => 8 + (t - (T - WIN)) / WIN * (AX - 16); secPerPx = WIN / (AX - 16);
     /* points à leur vrai écart (lissés) */
     const k = dt ? Math.min(1, dt * 6) : 1;
     rows.forEach(r => { const t = y(r.gapNum); SM[r.n] = SM[r.n] == null || !dt ? t : SM[r.n] + (t - SM[r.n]) * k; });

@@ -15,7 +15,10 @@ const say = (t, warn) => { const el = $('#status'); el.hidden = !t; el.textConte
 const App = { R: null, gps: null, T: 0, speed: 1, playing: false, sel: null, view: 'map', s: null, sT: -1, races: [], radios: {} };
 window.NF = App; /* pour les contrôles automatiques */
 const map = MapView($('#cv'), { onPick: n => select(n) });
-const gaps = GapsView($('#v-gaps'), { onPick: n => select(n) });
+let scrubT0 = 0; /* glisser horizontal dans Écarts : remonter / avancer le temps, la bulle « tour + chrono » s'affiche */
+const gaps = GapsView($('#v-gaps'), { onPick: n => select(n), onScrub: (phase, d) => {
+  if (phase === 'start') { pause(); scrubT0 = App.T; $('#scrub').classList.add('drag'); }
+  else if (phase === 'move') seek(scrubT0 + d); else $('#scrub').classList.remove('drag'); } });
 
 /* ---------- onglets ---------- */
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
