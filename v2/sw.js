@@ -7,6 +7,7 @@ self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c =>
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('shell-') && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => { if (r.ok && !u.pathname.endsWith('version.json')) { const c = r.clone(); caches.open(SHELL).then(x => x.put(e.request, c)); } return r; })
+  /* cache:'no-cache' : on redemande toujours au serveur (réponse 304 légère si rien n'a changé) ; sinon le cache HTTP de GitHub Pages (10 min) servait d'anciens fichiers */
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok && !u.pathname.endsWith('version.json')) { const c = r.clone(); caches.open(SHELL).then(x => x.put(e.request, c)); } return r; })
     .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
 });
