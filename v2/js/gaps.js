@@ -20,37 +20,40 @@ export function GapsView(box, { onPick } = {}) {
   /* support de dessin permanent : seul son contenu change, jamais l'élément touché (sinon le navigateur perd le geste) */
   const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svgEl.style.display = 'block'; box.appendChild(svgEl);
 
-  /* ---------- toucher : choisir un pilote ; pincer : régler l'échelle ----------
-     Événements tactiles (iOS Safari ne transmet pas le pincement en « pointer events ») ;
-     distance réelle entre les deux doigts (pincement dans n'importe quel sens) ; le zoom de la page est bloqué pendant le geste. */
-  let d0 = 0, px0 = PX, pinched = false, anchor = null;
+  /* ---------- gestes : un seul système, sans défilement natif ----------
+     Le navigateur ne fait rien dans cet onglet (touch-action:none, défilement désactivé) : c'est ce code qui
+     fait défiler (un doigt), règle l'échelle (deux doigts) et reconnaît un toucher (doigt posé puis levé sans bouger).
+     Ainsi aucun geste natif ne peut « voler » le suivant. Le doigt restant après un pincement continue en défilement. */
+  let offY = 0, pinched = false;
+  const G = { mode: null, y0: 0, off0: 0, d0: 1, px0: PX, sec: 0, scr: 0, tapX: 0, tapY: 0, t0: 0, moved: false };
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
-  const setPX = (v, screen) => { const sec = (screen + box.scrollTop - TOP) / PX; PX = Math.max(PMIN, Math.min(PMAX, v));
-    if (last) draw({ ...last, dt: 0 }); box.scrollTop = Math.max(0, TOP + sec * PX - screen); };
-  /* toucher simple : on retrouve la carte ou le bouton par la position */
-  const at = e => { const r = svgEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  box.addEventListener('click', e => { if (pinched) return; const [x, y] = at(e);
-    const z = hits.zoom.find(b => Math.hypot(b.x - x, b.y - y) < 18);
+  const midY = t => (t[0].clientY + t[1].clientY) / 2 - box.getBoundingClientRect().top;
+  const redraw = () => { if (last) draw({ ...last, dt: 0 }); };
+  const setPX = (v, scr) => { const sec = (scr + offY - TOP) / PX; PX = Math.max(PMIN, Math.min(PMAX, v)); offY = TOP + sec * PX - scr; redraw(); };
+  const begin = t => {
+    if (t.length >= 2) { G.mode = 'pinch'; G.d0 = dist(t); G.px0 = PX; G.scr = midY(t); }
+    else if (t.length === 1) { G.mode = 'pan'; G.y0 = t[0].clientY; G.off0 = offY; }
+    else G.mode = null; };
+  box.addEventListener('touchstart', e => { e.preventDefault();
+    if (e.touches.length === 1) { G.tapX = e.touches[0].clientX; G.tapY = e.touches[0].clientY; G.t0 = Date.now(); G.moved = false; }
+    else G.moved = true; begin(e.touches); }, { passive: false });
+  box.addEventListener('touchmove', e => { e.preventDefault(); if (!G.mode) return;
+    if (G.mode === 'pinch' && e.touches.length >= 2) { pinched = true; setPX(G.px0 * dist(e.touches) / G.d0, G.scr); }
+    else if (G.mode === 'pan' && e.touches.length === 1) { const dy = e.touches[0].clientY - G.y0; if (Math.abs(dy) > 6) G.moved = true; offY = G.off0 - dy; redraw(); } }, { passive: false });
+  const end = e => { e.preventDefault();
+    if (G.mode === 'pinch') store.set('ecarts-px', PX.toFixed(2));
+    if (!e.touches.length && !G.moved && Date.now() - G.t0 < 500) tap(G.tapX, G.tapY);
+    begin(e.touches); /* 2 → 1 doigt : on continue en défilement depuis ici */ };
+  box.addEventListener('touchend', end, { passive: false }); box.addEventListener('touchcancel', end, { passive: false });
+  /* Safari : bloquer le zoom de la page entière */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => box.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  /* souris / ordinateur : molette = défiler, clic = toucher */
+  box.addEventListener('wheel', e => { e.preventDefault(); offY += e.deltaY; redraw(); }, { passive: false });
+  box.addEventListener('click', e => { if (e.pointerType === 'touch' || pinched) return; tap(e.clientX, e.clientY); });
+  function tap(cx, cy) { const r = svgEl.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    const z = hits.zoom.find(b => Math.hypot(b.x - x, b.y - y) < 20);
     if (z) { setPX(PX * (z.sign === '+' ? 1.5 : 1 / 1.5), box.clientHeight / 2); store.set('ecarts-px', PX.toFixed(2)); return; }
-    const c = hits.cards.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1); if (c) onPick && onPick(c.n); });
-  /* début / suite / fin d'un pincement, quelle que soit la source */
-  const pinchStart = cy => { const r = box.getBoundingClientRect(); px0 = PX; pinched = true; anchor = cy - r.top; box.style.overflowY = 'hidden'; /* pas de défilement pendant le geste */ };
-  const pinchMove = ratio => { if (anchor != null) setPX(px0 * ratio, anchor); };
-  const pinchEnd = () => { if (anchor == null) return; store.set('ecarts-px', PX.toFixed(2)); anchor = null; box.style.overflowY = ''; setTimeout(() => pinched = false, 300); };
-  if ('ongesturestart' in window) {
-    /* iPhone / iPad : Safari fournit ses propres événements de pincement (e.scale), plus fiables que les doigts un par un */
-    box.addEventListener('gesturestart', e => { e.preventDefault(); pinchStart(e.clientY ?? box.getBoundingClientRect().top + box.clientHeight / 2); }, { passive: false });
-    box.addEventListener('gesturechange', e => { e.preventDefault(); pinchMove(e.scale); }, { passive: false });
-    box.addEventListener('gestureend', e => { e.preventDefault(); pinchEnd(); }, { passive: false });
-  } else {
-    /* Android et autres : deux doigts, distance réelle entre eux */
-    box.addEventListener('touchstart', e => { if (e.touches.length !== 2) return; d0 = dist(e.touches);
-      pinchStart((e.touches[0].clientY + e.touches[1].clientY) / 2); e.preventDefault(); }, { passive: false });
-    /* suite du geste écoutée sur la page : un élément touché peut disparaître pendant le geste */
-    document.addEventListener('touchmove', e => { if (e.touches.length !== 2 || anchor == null) return; e.preventDefault(); pinchMove(dist(e.touches) / d0); }, { passive: false });
-    const end = e => { if (e.touches.length < 2) pinchEnd(); };
-    document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
-  }
+    const c = hits.cards.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1); if (c) onPick && onPick(c.n); }
 
   /* ---------- historique : écart avec le leader actuel, toutes les 3 s ; coupé pendant ses propres passages au stand ---------- */
   function history(R, s, T) {
@@ -127,8 +130,9 @@ export function GapsView(box, { onPick } = {}) {
       if (r.tyre) o += `<circle cx="${tx + 7}" cy="${top + rh * 1.5}" r="7" fill="${TYRE[r.tyre.c]}"${r.tyre.c === 'H' ? ' stroke="#9aa1aa" stroke-width="1"' : ''}/><text x="${tx + 7}" y="${top + rh * 1.5 + 3.5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#111">${r.tyre.c}</text>`
         + `<text x="${tx + 19}" y="${top + rh * 1.5 + 4.5}" font-family="Inter,sans-serif" font-size="12.5" font-weight="500" fill="#6a7280">${r.tyre.age} tours${r.mustStop && !fin ? ' · arrêt à faire' : ''}</text>`;
       o += `<text x="${tx}" y="${top + rh * 2.5 + 4.5}" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="${l3[1]}">${esc(l3[0])}</text></g>`; });
+    offY = Math.max(0, Math.min(offY, H - box.clientHeight)); svgEl.style.transform = `translateY(${-offY}px)`;
     svgEl.setAttribute('width', W); svgEl.setAttribute('height', H); svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`); svgEl.innerHTML = o;
     hits = { cards: rows.map((r, i) => ({ n: r.n, x0: CX, x1: CX + CW, y0: CY[i] - CARD_H / 2, y1: CY[i] + CARD_H / 2 })), zoom: [{ x: W - 112, y: 23, sign: '-' }, { x: W - 26, y: 23, sign: '+' }] };
   }
-  return { draw };
+  return { draw, state: () => ({ PX, offY }) };
 }
