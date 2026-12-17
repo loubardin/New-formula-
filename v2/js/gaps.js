@@ -84,8 +84,11 @@ export function GapsView(box, { onPick, onScrub } = {}) {
      pas de trait vertical, mais un point jaune « stand » au début de l'arrêt et à la reprise de la courbe normale.
      Les bornes de chaque arrêt sont ajoutées aux instants échantillonnés : même avec un grand pas (vue « Course »), aucun arrêt n'est sauté. */
   /* ---------- voiture fantôme : référence stable des courbes ----------
-     Elle tourne à rythme constant P = médiane des tours du leader déjà bouclés (recalée une fois par tour, jamais en cours de tour).
-     Son temps de passage à chaque ligne (tour l, secteur k) : G = A + (l − 2 + F[k]) × P, A = fin du tour 1 du leader, F = part moyenne des secteurs.
+     Elle tourne à rythme constant P = médiane des tours du leader déjà bouclés hors neutralisations (recalée une fois par tour).
+     Pendant une VSC, une voiture de sécurité ou un drapeau rouge, elle ralentit comme le leader : le tour neutralisé lui prend
+     le temps réel du premier passage. Une neutralisation ne fait donc plus descendre tout le monde ; un arrêt au stand, si.
+     Son temps de passage à chaque ligne (tour l, secteur k) : G = B[l−1] + F[k] × durée du tour l, B = fins de tour cumulées
+     depuis A = fin du tour 1 du leader, F = part moyenne des secteurs.
      Le leader de la course passe chaque ligne en premier : son retard sur le fantôme y vaut C − G (C = premier passage, toutes voitures).
      Écart d'un pilote au fantôme = son écart au leader + ce retard (interpolé entre deux lignes). Un dépassement ne change donc rien. */
   let gh = { key: '', pts: [], CR: {} };
@@ -96,13 +99,17 @@ export function GapsView(box, { onPick, onScrub } = {}) {
         for (let k = 0; k < 3; k++) { if (!Number.isFinite(a.s[k])) break; t += a.s[k]; if (t > T) break; cr.push([t, l, k]); ((C[l] ??= [Infinity, Infinity, Infinity])[k] > t) && (C[l][k] = t); } } }
     let done = 0; for (let l = 1; l < C.length; l++) if (C[l] && Number.isFinite(C[l][2])) done = l;
     const nx = Object.values(CR).reduce((m, v) => m + v.length, 0), key = done + ':' + nx; if (key === gh.key) return gh;
-    const D = [], f1 = [], f2 = [];
-    for (let l = 2; l <= done; l++) if (C[l - 1] && Number.isFinite(C[l - 1][2]) && C[l]) { const d = C[l][2] - C[l - 1][2]; D.push(d);
+    const D = [], f1 = [], f2 = [], DL = [], NL = []; /* DL[l] = durée réelle du tour l en tête ; NL[l] = tour neutralisé */
+    for (let l = 2; l <= done; l++) if (C[l - 1] && Number.isFinite(C[l - 1][2]) && C[l]) { const a = C[l - 1][2], b = C[l][2], d = b - a; DL[l] = d;
+      NL[l] = (R.NEU || []).some(z => z.a < b && (z.b ?? Infinity) > a); if (NL[l]) continue; D.push(d);
       if (Number.isFinite(C[l][0])) f1.push((C[l][0] - C[l - 1][2]) / d); if (Number.isFinite(C[l][1])) f2.push((C[l][1] - C[l - 1][2]) / d); }
     const med = v => { const w = v.slice().sort((x, y) => x - y); return w.length ? w[w.length >> 1] : null; };
     const P = med(D) || R.MED?.[2] || 90, F = [med(f1) ?? .33, med(f2) ?? .66, 1], A = C[1] && Number.isFinite(C[1][2]) ? C[1][2] : null, pts = [];
-    if (A != null) for (let l = 1; l < C.length; l++) if (C[l]) for (let k = 0; k < 3; k++) if (Number.isFinite(C[l][k])) pts.push([C[l][k], C[l][k] - (A + (l - 2 + F[k]) * P)]);
-    pts.sort((u, v) => u[0] - v[0]); gh = { key, pts, P, CR, G: A == null ? null : (l, k) => A + (l - 2 + F[k]) * P }; return gh; }
+    const dur = l => NL[l] && DL[l] ? DL[l] : P, B = [A - P, A]; for (let l = 2; l < C.length + 2; l++) B[l] = B[l - 1] + dur(l);
+    /* tour neutralisé : le fantôme passe chaque ligne exactement comme le premier de la course (même retard qu'au début du tour) */
+    const G = A == null ? null : (l, k) => l < 1 ? A : NL[l] && DL[l] && C[l] && Number.isFinite(C[l][k]) ? C[l][k] - (C[l - 1][2] - B[l - 1]) : B[l - 1] + F[k] * dur(l);
+    if (A != null) for (let l = 1; l < C.length; l++) if (C[l]) for (let k = 0; k < 3; k++) if (Number.isFinite(C[l][k])) pts.push([C[l][k], C[l][k] - G(l, k)]);
+    pts.sort((u, v) => u[0] - v[0]); gh = { key, pts, P, CR, G }; return gh; }
   /* retard du leader sur le fantôme à l'instant t (interpolé ; avant/après : valeur la plus proche) */
   const offAt = t => { const p = gh.pts; if (!p.length) return 0; if (t <= p[0][0]) return p[0][1]; if (t >= p[p.length - 1][0]) return p[p.length - 1][1];
     let lo = 0, hi = p.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p[m][0] <= t) lo = m; else hi = m; }
