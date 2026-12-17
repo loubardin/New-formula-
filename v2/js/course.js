@@ -16,6 +16,11 @@ const App = { R: null, gps: null, T: 0, speed: 1, playing: false, sel: null, vie
 window.NF = App; /* pour les contrôles automatiques */
 const map = MapView($('#cv'), { onPick: n => select(n) });
 const gaps = GapsView($('#v-gaps'), { onPick: n => select(n) });
+/* choix des pilotes affichés dans Écarts : le bouton dit combien sont masqués */
+const pickLabel = () => { const h = gaps.hiddenCount(); $('#pick').textContent = h ? `Pilotes · ${h} masqué${h > 1 ? 's' : ''}` : 'Pilotes'; $('#pick').classList.toggle('on', h > 0); };
+$('#pick').onclick = () => gaps.openPicker($('#pickSheet'));
+$('#pickClose').onclick = () => { $('#pickSheet').hidden = true; pickLabel(); };
+$('#pickSheet').addEventListener('click', () => pickLabel()); pickLabel();
 
 /* ---------- onglets ---------- */
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -27,7 +32,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
 if (location.hash === '#saison') document.querySelector('[data-tab=saison]').click();
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => { App.view = b.dataset.v;
   document.querySelectorAll('#views button').forEach(x => x.setAttribute('aria-selected', x === b));
-  ['map', 'gaps', 'tyres'].forEach(v => $('#v-' + v).hidden = v !== App.view); if (App.view === 'map') map.resize(); frame(0); });
+  ['map', 'gaps', 'tyres'].forEach(v => $('#v-' + v).hidden = v !== App.view); $('#pick').hidden = App.view !== 'gaps'; if (App.view === 'map') map.resize(); frame(0); });
 
 /* ---------- barre du bas : dernier fait, curseur, lecture ---------- */
 $('#bottom').innerHTML = `<div class="tick" id="tick" role="button" tabindex="0"></div>

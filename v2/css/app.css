@@ -95,3 +95,15 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 #course .lapline #lap,#course .lapline #clk,#course .lapline #neu{display:none}
 #head{display:none}
 #tick{display:none}
+
+/* Écarts : choix des pilotes affichés */
+.pickbtn{appearance:none;border:0;background:var(--panel);border-radius:14px;padding:4px 11px;font:600 13px Inter;color:var(--ink);align-self:center}
+.pickbtn[hidden]{display:none}
+.pickbtn.on{background:var(--ink);color:#fff}
+#pickSheet .sh b small{font:600 13px Inter;color:var(--mute);margin-left:6px}
+.pk-top{display:flex;gap:8px;padding:4px 14px 10px}
+.pk-top button{flex:1;border:0;background:var(--panel);border-radius:10px;padding:9px 0;font:600 13.5px Inter;color:var(--ink)}
+.pk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px calc(16px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.pk-grid button{display:flex;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;border-radius:10px;padding:9px 8px;font:700 17px var(--cond);color:var(--mute);border-left:5px solid #d5d9de}
+.pk-grid button i{font:600 11px Inter;font-style:normal;color:var(--mute);min-width:14px}
+.pk-grid button[aria-pressed=true]{color:var(--ink);border-color:var(--c);border-left-color:var(--c);background:#fff}

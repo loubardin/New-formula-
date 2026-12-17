@@ -26,6 +26,9 @@ export function GapsView(box, { onPick, onScrub } = {}) {
   const pickSpan = sx => { if (!slider) return; const i = Math.round((sx - slider.x0) / slider.step); const v = SPANS[Math.max(0, Math.min(SPANS.length - 1, i))];
     if (v.id !== span) { span = v.id; store.set('ecarts-span', span); } redraw(); };
   let PX = +store.get('ecarts-px') || 24; /* pixels par seconde */
+  /* pilotes masqués (par leur code, retenu sur le téléphone) : retirés complètement, ni courbe ni carte */
+  let hidden = new Set(); try { hidden = new Set(JSON.parse(store.get('ecarts-hide') || '[]')); } catch (e) {}
+  const setHidden = h => { hidden = new Set(h); store.set('ecarts-hide', JSON.stringify([...hidden])); histKey = ''; redraw(); };
   const SM = {}; let hist = {}, histKey = '', last = null, hits = { cards: [], zoom: [] };
   /* support de dessin permanent : seul son contenu change, jamais l'élément touché (sinon le navigateur perd le geste) */
   const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svgEl.style.display = 'block'; box.appendChild(svgEl);
@@ -94,7 +97,8 @@ export function GapsView(box, { onPick, onScrub } = {}) {
   function draw(args) {
     last = args; const { R, s, T, dt, sel, slowTick } = args;
     const W = box.clientWidth; if (!W) return;
-    const rows = s.rows.filter(r => r.gapNum != null); if (!rows.length) return;
+    let rows = s.rows.filter(r => r.gapNum != null && !hidden.has(r.d.code));
+    if (!rows.length) rows = s.rows.filter(r => r.gapNum != null); if (!rows.length) return; /* tout masqué : on montre tout plutôt qu'un écran vide */
     /* repli animé des cartes (≈ 0,2 s) */
     const now = performance.now(), want = peek || panT > 1 ? 1 : 0, kf = Math.min(1, (now - foldAt) / 1000 * 10); foldAt = now;
     fold = Math.abs(want - fold) < .01 ? want : fold + (want - fold) * kf;
@@ -106,7 +110,7 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     const t1 = T - panT, t0 = t1 - WIN, key = span + ':' + Math.round(t0) + ':' + s.rows[0]?.n;
     if (key !== histKey || slowTick) { hist = history(R, s, t0, t1); histKey = key; }
     /* au-dessus du leader : autant de place que l'écart le plus négatif de l'historique affiché ; l'écran ne saute pas quand ça change */
-    let gmin = 0; for (const n in hist) for (const p of hist[n]) if (p && p[1] < gmin) gmin = p[1];
+    let gmin = 0; for (const r of rows) for (const p of hist[r.n] || []) if (p && p[1] < gmin) gmin = p[1];
     const nY0 = TOP + 36 + Math.max(0, -gmin) * PX; offY += nY0 - Y0; Y0 = nY0;
     if (firstDraw) { offY = Y0 - TOP - 36; firstDraw = false; } /* au départ : le leader juste sous le bandeau */
     const y = g => Y0 + g * PX, x = t => 8 + (t - t0) / WIN * (AX - 16); secPerPx = WIN / (AX - 16);
@@ -125,7 +129,7 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     const g0 = -Math.floor((Y0 - TOP) / PX / st) * st;
     for (let g = g0; y(g) < H; g += st) o += `<line x1="0" y1="${y(g)}" x2="${AX}" y2="${y(g)}" stroke="#eef0f2" stroke-width="1"/>`;
     /* repères : fin de chaque tour du leader dans la fenêtre (un tour sur n pour rester lisible) */
-    { const Ln = rows[0].n, laps = []; for (let l = 1; l < (R.L[Ln]?.length || 0); l++) { const e = R.L[Ln][l]?.end; if (e != null && e >= t0 && e <= t1) laps.push([l, e]); }
+    { const Ln = s.rows[0].n, laps = []; for (let l = 1; l < (R.L[Ln]?.length || 0); l++) { const e = R.L[Ln][l]?.end; if (e != null && e >= t0 && e <= t1) laps.push([l, e]); }
       const every = [1, 2, 5, 10, 20].find(v => laps.length / v * 34 <= AX - 16) || 20; laps.forEach(([l, e]) => { if (l % every) return; const xx = x(e);
         o += `<line x1="${xx}" y1="0" x2="${xx}" y2="${H}" stroke="#eef0f2" stroke-width="1"/>`; hd += `<text x="${xx}" y="54" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="#9aa1aa">T${l}</text>`; }); }
     /* curseur de durée : intitulé à gauche, crans à droite */
@@ -189,5 +193,16 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     svgEl.setAttribute('width', W); svgEl.setAttribute('height', H); svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`); svgEl.innerHTML = o;
     hits = { cards: rows.map((r, i) => ({ n: r.n, x0: CX, x1: CX + CW, y0: CY[i] - CARD_H / 2, y1: CY[i] + CARD_H / 2 })), zoom: [] };
   }
-  return { draw, state: () => ({ PX, offY }) };
+  /* panneau « Pilotes affichés » : liste à cocher dans l'ordre de course, raccourcis Top 3 / 5 / 10 / Tous */
+  function openPicker(sheet) {
+    if (!last) return; const rows = last.s.rows, grid = sheet.querySelector('.pk-grid');
+    const paint = () => { grid.innerHTML = rows.map((r, i) => `<button data-c="${esc(r.d.code)}" aria-pressed="${!hidden.has(r.d.code)}" style="--c:${r.d.col}"><i>${i + 1}</i>${esc(r.d.code)}</button>`).join('');
+      sheet.querySelector('.pk-n').textContent = `${rows.filter(r => !hidden.has(r.d.code)).length} / ${rows.length}`; };
+    grid.onclick = e => { const b = e.target.closest('button'); if (!b) return; const h = new Set(hidden), c = b.dataset.c;
+      if (h.has(c)) h.delete(c); else if (rows.filter(r => !h.has(r.d.code)).length > 1) h.add(c); /* au moins un pilote reste */
+      setHidden(h); paint(); };
+    sheet.querySelectorAll('[data-top]').forEach(b => b.onclick = () => { const k = +b.dataset.top || rows.length;
+      setHidden(rows.slice(k).map(r => r.d.code)); paint(); });
+    paint(); sheet.hidden = false; }
+  return { draw, openPicker, hiddenCount: () => hidden.size, state: () => ({ PX, offY }) };
 }

@@ -12,7 +12,7 @@
 <script>
 /* Mise à jour forcée : à chaque publication, BUILD et version.json changent ensemble.
    Si le serveur annonce une autre version, la page se recharge une fois avec ?v=<version> (jamais deux fois pour la même). */
-const BUILD = '202612171328';
+const BUILD = '202612171815';
 (function () {
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !j.v || j.v === BUILD) return; const q = new URLSearchParams(location.search); if (q.get('v') === j.v) return;
@@ -31,6 +31,7 @@ const BUILD = '202612171328';
 
 <section class="app" id="course">
   <div class="lapline"><span class="lap" id="lap">Tour –</span><span class="clk" id="clk"></span><span id="neu"></span>
+    <button id="pick" class="pickbtn" hidden>Pilotes</button>
     <div class="seg" role="tablist" id="views"><button data-v="map" aria-selected="true">Carte</button><button data-v="gaps" aria-selected="false">Écarts</button><button data-v="tyres" aria-selected="false">Pneus</button></div></div>
   <div class="status" id="status" hidden></div>
   <div class="head" id="head" role="button" tabindex="0"></div>
@@ -43,6 +44,8 @@ const BUILD = '202612171328';
 <section class="app" id="saison" hidden></section>
 
 <div class="shade" id="shade" hidden></div>
+<section class="sheet" id="pickSheet" hidden aria-label="Pilotes affichés"><div class="sh"><b>Pilotes affichés <small class="pk-n"></small></b><button id="pickClose">OK</button></div>
+  <div class="pk-top"><button data-top="3">Top 3</button><button data-top="5">Top 5</button><button data-top="10">Top 10</button><button data-top="0">Tous</button></div><div class="pk-grid"></div></section>
 <section class="sheet" id="sheet" hidden aria-label="Le fil"><div class="sh"><b>Le fil</b><button id="sheetClose">Fermer</button></div><div id="sheetBody" style="overflow-y:auto"></div></section>
 
 <script type="module" src="js/course.js"></script>
