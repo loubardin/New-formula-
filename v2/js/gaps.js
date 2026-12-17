@@ -119,7 +119,9 @@ export function GapsView(box, { onPick } = {}) {
       if (Math.abs(cy - SM[r.n]) > 4) o += `<path d="M${AX + 13} ${SM[r.n].toFixed(1)} L${CX - 4} ${cy.toFixed(1)}" stroke="#9aa1aa" stroke-width="1.2" fill="none"/>`;
       const up = r.trend != null && r.trend < -0.1;
       const l1 = r.inPit ? ['au stand', '#2f7cf6'] : r.afterNote ? [`pén. ${r.trackPos}e→${r.pos}e`, '#d81f26'] : r.pos === 1 ? ['leader', '#6a7280'] : r.iv != null ? [(up ? '▲ ' : '') + '+' + fr(r.iv) + ' s', up ? '#0f9d58' : '#111418'] : ['', '#111418'];
-      const l3 = s.neu ? ['neutralisé', '#9aa1aa'] : !fin && r.self && r.self.word !== 'gère' ? [r.self.word, r.self.word === 'attaque' ? '#0f9d58' : '#d81f26'] : r.pace != null ? [(r.pace <= 0 ? '▲ ' : '▼ ') + fr(Math.abs(r.pace)) + ' s/t', r.pace <= 0 ? '#0f9d58' : '#d81f26'] : ['', '#9aa1aa'];
+      const SW = { attaque: '#0f9d58', gère: '#6a7280', souffre: '#d81f26', bloqué: '#b26a00' };
+      const l3 = s.neu ? ['neutralisé', '#9aa1aa'] : fin || !r.self ? (r.inPit || fin ? ['', '#9aa1aa'] : ['rythme : en attente', '#9aa1aa'])
+        : [r.self.word === 'bloqué' ? `bloqué derrière ${r.self.behind}` : `${r.self.word} ${r.self.v > 0 ? '+' : '−'}${fr(Math.abs(r.self.v))} s/t`, SW[r.self.word]];
       const CODE = 70, tx = CX + CODE + 14, rh = h / 3;
       o += `<g data-n="${r.n}" style="cursor:pointer"${sel != null && r.n !== sel ? ' opacity=".45"' : ''}>`;
       o += `<rect x="${CX}" y="${top}" width="${CW}" height="${h}" rx="9" fill="#fff" stroke="${r.n === sel ? '#2f7cf6' : '#dfe2e6'}" stroke-width="${r.n === sel ? 2 : 1.2}"/>`;
@@ -128,7 +130,8 @@ export function GapsView(box, { onPick } = {}) {
       o += `<line x1="${CX + CODE + 6}" y1="${top + 6}" x2="${CX + CODE + 6}" y2="${top + h - 6}" stroke="#e6e8eb" stroke-width="1"/>`;
       o += `<text x="${tx}" y="${top + rh * .5 + 5}" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="${l1[1]}">${esc(l1[0])}</text>`;
       if (r.tyre) o += `<circle cx="${tx + 7}" cy="${top + rh * 1.5}" r="7" fill="${TYRE[r.tyre.c]}"${r.tyre.c === 'H' ? ' stroke="#9aa1aa" stroke-width="1"' : ''}/><text x="${tx + 7}" y="${top + rh * 1.5 + 3.5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#111">${r.tyre.c}</text>`
-        + `<text x="${tx + 19}" y="${top + rh * 1.5 + 4.5}" font-family="Inter,sans-serif" font-size="12.5" font-weight="500" fill="#6a7280">${r.tyre.age} tours${r.mustStop && !fin ? ' · arrêt à faire' : ''}</text>`;
+        + (r.mustStop && !fin ? `<circle cx="${tx + 7}" cy="${top + rh * 1.5}" r="10" fill="none" stroke="#111418" stroke-width="1.2" stroke-dasharray="2 2"/>` : '')
+        + `<text x="${tx + 22}" y="${top + rh * 1.5 + 4.5}" font-family="Inter,sans-serif" font-size="12.5" font-weight="500" fill="#6a7280">${r.tyre.age} tours${r.mustStop && !fin ? ' · arrêt dû' : ''}</text>`;
       o += `<text x="${tx}" y="${top + rh * 2.5 + 4.5}" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="${l3[1]}">${esc(l3[0])}</text></g>`; });
     offY = Math.max(0, Math.min(offY, H - box.clientHeight)); svgEl.style.transform = `translateY(${-offY}px)`;
     svgEl.setAttribute('width', W); svgEl.setAttribute('height', H); svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`); svgEl.innerHTML = o;
