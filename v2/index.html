@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:,">
+<title>New Formula</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script>
+/* Mise à jour forcée : à chaque publication, BUILD et version.json changent ensemble.
+   Si le serveur annonce une autre version, la page se recharge une fois avec ?v=<version> (jamais deux fois pour la même). */
+const BUILD = '202612170300';
+(function () {
+  const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.v || j.v === BUILD) return; const q = new URLSearchParams(location.search); if (q.get('v') === j.v) return;
+    q.set('v', j.v); location.replace(location.pathname + '?' + q + location.hash); }).catch(() => {});
+  check(); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?b=' + BUILD).catch(() => {});
+})();
+</script>
+</head>
+<body>
+<header class="top">
+  <label class="race"><select id="sess" aria-label="Course"><option>Chargement…</option></select></label>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="course" aria-selected="true">Course</button><button role="tab" data-tab="saison" aria-selected="false">Saison</button></div>
+</header>
+
+<section class="app" id="course">
+  <div class="lapline"><span class="lap" id="lap">Tour –</span><span class="clk" id="clk"></span><span id="neu"></span>
+    <div class="seg" role="tablist" id="views"><button data-v="map" aria-selected="true">Carte</button><button data-v="gaps" aria-selected="false">Écarts</button><button data-v="tyres" aria-selected="false">Pneus</button></div></div>
+  <div class="status" id="status" hidden></div>
+  <div class="head" id="head" role="button" tabindex="0"></div>
+  <div id="v-map" class="view"><div id="map"><canvas id="cv" aria-label="Carte du circuit"></canvas></div><div id="list"></div></div>
+  <div id="v-gaps" class="view soon" hidden>Écarts : étape 2 de la construction.</div>
+  <div id="v-tyres" class="view soon" hidden>Pneus : étape 3 de la construction.</div>
+  <div class="bottom" id="bottom"></div>
+</section>
+
+<section class="app" id="saison" hidden></section>
+
+<div class="shade" id="shade" hidden></div>
+<section class="sheet" id="sheet" hidden aria-label="Le fil"><div class="sh"><b>Le fil</b><button id="sheetClose">Fermer</button></div><div id="sheetBody" style="overflow-y:auto"></div></section>
+
+<script type="module" src="js/course.js"></script>
+</body>
+</html>
