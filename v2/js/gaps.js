@@ -131,11 +131,14 @@ export function GapsView(box, { onPick } = {}) {
       o += `<rect x="${CX}" y="${top}" width="5" height="${h}" rx="2.5" fill="${c}"/>`;
       o += `<text x="${CX + 14}" y="${top + 36}" font-family="${COND}" font-size="30" font-weight="700" fill="${r.inPit ? '#2f7cf6' : '#111418'}">${esc(r.d.code)}</text>`;
       o += `<line x1="${CX + CODE + 6}" y1="${top + 6}" x2="${CX + CODE + 6}" y2="${top + h - 6}" stroke="#e6e8eb" stroke-width="1"/>`;
-      o += `<text x="${tx}" y="${top + rh * .5 + 5}" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="${l1[1]}">${esc(l1[0])}</text>`;
-      if (r.tyre) o += `<circle cx="${tx + 7}" cy="${top + rh * 1.5}" r="7" fill="${TYRE[r.tyre.c]}"${r.tyre.c === 'H' ? ' stroke="#9aa1aa" stroke-width="1"' : ''}/><text x="${tx + 7}" y="${top + rh * 1.5 + 3.5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#111">${r.tyre.c}</text>`
-        + (r.mustStop && !fin ? `<circle cx="${tx + 7}" cy="${top + rh * 1.5}" r="10" fill="none" stroke="#111418" stroke-width="1.2" stroke-dasharray="2 2"/>` : '')
-        + `<text x="${tx + 22}" y="${top + rh * 1.5 + 4.5}" font-family="Inter,sans-serif" font-size="12.5" font-weight="500" fill="${r.wear?.drop > 0.08 ? '#d81f26' : '#6a7280'}">${r.tyre.age} ${fin || !(r.wear?.drop > 0.08 || r.mustStop || (r.wear?.b != null && r.wear.n >= 5)) ? 'tours' : 't.'}${fin ? '' : r.wear?.drop > 0.08 ? ' · décroche' : r.mustStop ? ' · arrêt dû' : r.wear?.b != null && r.wear.n >= 5 ? ` · dérive ${r.wear.b >= 0 ? '+' : '−'}${fr(Math.abs(r.wear.b), 2)}` : ''}</text>`;
-      o += `<text x="${tx}" y="${top + rh * 2.5 + 4.5}" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="${l3[1]}">${esc(l3[0])}</text></g>`; });
+      /* basique : écart au leader et intervalle avec la voiture devant */
+      const right = CX + CW - 12, row = (y, label, val, col) => `<text x="${tx}" y="${y}" font-family="Inter,sans-serif" font-size="11.5" font-weight="500" fill="#8a919b">${label}</text>`
+        + `<text x="${right}" y="${y}" text-anchor="end" font-family="Inter,sans-serif" font-size="16" font-weight="700" fill="${col}">${esc(val)}</text>`;
+      if (r.inPit) o += row(top + h / 2 + 5, '', 'au stand', '#2f7cf6');
+      else if (r.pos === 1) o += row(top + h / 2 + 5, '', 'leader', '#111418');
+      else { o += row(top + rh * 1.1 + 4, 'leader', r.gapNum != null ? `+${fr(r.gapNum)} s` : '—', '#111418');
+        o += row(top + rh * 2.25 + 4, 'devant', r.iv != null ? `+${fr(r.iv)} s` : '—', '#111418'); }
+      o += '</g>'; });
     offY = Math.max(0, Math.min(offY, H - box.clientHeight)); svgEl.style.transform = `translateY(${-offY}px)`;
     svgEl.setAttribute('width', W); svgEl.setAttribute('height', H); svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`); svgEl.innerHTML = o;
     hits = { cards: rows.map((r, i) => ({ n: r.n, x0: CX, x1: CX + CW, y0: CY[i] - CARD_H / 2, y1: CY[i] + CARD_H / 2 })), zoom: [{ x: W - 112, y: 23, sign: '-' }, { x: W - 26, y: 23, sign: '+' }] };
