@@ -16,21 +16,32 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 export function GapsView(box, { onPick } = {}) {
   const CARD_H = 52, GAP = 6, WIN = 180, TOP = 80, PMIN = 3, PMAX = 120;
   let PX = +store.get('ecarts-px') || 24; /* pixels par seconde */
-  const SM = {}; let hist = {}, histT = -1, last = null;
+  const SM = {}; let hist = {}, histT = -1, last = null, hits = { cards: [], zoom: [] };
+  /* support de dessin permanent : seul son contenu change, jamais l'élément touché (sinon le navigateur perd le geste) */
+  const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svgEl.style.display = 'block'; box.appendChild(svgEl);
 
-  /* ---------- toucher : choisir un pilote ; pincer : régler l'échelle ---------- */
-  const pts = new Map(); let d0 = 0, px0 = PX, pinched = false, anchor = null;
-  box.addEventListener('click', e => { const c = e.target.closest('[data-n]'); if (c && !pinched) onPick && onPick(+c.dataset.n); });
-  box.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2) { const [a, b] = [...pts.values()], r = box.getBoundingClientRect(), screen = (a[1] + b[1]) / 2 - r.top;
-      d0 = Math.abs(a[1] - b[1]) || 1; px0 = PX; pinched = true; anchor = { screen, sec: (screen + box.scrollTop - TOP) / PX }; } });
-  box.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2 && anchor) { const [a, b] = [...pts.values()], d = Math.abs(a[1] - b[1]) || 1;
-      PX = Math.max(PMIN, Math.min(PMAX, px0 * d / d0)); if (last) draw({ ...last, dt: 0 });
-      /* la seconde sous les doigts reste sous les doigts */
-      box.scrollTop = Math.max(0, TOP + anchor.sec * PX - anchor.screen); e.preventDefault(); } });
-  const up = e => { pts.delete(e.pointerId); if (pts.size < 2 && anchor) { store.set('ecarts-px', PX.toFixed(2)); anchor = null; setTimeout(() => pinched = false, 250); } };
-  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  /* ---------- toucher : choisir un pilote ; pincer : régler l'échelle ----------
+     Événements tactiles (iOS Safari ne transmet pas le pincement en « pointer events ») ;
+     distance réelle entre les deux doigts (pincement dans n'importe quel sens) ; le zoom de la page est bloqué pendant le geste. */
+  let d0 = 0, px0 = PX, pinched = false, anchor = null;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+  const setPX = (v, screen) => { const sec = (screen + box.scrollTop - TOP) / PX; PX = Math.max(PMIN, Math.min(PMAX, v));
+    if (last) draw({ ...last, dt: 0 }); box.scrollTop = Math.max(0, TOP + sec * PX - screen); };
+  /* toucher simple : on retrouve la carte ou le bouton par la position */
+  const at = e => { const r = svgEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  box.addEventListener('click', e => { if (pinched) return; const [x, y] = at(e);
+    const z = hits.zoom.find(b => Math.hypot(b.x - x, b.y - y) < 18);
+    if (z) { setPX(PX * (z.sign === '+' ? 1.5 : 1 / 1.5), box.clientHeight / 2); store.set('ecarts-px', PX.toFixed(2)); return; }
+    const c = hits.cards.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1); if (c) onPick && onPick(c.n); });
+  box.addEventListener('touchstart', e => { if (e.touches.length !== 2) return; const r = box.getBoundingClientRect();
+    d0 = dist(e.touches); px0 = PX; pinched = true; anchor = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top; e.preventDefault(); }, { passive: false });
+  /* suite du geste écoutée sur la page : le contenu de l'onglet est redessiné à chaque image, l'élément touché disparaît */
+  document.addEventListener('touchmove', e => { if (e.touches.length !== 2 || anchor == null) return; e.preventDefault();
+    const s = PX, want = px0 * dist(e.touches) / d0; PX = s; setPX(want, anchor); }, { passive: false });
+  const end = e => { if (anchor != null && e.touches.length < 2) { store.set('ecarts-px', PX.toFixed(2)); anchor = null; setTimeout(() => pinched = false, 300); } };
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  /* Safari : empêcher le zoom de toute la page pendant le geste */
+  ['gesturestart', 'gesturechange'].forEach(t => box.addEventListener(t, e => e.preventDefault(), { passive: false }));
 
   /* ---------- historique : écart avec le leader actuel, toutes les 3 s ; coupé pendant ses propres passages au stand ---------- */
   function history(R, s, T) {
@@ -73,7 +84,9 @@ export function GapsView(box, { onPick } = {}) {
     o += `<line x1="${AX}" y1="${TOP - 26}" x2="${AX}" y2="${H - 6}" stroke="#111418" stroke-width="2.5" stroke-linecap="round"/>`;
     const neu = s.neu, pill = `T${s.lap} · ${F1.clock(T)}`;
     o += `<rect x="${AX - 62}" y="8" width="124" height="30" rx="15" fill="${neu ? '#f2c230' : '#111418'}"/><text x="${AX}" y="28.5" text-anchor="middle" font-family="${COND}" font-size="18" font-weight="700" fill="${neu ? '#111418' : '#fff'}">${esc(neu ? neu.type + ' · ' + pill : pill)}</text>`;
-    o += `<text x="${W - 12}" y="28" text-anchor="end" font-family="Inter,sans-serif" font-size="11" fill="#9aa1aa">1 s = ${Math.round(PX)} px · pincer</text>`;
+    /* échelle : − 1 s = N px + */
+    const zb = (cx, sign) => `<g data-zoom="${sign}" style="cursor:pointer"><circle cx="${cx}" cy="23" r="14" fill="#eef0f2"/><text x="${cx}" y="28.5" text-anchor="middle" font-family="Inter,sans-serif" font-size="17" font-weight="700" fill="#111418">${sign === '+' ? '+' : '−'}</text></g>`;
+    o += zb(W - 112, '-') + `<text x="${W - 68}" y="27" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" font-weight="600" fill="#6a7280">1 s = ${Math.round(PX)} px</text>` + zb(W - 26, '+');
     /* vrais historiques, sur la même échelle (épaisseur réglée sur le groupe) */
     o += '<g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">';
     rows.slice().reverse().forEach(r => { let d = '', pen = false;
@@ -105,7 +118,8 @@ export function GapsView(box, { onPick } = {}) {
       if (r.tyre) o += `<circle cx="${tx + 7}" cy="${top + rh * 1.5}" r="7" fill="${TYRE[r.tyre.c]}"${r.tyre.c === 'H' ? ' stroke="#9aa1aa" stroke-width="1"' : ''}/><text x="${tx + 7}" y="${top + rh * 1.5 + 3.5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#111">${r.tyre.c}</text>`
         + `<text x="${tx + 19}" y="${top + rh * 1.5 + 4.5}" font-family="Inter,sans-serif" font-size="12.5" font-weight="500" fill="#6a7280">${r.tyre.age} tours${r.mustStop && !fin ? ' · arrêt à faire' : ''}</text>`;
       o += `<text x="${tx}" y="${top + rh * 2.5 + 4.5}" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="${l3[1]}">${esc(l3[0])}</text></g>`; });
-    box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">${o}</svg>`;
+    svgEl.setAttribute('width', W); svgEl.setAttribute('height', H); svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`); svgEl.innerHTML = o;
+    hits = { cards: rows.map((r, i) => ({ n: r.n, x0: CX, x1: CX + CW, y0: CY[i] - CARD_H / 2, y1: CY[i] + CARD_H / 2 })), zoom: [{ x: W - 112, y: 23, sign: '-' }, { x: W - 26, y: 23, sign: '+' }] };
   }
   return { draw };
 }
