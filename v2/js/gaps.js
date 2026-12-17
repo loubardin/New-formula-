@@ -1,8 +1,8 @@
 /* Onglet Écarts (d'après le croquis) :
    - échelle LINÉAIRE et FIXE : 1 s = PX pixels partout, réglable en pinçant (deux doigts), retenue sur le téléphone ;
-   - trait vertical = maintenant ; chaque voiture = un point à son écart réel avec le leader ;
-   - à gauche, le vrai historique de chaque pilote sur la même échelle : à chaque instant passé, la courbe est à la hauteur
-     de son écart d'alors avec le leader actuel (on lit « il était à 6 s il y a 2 minutes ») ;
+   - trait vertical = maintenant ; chaque voiture = un point à son écart réel avec le fantôme ;
+   - à gauche, le vrai historique de chaque pilote sur la même échelle, mesuré par rapport à une voiture fantôme à rythme
+     constant (voir ghost) : un dépassement ne redessine rien, une pente = un rythme, un arrêt = une marche (points jaunes) ;
    - à droite, une carte par pilote (écart devant / pneu / rythme), centrée sur son point si possible, sinon écartée et reliée.
    La vue défile verticalement ; les positions sont lissées dans le temps. */
 import F1 from './engine.js';
@@ -83,32 +83,53 @@ export function GapsView(box, { onPick, onScrub } = {}) {
      La courbe est coupée pendant chaque arrêt du pilote (et pendant ceux du leader de référence, qui décalent tout le monde) :
      pas de trait vertical, mais un point jaune « stand » au début de l'arrêt et à la reprise de la courbe normale.
      Les bornes de chaque arrêt sont ajoutées aux instants échantillonnés : même avec un grand pas (vue « Course »), aucun arrêt n'est sauté. */
-  /* Pointes parasites : quand le leader de la course change (son arrêt), les écarts OpenF1 changent de référence
-     voiture par voiture, pas au même instant → quelques secondes de valeurs fausses. Un point trop loin de la médiane
-     de ses voisins est retiré ; un saut restant impossible en piste (> 0,5 s d'écart par seconde) coupe la courbe. */
-  function despike(a, step) {
-    const out = a.slice(), tol = 2 + .15 * step;
-    for (let i = 0; i < a.length; i++) { if (!a[i]) continue; const nb = [];
-      for (let j = i - 3; j <= i + 3; j++) if (j !== i && a[j]) nb.push(a[j][1]);
-      if (nb.length >= 2) { nb.sort((u, v) => u - v); const m = nb[nb.length >> 1]; if (Math.abs(a[i][1] - m) > tol) out[i] = null; } }
-    const res = []; let prev = null;
-    for (const p of out) { if (p && prev && Math.abs(p[1] - prev[1]) / Math.max(1, p[0] - prev[0]) > .5) res.push(null); res.push(p); prev = p || prev; if (!p) prev = null; }
-    return res; }
-  const PRE = 5, POST = 15; /* marge autour du passage dans la voie des stands (s) */
+  /* ---------- voiture fantôme : référence stable des courbes ----------
+     Elle tourne à rythme constant P = médiane des tours du leader déjà bouclés (recalée une fois par tour, jamais en cours de tour).
+     Son temps de passage à chaque ligne (tour l, secteur k) : G = A + (l − 2 + F[k]) × P, A = fin du tour 1 du leader, F = part moyenne des secteurs.
+     Le leader de la course passe chaque ligne en premier : son retard sur le fantôme y vaut C − G (C = premier passage, toutes voitures).
+     Écart d'un pilote au fantôme = son écart au leader + ce retard (interpolé entre deux lignes). Un dépassement ne change donc rien. */
+  let gh = { key: '', pts: [], CR: {} };
+  function ghost(R, T) {
+    const C = [], CR = {}; /* C[l] = [s1, s2, fin] premiers passages ; CR[n] = passages du pilote n : [t, tour, secteur] */
+    for (const d of R.D) { const L = R.L[d.n] || [], cr = CR[d.n] = [];
+      for (let l = 1; l < L.length; l++) { const a = L[l]; if (!a || a.st == null) continue; let t = a.st;
+        for (let k = 0; k < 3; k++) { if (!Number.isFinite(a.s[k])) break; t += a.s[k]; if (t > T) break; cr.push([t, l, k]); ((C[l] ??= [Infinity, Infinity, Infinity])[k] > t) && (C[l][k] = t); } } }
+    let done = 0; for (let l = 1; l < C.length; l++) if (C[l] && Number.isFinite(C[l][2])) done = l;
+    const nx = Object.values(CR).reduce((m, v) => m + v.length, 0), key = done + ':' + nx; if (key === gh.key) return gh;
+    const D = [], f1 = [], f2 = [];
+    for (let l = 2; l <= done; l++) if (C[l - 1] && Number.isFinite(C[l - 1][2]) && C[l]) { const d = C[l][2] - C[l - 1][2]; D.push(d);
+      if (Number.isFinite(C[l][0])) f1.push((C[l][0] - C[l - 1][2]) / d); if (Number.isFinite(C[l][1])) f2.push((C[l][1] - C[l - 1][2]) / d); }
+    const med = v => { const w = v.slice().sort((x, y) => x - y); return w.length ? w[w.length >> 1] : null; };
+    const P = med(D) || R.MED?.[2] || 90, F = [med(f1) ?? .33, med(f2) ?? .66, 1], A = C[1] && Number.isFinite(C[1][2]) ? C[1][2] : null, pts = [];
+    if (A != null) for (let l = 1; l < C.length; l++) if (C[l]) for (let k = 0; k < 3; k++) if (Number.isFinite(C[l][k])) pts.push([C[l][k], C[l][k] - (A + (l - 2 + F[k]) * P)]);
+    pts.sort((u, v) => u[0] - v[0]); gh = { key, pts, P, CR, G: A == null ? null : (l, k) => A + (l - 2 + F[k]) * P }; return gh; }
+  /* retard du leader sur le fantôme à l'instant t (interpolé ; avant/après : valeur la plus proche) */
+  const offAt = t => { const p = gh.pts; if (!p.length) return 0; if (t <= p[0][0]) return p[0][1]; if (t >= p[p.length - 1][0]) return p[p.length - 1][1];
+    let lo = 0, hi = p.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p[m][0] <= t) lo = m; else hi = m; }
+    const f = (t - p[lo][0]) / (p[hi][0] - p[lo][0] || 1); return p[lo][1] + (p[hi][1] - p[lo][1]) * f; };
+
   let pdots = {};
+  /* Courbe d'un pilote = son retard sur le fantôme à chaque ligne de chronométrage (fin de secteur, temps officiels),
+     reliées en ligne droite : aucun calcul d'écart OpenF1 (ceux-ci s'emmêlent quand le leader s'arrête).
+     Pendant un arrêt : coupure entre le dernier passage avant l'entrée des stands et le premier après la sortie ;
+     un point jaune à chacun de ces deux passages. */
   function history(R, s, t0, t1) {
-    const L = s.rows[0]; if (!L) return {}; const out = {}, step = Math.max(3, (t1 - t0) / 160); pdots = {};
-    const wins = n => (R.PIT[n] || []).map(p => ({ a: p.inn - PRE, b: p.out + POST })).filter(w => w.b >= t0 && w.a <= t1);
-    const refW = wins(L.n);
-    for (const r of s.rows) { const own = wins(r.n), all = r.n === L.n ? own : own.concat(refW), ts = [], a = [], dots = [];
-      for (let t = Math.max(0, t0); t <= t1 + .01; t += step) ts.push(t);
-      all.forEach(w => ts.push(w.a, w.b, (w.a + w.b) / 2)); ts.sort((u, v) => u - v);
-      const pt = t => { const g = F1.gapAt(R, r.n, t), gl = F1.gapAt(R, L.n, t); return typeof g === 'number' && typeof gl === 'number' ? [t, g - gl] : null; };
+    const out = {}, step = Math.max(3, (t1 - t0) / 160); pdots = {}; if (!gh.G) return out;
+    for (const r of s.rows) { const cr = (gh.CR[r.n] || []).map(([t, l, k]) => [t, t - gh.G(l, k)]), a = [], dots = [];
+      if (!cr.length) { out[r.n] = a; continue; }
+      const wins = (R.PIT[r.n] || []).map(p => { let i = cr.length - 1; while (i > 0 && cr[i][0] > p.inn) i--; let j = 0; while (j < cr.length - 1 && cr[j][0] < p.out) j++;
+        return cr[i][0] <= p.inn && cr[j][0] >= p.out ? { a: cr[i], b: cr[j] } : null; }).filter(Boolean);
+      const inPit = t => wins.some(w => t > w.a[0] && t < w.b[0]);
+      const val = t => { if (t < cr[0][0] || t > cr[cr.length - 1][0]) return null; let lo = 0, hi = cr.length - 1;
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cr[m][0] <= t) lo = m; else hi = m; }
+        const f = (t - cr[lo][0]) / (cr[hi][0] - cr[lo][0] || 1); return [t, cr[lo][1] + (cr[hi][1] - cr[lo][1]) * f]; };
+      const ts = []; for (let t = Math.max(0, t0); t <= t1 + .01; t += step) ts.push(t);
+      cr.forEach(c => { if (c[0] >= t0 && c[0] <= t1) ts.push(c[0]); }); wins.forEach(w => ts.push((w.a[0] + w.b[0]) / 2));
+      ts.sort((u, v) => u - v);
       for (const t of ts) { if (t < t0 - .01 || t > t1 + .01) continue;
-        if (all.some(w => t > w.a + .01 && t < w.b - .01)) { if (a.length && a[a.length - 1]) a.push(null); continue; }
-        const p = pt(t); a.push(p);
-        if (p && own.some(w => Math.abs(t - w.a) < .01 || Math.abs(t - w.b) < .01)) dots.push(p); }
-      out[r.n] = despike(a, step); pdots[r.n] = dots; }
+        if (inPit(t)) { if (a.length && a[a.length - 1]) a.push(null); continue; } a.push(val(t)); }
+      wins.forEach(w => [w.a, w.b].forEach(p => { if (p[0] >= t0 && p[0] <= t1) dots.push(p); }));
+      out[r.n] = a; pdots[r.n] = dots; }
     return out;
   }
 
@@ -128,26 +149,27 @@ export function GapsView(box, { onPick, onScrub } = {}) {
     /* fenêtre affichée : [t1 − WIN, t1], t1 = maintenant − décalage */
     const lapT = R.MED[Math.max(2, Math.min(R.N, s.lap))] || 90, sp = SPANS.find(v => v.id === span) || SPANS[1];
     WIN = sp.laps ? sp.laps * lapT : Math.max(60, T); maxPan = Math.max(0, T - WIN); panT = Math.min(panT, maxPan);
-    const t1 = T - panT, t0 = t1 - WIN, key = span + ':' + Math.round(t0) + ':' + s.rows[0]?.n;
+    const t1 = T - panT, t0 = t1 - WIN; ghost(R, T); const key = span + ':' + Math.round(t0) + ':' + gh.key, offNow = offAt(T);
     if (key !== histKey || slowTick) { hist = history(R, s, t0, t1); histKey = key; }
     /* au-dessus du leader : autant de place que l'écart le plus négatif de l'historique affiché ; l'écran ne saute pas quand ça change */
-    let gmin = 0; for (const r of rows) for (const p of hist[r.n] || []) if (p && p[1] < gmin) gmin = p[1];
+    let gmin = 0; for (const r of rows) { if (r.gapNum + offNow < gmin) gmin = r.gapNum + offNow; for (const p of hist[r.n] || []) if (p && p[1] < gmin) gmin = p[1]; }
     const nY0 = TOP + 36 + Math.max(0, -gmin) * PX; offY += nY0 - Y0; Y0 = nY0;
-    if (firstDraw) { offY = Y0 - TOP - 36; firstDraw = false; } /* au départ : le leader juste sous le bandeau */
     const y = g => Y0 + g * PX, x = t => 8 + (t - t0) / WIN * (AX - 16); secPerPx = WIN / (AX - 16);
     /* points à leur vrai écart (lissés) */
     const k = dt ? Math.min(1, dt * 6) : 1;
-    rows.forEach(r => { const t = y(r.gapNum); SM[r.n] = SM[r.n] == null || !dt ? t : SM[r.n] + (t - SM[r.n]) * k; });
+    rows.forEach(r => { const t = y(r.gapNum + offNow); SM[r.n] = SM[r.n] == null || !dt ? t : SM[r.n] + (t - SM[r.n]) * k; });
     /* cartes : centrées sur leur point si possible ; trop serrées, écartées le moins possible (régression isotone) */
     const S = CARD_H + GAP, blocks = [];
     rows.map((r, i) => SM[r.n] - i * S).forEach((v, i) => { blocks.push({ sum: v, n: 1, from: i });
       while (blocks.length > 1) { const b = blocks[blocks.length - 1], a = blocks[blocks.length - 2]; if (a.sum / a.n <= b.sum / b.n) break; a.sum += b.sum; a.n += b.n; blocks.pop(); } });
     const CY = []; blocks.forEach(b => { for (let j = 0; j < b.n; j++) CY[b.from + j] = b.sum / b.n + (b.from + j) * S; });
     const lift = Math.max(0, TOP + CARD_H / 2 + 4 - CY[0]); for (let i = 0; i < CY.length; i++) CY[i] += lift;
+    if (firstDraw) { offY = Math.max(0, Math.min(SM[rows[0].n], CY[0] - CARD_H / 2) - TOP - 8); firstDraw = false; } /* au départ : le leader et sa carte juste sous le bandeau */
     const H = Math.max(box.clientHeight, Math.max(SM[rows[rows.length - 1].n], CY[CY.length - 1]) + CARD_H);
     let o = '', hd = ''; /* hd = bandeau fixe en haut (choix de durée, numéros de tours) : ne défile pas */
     const st = stepFor(PX);
-    const g0 = -Math.floor((Y0 - TOP) / PX / st) * st;
+    /* graduation calée sur le leader à l'instant affiché : « +5 s » = 5 s derrière lui maintenant (les courbes, elles, ne bougent pas) */
+    const g0 = offNow - Math.floor((offNow * PX + Y0 - TOP) / PX / st) * st;
     for (let g = g0; y(g) < H; g += st) o += `<line x1="0" y1="${y(g)}" x2="${AX}" y2="${y(g)}" stroke="#eef0f2" stroke-width="1"/>`;
     /* repères : fin de chaque tour du leader dans la fenêtre (un tour sur n pour rester lisible) */
     { const Ln = s.rows[0].n, laps = []; for (let l = 1; l < (R.L[Ln]?.length || 0); l++) { const e = R.L[Ln][l]?.end; if (e != null && e >= t0 && e <= t1) laps.push([l, e]); }
@@ -177,7 +199,7 @@ export function GapsView(box, { onPick, onScrub } = {}) {
       ends.sort((a, b) => a.y - b.y); let prev = -1e9; ends.forEach(e => { e.ly = Math.max(e.y, prev + 12); prev = e.ly; });
       o += `<g opacity="${fold.toFixed(2)}">` + ends.map(e => `<text x="${AX + 6}" y="${(e.ly + 4).toFixed(1)}" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="${e.r.d.col}" stroke="#fff" stroke-width="3" paint-order="stroke"${sel != null && e.r.n !== sel ? ' opacity=".3"' : ''}>${esc(e.r.d.code)}</text>`).join('') + '</g>'; }
     /* valeurs de l'échelle, par-dessus les courbes */
-    for (let g = g0; y(g) < H; g += st) o += `<text x="${AX - 8}" y="${y(g) - 4}" text-anchor="end" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="#8a919b" stroke="#fff" stroke-width="3" paint-order="stroke">${g > 0 ? '+' + g + ' s' : g < 0 ? '−' + (-g) + ' s' : 'leader'}</text>`;
+    for (let g = g0; y(g) < H; g += st) o += `<text x="${AX - 8}" y="${y(g) - 4}" text-anchor="end" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" fill="#8a919b" stroke="#fff" stroke-width="3" paint-order="stroke">${(v => v > 0 ? '+' + v + ' s' : v < 0 ? '−' + (-v) + ' s' : 'leader')(Math.round(g - offNow))}</text>`;
     /* points : la voiture de devant par-dessus (effacés en plein écran) */
     if (fold < .95) o += `<g opacity="${(1 - fold).toFixed(2)}">`;
     if (fold < .95) rows.slice().reverse().forEach(r => { const yy = SM[r.n], c = r.d.col;
