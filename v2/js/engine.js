@@ -120,7 +120,7 @@ function paceNow(R, n, T) { const s = lastSectors(R, n, T, 3, true); return s.le
    - chacun comparé au MÊME secteur sur ses 5 tours précédents du même relais (médiane) — jamais au peloton ;
    - exclus : tour de sortie des stands et le suivant (pic des pneus neufs), tours d'arrêt, secteurs sous neutralisation ;
    - assurance : on ne conclut que si l'écart dépasse le bruit normal de CE pilote (2 × sa dispersion sur ces secteurs)
-     et si au moins 2 secteurs sur 3 vont dans le même sens. Seuils : souffre > +0,5 s/tour, attaque < −0,3 s/tour. Sinon « gère ». */
+     Verdict dès le premier secteur net (voir plus bas) : environ toutes les 30 s. */
 function selfState(R, n, T) {
   const a = R.L[n] || [], lastPit = (R.PIT[n] || []).filter(p => p.out <= T).pop(), from = Math.max(2, lastPit ? lastPit.lap + 3 : 2);
   const valid = l => { const x = a[l]; return x && x.st != null && !R.isPitLap(n, l) && !R.lapNeutral(n, l); };
@@ -134,11 +134,18 @@ function selfState(R, n, T) {
     for (let l = L0; l >= Math.max(from, L0 - 2) && !found; l--) { if (!a[l]) continue; const e = ends(l)[k]; if (e == null || e > T || !Number.isFinite(a[l].s[k])) continue; if (!valid(l)) return null; found = { l, k, x: a[l].s[k] }; }
     if (!found) return null;
     const ref = []; for (let j = found.l - 1; j >= from && ref.length < 5; j--) if (valid(j) && Number.isFinite(a[j].s[k])) ref.push(a[j].s[k]);
-    if (ref.length < 3) return null; const m = median(ref), mad = median(ref.map(v => Math.abs(v - m))); sec.push({ k, d: found.x - m, sd: 1.4826 * mad }); }
-  const v = sec.reduce((u, z) => u + z.d, 0), noise = Math.sqrt(sec.reduce((u, z) => u + z.sd * z.sd, 0)), sure = noise > 0 ? Math.abs(v) / noise : 9;
-  const up = sec.filter(z => z.d < -0.03).length, down = sec.filter(z => z.d > 0.03).length;
-  const word = v < -Math.max(0.3, 2 * noise) && up >= 2 ? 'attaque' : v > Math.max(0.5, 2 * noise) && down >= 2 ? 'souffre' : 'gère';
-  return { v, noise, sure, word, sectors: sec.map(z => z.d) };
+    if (ref.length < 3) return null; const m = median(ref), mad = median(ref.map(v => Math.abs(v - m))); sec.push({ k, d: found.x - m, sd: Math.max(.02, 1.4826 * mad), end: ends(found.l)[k] }); }
+  /* du plus récent au plus ancien : on conclut dès qu'une fenêtre (1, 2 ou 3 secteurs) est nette,
+     c.-à-d. au-delà de 2,5 × son bruit ET d'un seuil absolu (un secteur seul : 0,15 s en plus vite, 0,25 s en plus lent) */
+  sec.sort((p, q) => q.end - p.end);
+  const lapV = sec.reduce((u, z) => u + z.d, 0), lapNoise = Math.sqrt(sec.reduce((u, z) => u + z.sd * z.sd, 0));
+  const NAME = ['S1', 'S2', 'S3'];
+  for (let w = 1; w <= 3; w++) { const z = sec.slice(0, w), D = z.reduce((u, q) => u + q.d, 0), sd = Math.sqrt(z.reduce((u, q) => u + q.sd * q.sd, 0)) || .05;
+    const same = z.filter(q => Math.sign(q.d) === Math.sign(D) && Math.abs(q.d) > .03).length;
+    const fast = D < -Math.max(w === 3 ? .3 : .15 * w, 2.5 * sd), slow = D > Math.max(w === 3 ? .5 : .25 * w, 2.5 * sd);
+    if ((fast || slow) && same >= Math.min(w, 2))
+      return { v: lapV, noise: lapNoise, word: fast ? 'attaque' : 'souffre', since: w, d: D, where: w === 3 ? 'tour' : z.map(q => NAME[q.k]).join('+'), sectors: [0, 1, 2].map(k => sec.find(q => q.k === k).d) }; }
+  return { v: lapV, noise: lapNoise, word: 'gère', since: 3, d: lapV, where: 'tour', sectors: [0, 1, 2].map(k => sec.find(q => q.k === k).d) };
 }
 
 /* état complet de la course à T */
@@ -176,7 +183,8 @@ function state(R, T) {
         if (pts.length >= 10) { const n = pts.length, mx = pts.reduce((u, p) => u + p[0], 0) / n, my = pts.reduce((u, p) => u + p[1], 0) / n;
           let sxy = 0, sxx = 0; pts.forEach(p => { sxy += (p[0] - mx) * (p[1] - my); sxx += (p[0] - mx) ** 2; }); r.trend = sxy / sxx * lapT; } } } });
   /* ralenti à moins de 1,2 s de la voiture devant : il est bloqué (air sale, pas d'ouverture), pas forcément usé */
-  rows.forEach(r => { if (r.self?.word === 'souffre' && r.ahead && r.iv != null && r.iv < 1.2 && !r.ahead.inPit) { r.self.word = 'bloqué'; r.self.behind = r.ahead.d.code; } });
+  /* bloqué : il ralentit, collé à moins de 0,7 s de la voiture devant, et ne lui reprend rien (air sale, pas d'ouverture) */
+  rows.forEach(r => { if (r.self?.word === 'souffre' && r.ahead && r.iv != null && r.iv < 0.7 && !(r.trend < -0.1) && !r.ahead.inPit) { r.self.word = 'bloqué'; r.self.behind = r.ahead.d.code; } });
   const neu = R.neutralAt(T); R.pitLoss ??= measurePitLoss(R);
   const loss = neu && Number.isFinite(R.pitLoss.neutral) ? R.pitLoss.neutral : R.pitLoss.green;
   /* « s'il s'arrêtait maintenant » : place de ressortie */
@@ -223,7 +231,8 @@ function headlines(R, s, E) {
     H.push({ kind: 'pit', w: 88 - r.pos, n: r.n, text: `${c(r)} ressort ${nthFr(r.pos)}${ah ? ', ' + (r.iv != null ? f(r.iv) + ' s ' : '') + 'derrière ' + c(ah) : ''}`, sub: `${r.tyre ? NAMES[r.tyre.c] : ''} neufs${bh && bh.iv != null ? ' · ' + c(bh) + ' à ' + f(bh.iv) + ' s derrière' : ''}` }); });
   s.rows.forEach(r => { if (!r.ahead || r.iv == null || r.trend == null || r.inPit || r.ahead.inPit) return;
     if (r.iv < 3 && r.trend < -0.15) { const k = r.iv > 1 ? Math.ceil((r.iv - 1) / -r.trend) : 0;
-      H.push({ kind: 'duel', w: 70 - r.pos * 2, n: r.n, text: `${c(r)} revient sur ${c(r.ahead)} : ${f(-r.trend)} s/tour`, sub: `Écart ${f(r.iv)} s${k ? ' · sous la seconde dans ~' + k + ' tour' + (k > 1 ? 's' : '') : ' · à portée'}` }); } });
+      const why = r.self?.word === 'attaque' ? `${c(r)} attaque` : r.ahead.self?.word === 'souffre' ? `${c(r.ahead)} ralentit` : r.ahead.self?.word === 'bloqué' ? `${c(r.ahead)} est bloqué` : '';
+      H.push({ kind: 'duel', w: 70 - r.pos * 2, n: r.n, text: `${c(r)} revient sur ${c(r.ahead)} : ${f(-r.trend)} s/tour`, sub: `${why ? why + ' · ' : ''}Écart ${f(r.iv)} s${k ? ' · sous la seconde dans ~' + k + ' tour' + (k > 1 ? 's' : '') : ' · à portée'}` }); } });
   const fast = s.rows.filter(r => r.pace != null && !r.inPit).sort((a, b) => a.pace - b.pace)[0];
   if (fast && fast.pace < -0.3) H.push({ kind: 'fast', w: 40, n: fast.n, text: `${c(fast)} est le plus rapide en piste`, sub: `${f(-fast.pace)} s/tour plus vite que le peloton` });
   const hurt = s.rows.filter(r => r.self && r.self.word === 'souffre' && r.pos <= 10).sort((a, b) => b.self.v - a.self.v)[0];

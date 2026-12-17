@@ -121,7 +121,7 @@ export function GapsView(box, { onPick } = {}) {
       const l1 = r.inPit ? ['au stand', '#2f7cf6'] : r.afterNote ? [`pén. ${r.trackPos}e→${r.pos}e`, '#d81f26'] : r.pos === 1 ? ['leader', '#6a7280'] : r.iv != null ? [(up ? '▲ ' : '') + '+' + fr(r.iv) + ' s', up ? '#0f9d58' : '#111418'] : ['', '#111418'];
       const SW = { attaque: '#0f9d58', gère: '#6a7280', souffre: '#d81f26', bloqué: '#b26a00' };
       const l3 = s.neu ? ['neutralisé', '#9aa1aa'] : fin || !r.self ? (r.inPit || fin ? ['', '#9aa1aa'] : ['rythme : en attente', '#9aa1aa'])
-        : [r.self.word === 'bloqué' ? `bloqué derrière ${r.self.behind}` : `${r.self.word} ${r.self.v > 0 ? '+' : '−'}${fr(Math.abs(r.self.v))} s/t`, SW[r.self.word]];
+        : [r.self.word === 'bloqué' ? `bloqué derrière ${r.self.behind}` : r.self.where === 'tour' ? `${r.self.word} ${r.self.d > 0 ? '+' : '−'}${fr(Math.abs(r.self.d))} s/t` : `${r.self.word} ${r.self.where} ${r.self.d > 0 ? '+' : '−'}${fr(Math.abs(r.self.d), 2)} s`, SW[r.self.word]];
       const CODE = 70, tx = CX + CODE + 14, rh = h / 3;
       o += `<g data-n="${r.n}" style="cursor:pointer"${sel != null && r.n !== sel ? ' opacity=".45"' : ''}>`;
       o += `<rect x="${CX}" y="${top}" width="${CW}" height="${h}" rx="9" fill="#fff" stroke="${r.n === sel ? '#2f7cf6' : '#dfe2e6'}" stroke-width="${r.n === sel ? 2 : 1.2}"/>`;
