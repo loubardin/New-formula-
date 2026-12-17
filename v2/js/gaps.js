@@ -84,7 +84,7 @@ export function GapsView(box, { onPick, onScrub } = {}) {
      pas de trait vertical, mais un point jaune « stand » au début de l'arrêt et à la reprise de la courbe normale.
      Les bornes de chaque arrêt sont ajoutées aux instants échantillonnés : même avec un grand pas (vue « Course »), aucun arrêt n'est sauté. */
   /* ---------- voiture fantôme : référence stable des courbes ----------
-     Elle tourne à rythme constant P = médiane des tours du leader déjà bouclés hors neutralisations (recalée une fois par tour).
+     Elle tourne au rythme du moment de la tête de course (voir « pace » : médiane des 3 tours précédents) ; P = repli.
      Pendant une VSC, une voiture de sécurité ou un drapeau rouge, elle ralentit comme le leader : le tour neutralisé lui prend
      le temps réel du premier passage. Une neutralisation ne fait donc plus descendre tout le monde ; un arrêt au stand, si.
      Son temps de passage à chaque ligne (tour l, secteur k) : G = B[l−1] + F[k] × durée du tour l, B = fins de tour cumulées
@@ -105,7 +105,15 @@ export function GapsView(box, { onPick, onScrub } = {}) {
       if (Number.isFinite(C[l][0])) f1.push((C[l][0] - C[l - 1][2]) / d); if (Number.isFinite(C[l][1])) f2.push((C[l][1] - C[l - 1][2]) / d); }
     const med = v => { const w = v.slice().sort((x, y) => x - y); return w.length ? w[w.length >> 1] : null; };
     const P = med(D) || R.MED?.[2] || 90, F = [med(f1) ?? .33, med(f2) ?? .66, 1], A = C[1] && Number.isFinite(C[1][2]) ? C[1][2] : null, pts = [];
-    const dur = l => NL[l] && DL[l] ? DL[l] : P, B = [A - P, A]; for (let l = 2; l < C.length + 2; l++) B[l] = B[l - 1] + dur(l);
+    /* rythme du moment : pour chaque tour bouclé, médiane des tours propres (ni arrêt, ni neutralisation) des 5 premiers à passer la ligne ;
+       le fantôme du tour l prend la médiane des 3 tours précédents. Seuls des tours déjà finis servent : le passé n'est pas redessiné. */
+    const M = [];
+    for (let j = 2; j <= done; j++) { const fin = [];
+      for (const d of R.D) { const a = R.L[d.n]?.[j]; if (a && a.st != null && Number.isFinite(a.dur) && a.st + a.dur <= T) fin.push([a.st + a.dur, d.n, a.dur]); }
+      fin.sort((u, v) => u[0] - v[0]);
+      M[j] = med(fin.slice(0, 5).filter(([, n]) => !R.isPitLap(n, j) && !R.lapNeutral(n, j)).map(f => f[2])); }
+    const pace = l => med([l - 3, l - 2, l - 1].map(j => M[j]).filter(v => v != null)) ?? P;
+    const dur = l => NL[l] && DL[l] ? DL[l] : pace(l), B = [A - P, A]; for (let l = 2; l < C.length + 2; l++) B[l] = B[l - 1] + dur(l);
     /* tour neutralisé : le fantôme passe chaque ligne exactement comme le premier de la course (même retard qu'au début du tour) */
     const G = A == null ? null : (l, k) => l < 1 ? A : NL[l] && DL[l] && C[l] && Number.isFinite(C[l][k]) ? C[l][k] - (C[l - 1][2] - B[l - 1]) : B[l - 1] + F[k] * dur(l);
     if (A != null) for (let l = 1; l < C.length; l++) if (C[l]) for (let k = 0; k < 3; k++) if (Number.isFinite(C[l][k])) pts.push([C[l][k], C[l][k] - G(l, k)]);
