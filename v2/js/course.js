@@ -92,8 +92,8 @@ function listHTML(s, fin) {
   const row = r => { let x = '', cls = 'm';
     if (r.inPit) { x = 'au stand'; cls = 'b'; }
     else if (r.afterNote) { x = `pén. ${r.trackPos}e→${r.pos}e`; cls = 's'; }
-    else if (r.iv != null && r.pos > 1 && r.iv < 1.5) { const cl = r.trend != null && r.trend < -0.1; x = fr(r.iv) + (cl ? ' ▲' : ''); cls = cl ? 'g' : ''; }
-    else if (!s.neu && !fin && r.self && r.self.word !== 'gère') { x = r.self.word; cls = r.self.word === 'attaque' ? 'a' : r.self.word === 'bloqué' ? 'k' : 's'; }
+    else if (r.iv != null && r.pos > 1 && r.iv < 1.5) { const cl = r.trendSure && r.trend < -0.1; x = fr(r.iv) + (cl ? ' ▲' : ''); cls = cl ? 'g' : ''; }
+    else if (!s.neu && !fin && r.self && r.self.word !== 'au rythme') { x = r.self.word === 'plus rapide' ? 'plus vite' : 'plus lent'; cls = r.self.word === 'plus rapide' ? 'a' : 's'; }
     else if (r.pos > 1 && r.iv != null) x = '+' + fr(r.iv);
     const t = r.tyre ? `<i style="background:${TYRE[r.tyre.c]};${r.tyre.c === 'H' ? 'box-shadow:inset 0 0 0 1px #9aa1aa' : ''}">${r.tyre.c}</i>${r.tyre.age}` : '';
     return `<div class="r${r.inPit ? ' pit' : ''}${r.n === App.sel ? ' sel' : ''}" data-n="${r.n}"><span class="p">${r.pos}</span><span class="c${r.d.second ? ' s2' : ''}" style="border-color:${r.d.col}">${esc(r.d.code)}</span><span class="t">${t}</span><span class="x ${cls}">${x}</span></div>`; };

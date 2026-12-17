@@ -107,45 +107,15 @@ function gapAt(R, n, T) { const a = R.GS[n]; let i = lastAt(a, T); if (i == null
   if (typeof p[1] !== 'number') return p[1]; const q = a[i + 1]; if (q && typeof q[1] === 'number' && q[0] - p[0] < 12 && q[0] <= T + 12) {
     const f = Math.min(1, Math.max(0, (T - p[0]) / (q[0] - p[0]))); return p[1] + (q[1] - p[1]) * f; } return p[1]; }
 
-/* rythme : 3 derniers secteurs bouclés avant T, face à la médiane du peloton sur ces mêmes secteurs */
 function secEnds(R, n, l) { const a = R.L[n]?.[l]; if (!a || a.st == null) return null; let t = a.st; return a.s.map(x => Number.isFinite(x) ? (t += x) : null); }
-function lastSectors(R, n, T, count, skip) { const out = []; const lapsN = R.L[n]?.length || 0;
-  for (let l = lapsN - 1; l >= 2 && out.length < count; l--) { if (R.isPitLap(n, l) || R.lapNeutral(n, l)) { if (skip) continue; else break; }
-    const e = secEnds(R, n, l); if (!e) continue; for (let k = 2; k >= 0 && out.length < count; k--) { if (e[k] == null || e[k] > T) continue;
-      const x = R.L[n][l].s[k], m = R.medSec[l][k]; if (Number.isFinite(x) && Number.isFinite(m)) out.push({ l, k, d: x - m }); } }
-  return out; }
-function paceNow(R, n, T) { const s = lastSectors(R, n, T, 3, true); return s.length === 3 ? s.reduce((u, v) => u + v.d, 0) : null; }
-/* état face à lui-même, SECTEUR PAR SECTEUR, sur le dernier tour glissant (mis à jour à chaque fin de secteur, ~30 s) :
-   - les 3 derniers secteurs bouclés (S1, S2, S3 dans un ordre quelconque = un tour complet) ;
-   - chacun comparé au MÊME secteur sur ses 5 tours précédents du même relais (médiane) — jamais au peloton ;
-   - exclus : tour de sortie des stands et le suivant (pic des pneus neufs), tours d'arrêt, secteurs sous neutralisation ;
-   - assurance : on ne conclut que si l'écart dépasse le bruit normal de CE pilote (2 × sa dispersion sur ces secteurs)
-     Verdict dès le premier secteur net (voir plus bas) : environ toutes les 30 s. */
-function selfState(R, n, T) {
-  const a = R.L[n] || [], lastPit = (R.PIT[n] || []).filter(p => p.out <= T).pop(), from = Math.max(2, lastPit ? lastPit.lap + 3 : 2);
-  const valid = l => { const x = a[l]; return x && x.st != null && !R.isPitLap(n, l) && !R.lapNeutral(n, l); };
-  /* fin de chaque secteur, robuste à un secteur manquant (OpenF1 en oublie parfois un) */
-  const ends = l => { const x = a[l], [s1, s2, s3] = x.s, ok = Number.isFinite; const e3 = x.end, e2 = ok(s3) && e3 != null ? e3 - s3 : ok(s1) && ok(s2) ? x.st + s1 + s2 : null;
-    const e1 = ok(s1) ? x.st + s1 : ok(s2) && e2 != null ? e2 - s2 : null; return [e1, e2, e3]; };
-  /* pour chacun des 3 secteurs : sa dernière valeur bouclée (au plus 2 tours en arrière) = le dernier tour glissant */
-  const cur = l0 => { let l = a.length - 1; while (l >= 1 && !(a[l]?.st != null && a[l].st <= T)) l--; return l; };
-  const L0 = cur(), sec = [];
-  for (let k = 0; k < 3; k++) { let found = null;
-    for (let l = L0; l >= Math.max(from, L0 - 2) && !found; l--) { if (!a[l]) continue; const e = ends(l)[k]; if (e == null || e > T || !Number.isFinite(a[l].s[k])) continue; if (!valid(l)) return null; found = { l, k, x: a[l].s[k] }; }
-    if (!found) return null;
-    const ref = []; for (let j = found.l - 1; j >= from && ref.length < 5; j--) if (valid(j) && Number.isFinite(a[j].s[k])) ref.push(a[j].s[k]);
-    if (ref.length < 3) return null; const m = median(ref), mad = median(ref.map(v => Math.abs(v - m))); sec.push({ k, d: found.x - m, sd: Math.max(.02, 1.4826 * mad), end: ends(found.l)[k] }); }
-  /* du plus récent au plus ancien : on conclut dès qu'une fenêtre (1, 2 ou 3 secteurs) est nette,
-     c.-à-d. au-delà de 2,5 × son bruit ET d'un seuil absolu (un secteur seul : 0,15 s en plus vite, 0,25 s en plus lent) */
-  sec.sort((p, q) => q.end - p.end);
-  const lapV = sec.reduce((u, z) => u + z.d, 0), lapNoise = Math.sqrt(sec.reduce((u, z) => u + z.sd * z.sd, 0));
-  const NAME = ['S1', 'S2', 'S3'];
-  for (let w = 1; w <= 3; w++) { const z = sec.slice(0, w), D = z.reduce((u, q) => u + q.d, 0), sd = Math.sqrt(z.reduce((u, q) => u + q.sd * q.sd, 0)) || .05;
-    const same = z.filter(q => Math.sign(q.d) === Math.sign(D) && Math.abs(q.d) > .03).length;
-    const fast = D < -Math.max(w === 3 ? .3 : .15 * w, 2.5 * sd), slow = D > Math.max(w === 3 ? .5 : .25 * w, 2.5 * sd);
-    if ((fast || slow) && same >= Math.min(w, 2))
-      return { v: lapV, noise: lapNoise, word: fast ? 'attaque' : 'souffre', since: w, d: D, where: w === 3 ? 'tour' : z.map(q => NAME[q.k]).join('+'), sectors: [0, 1, 2].map(k => sec.find(q => q.k === k).d) }; }
-  return { v: lapV, noise: lapNoise, word: 'gère', since: 3, d: lapV, where: 'tour', sectors: [0, 1, 2].map(k => sec.find(q => q.k === k).d) };
+
+/* gain des pneus neufs, mesuré sur les arrêts déjà faits : 2 premiers tours lancés du nouveau relais − 3 derniers de l'ancien */
+function freshGain(R, T) {
+  if (!R._fg) { R._fg = []; const ok = (n, l) => { const x = R.L[n]?.[l]; return x && Number.isFinite(x.dur) && l >= 2 && !R.isPitLap(n, l) && !R.lapNeutral(n, l); };
+    R.D.forEach(d => (R.PIT[d.n] || []).forEach(p => { const old = [], nw = []; for (let l = p.lap - 3; l < p.lap; l++) if (ok(d.n, l)) old.push(R.L[d.n][l].dur);
+      for (let l = p.lap + 2; l <= p.lap + 3; l++) if (ok(d.n, l)) nw.push(R.L[d.n][l].dur);
+      if (old.length >= 2 && nw.length >= 2) R._fg.push({ at: R.L[d.n][p.lap + 3]?.end ?? Infinity, g: median(nw) - median(old) }); })); }
+  const known = R._fg.filter(x => x.at <= T); return known.length >= 3 ? { g: median(known.map(x => x.g)), n: known.length } : null;
 }
 
 /* état complet de la course à T */
@@ -159,9 +129,7 @@ function state(R, T) {
     const out = !!res?.dnf && done >= Math.max(0, totalLaps) && T > (totalLaps > 0 ? R.end(d.n, totalLaps) ?? 0 : 0) + 120;
     return { d, n: d.n, done, lap, pos, gap: gapAt(R, d.n, T), pits: pits.length, inPit, tyre: st ? { c: st.c, age: st.age0 + (lap - st.from) } : null,
       mustStop: used.size < 2 && !R.NEU.some(z => z.type === 'RED'), out, fresh: pits.length && lap <= pits[pits.length - 1].lap + 2,
-      pace: paceNow(R, d.n, T), self: selfState(R, d.n, T) }; }).filter(r => !r.out && r.pos != null);
-  /* juste après un arrêt, l'état face à soi-même compare des pneus neufs à des pneus usés : suspendu 2 tours */
-  rows.forEach(r => { if (r.fresh || r.inPit) r.self = null; });
+      pace: R.M ? R.M.pace(d.n, T) : null, wear: R.M ? R.M.wear(d.n, T) : null }; }).filter(r => !r.out && r.pos != null);
   /* ordre : écart au leader (le flux /position est en retard pendant les arrêts) ; voitures à un tour et plus ensuite, par place officielle */
   const key = r => typeof r.gap === 'number' ? r.gap : (r.pos === 1 ? 0 : 1e6 + r.pos);
   rows.sort((a, b) => key(a) - key(b) || a.pos - b.pos); rows.forEach((r, i) => r.pos = i + 1);
@@ -174,22 +142,40 @@ function state(R, T) {
   const leader = rows[0];
   rows.forEach((r, i) => { r.gapNum = typeof r.gap === 'number' ? r.gap : null; if (i === 0) r.gapNum = 0;
     const ah = rows[i - 1]; r.ahead = ah || null; r.iv = ah && r.gapNum != null && ah.gapNum != null ? r.gapNum - ah.gapNum : null;
-    /* tendance : écart avec la voiture devant, mesuré toutes les 5 s sur le dernier tour (≈ 90 s), pente convertie en s/tour.
-       Mis à jour en continu. Rien si l'un des deux est passé au stand ou si la course était neutralisée dans la fenêtre. */
-    r.trend = null; if (ah) { const lapT = R.MED[Math.max(2, Math.min(R.N, r.lap))] || 90, t0 = T - lapT, pts = [];
-      const pitIn = n => (R.PIT[n] || []).some(p => p.out > t0 - 20 && p.inn < T);
-      if (!pitIn(r.n) && !pitIn(ah.n) && !R.NEU.some(z => z.b > t0 && z.a < T) && t0 > 0) {
-        for (let t = t0; t <= T; t += 5) { const g1 = gapAt(R, r.n, t), g0 = gapAt(R, ah.n, t); if (typeof g1 === 'number' && typeof g0 === 'number') pts.push([t, g1 - g0]); }
-        if (pts.length >= 10) { const n = pts.length, mx = pts.reduce((u, p) => u + p[0], 0) / n, my = pts.reduce((u, p) => u + p[1], 0) / n;
-          let sxy = 0, sxx = 0; pts.forEach(p => { sxy += (p[0] - mx) * (p[1] - my); sxx += (p[0] - mx) ** 2; }); r.trend = sxy / sxx * lapT; } } } });
-  /* ralenti à moins de 1,2 s de la voiture devant : il est bloqué (air sale, pas d'ouverture), pas forcément usé */
-  /* bloqué : il ralentit, collé à moins de 0,7 s de la voiture devant, et ne lui reprend rien (air sale, pas d'ouverture) */
-  rows.forEach(r => { if (r.self?.word === 'souffre' && r.ahead && r.iv != null && r.iv < 0.7 && !(r.trend < -0.1) && !r.ahead.inPit) { r.self.word = 'bloqué'; r.self.behind = r.ahead.d.code; } });
+    /* duel : ce que B reprend (−) ou perd (+) par tour sur A. Combinaison validée sur la 2e moitié d'Abu Dhabi
+       (erreur à 3 tours 0,73 s contre 0,89 s pour « écart constant ») : 0,4 × pente de l'écart aux 9 dernières lignes de secteur
+       + 0,2 × différence de rythme estimé (modèle). Annoncé seulement si la pente est nette (> 2 erreurs-types) et de même sens que le rythme. */
+    r.trend = null; r.duel = null;
+    if (ah && R.M) { const du = R.M.duel(r.n, ah.n, T, R.M.P.LINES); r.duel = du;
+      if (du?.rate != null) { const pB = r.pace, pA = ah.pace, dp = pB?.ready && pA?.ready ? pB.lapNow - pA.lapNow : null;
+        r.trend = dp != null ? R.M.P.W_RATE * du.rate + R.M.P.W_PACE * dp : (R.M.P.W_RATE + R.M.P.W_PACE) * du.rate;
+        r.trendSure = Math.abs(du.rate) > 2 * du.rateSE && (dp == null || Math.sign(dp) === Math.sign(du.rate)); } } });
+  /* rythme de chacun : faits (écart au rythme prévu de son relais, avec la certitude) + cause probable */
+  rows.forEach((r, i) => { const p = r.pace; r.self = null; if (!p?.ready || r.inPit) return;
+    const word = p.pFaster > R.M.P.SURE ? 'plus rapide' : p.pSlower > R.M.P.SURE ? 'plus lent' : 'au rythme';
+    let cause = '';
+    if (word === 'plus lent') { const behind = rows[i + 1];
+      if (r.duel && r.duel.gap < 1.0) cause = 'air sale';
+      else if (r.wear?.drop > 0.08) cause = 'décroche';
+      else if (p.incidents) cause = 'incident';
+      else if (!behind || behind.iv == null || behind.iv > 2) cause = 'ralentit seul'; }
+    r.self = { word, v: p.u, prob: word === 'plus rapide' ? p.pFaster : word === 'plus lent' ? p.pSlower : 1 - p.pFaster - p.pSlower, cause }; });
   const neu = R.neutralAt(T); R.pitLoss ??= measurePitLoss(R);
   const loss = neu && Number.isFinite(R.pitLoss.neutral) ? R.pitLoss.neutral : R.pitLoss.green;
   /* « s'il s'arrêtait maintenant » : place de ressortie */
   rows.forEach(r => { if (r.gapNum == null || r.inPit) return; const g = r.gapNum + loss; let p = 1; rows.forEach(o => { if (o !== r && o.gapNum != null && o.gapNum < g) p++; }); r.rejoin = p; });
-  return { T, rows, leader, lap: leader ? Math.min(R.N, leader.done + 1) : 1, neu, loss };
+  /* undercut : s'il s'arrête maintenant et que la voiture devant reste un tour de plus en pneus usés.
+     Gain d'un tour en pneus neufs = mesuré sur les arrêts déjà faits dans CETTE course (≥ 3), sinon pas d'estimation. */
+  const fg = freshGain(R, T), over = T >= flagAt;
+  if (over || neu) rows.forEach(r => { r.trendSure = false; }); /* neutralisation ou course finie : pas de tendance de duel */
+  /* gain d'un tour en pneus neufs : mesuré sur les arrêts de cette course (≥ 3), sinon estimé par l'usure déjà accumulée
+     par le pilote (dérive de son relais × âge des pneus, au moins 0,3 s) — indiqué comme tel */
+  const lapsLeft = R.N - (leader ? leader.done : 0);
+  if (!neu && !over && lapsLeft > 10) rows.forEach(r => { const a = r.ahead; if (!a || r.iv == null || r.iv > 3 || r.inPit || a.inPit || !r.pace?.ready || !a.pace?.ready) return;
+    const ageB = r.tyre?.age ?? 0, ageA = a.tyre?.age ?? 0; if (ageB < 8 || ageA < 8 || !(r.mustStop || ageB >= 12)) return;
+    const g = fg ? fg.g : -Math.max(0.3, (r.wear?.b ?? 0.05) * (ageB - 2)), src = fg ? `${fg.n} arrêts mesurés` : 'usure de ses pneus';
+    const adv = a.pace.lapNow - (r.pace.lapNow + g); r.undercut = { adv, margin: adv - r.iv, src }; });
+  return { T, rows, leader, lap: leader ? Math.min(R.N, leader.done + 1) : 1, neu, loss, freshGain: fg };
 }
 
 /* faits marquants, chacun à son heure */
@@ -229,20 +215,31 @@ function headlines(R, s, E) {
   E.filter(e => e.kind === 'pit' && e.at <= T && T - e.at < 75).forEach(e => { const r = s.rows.find(x => x.n === e.n); if (!r) return;
     const ah = r.ahead, bh = s.rows[s.rows.indexOf(r) + 1];
     H.push({ kind: 'pit', w: 88 - r.pos, n: r.n, text: `${c(r)} ressort ${nthFr(r.pos)}${ah ? ', ' + (r.iv != null ? f(r.iv) + ' s ' : '') + 'derrière ' + c(ah) : ''}`, sub: `${r.tyre ? NAMES[r.tyre.c] : ''} neufs${bh && bh.iv != null ? ' · ' + c(bh) + ' à ' + f(bh.iv) + ' s derrière' : ''}` }); });
-  s.rows.forEach(r => { if (!r.ahead || r.iv == null || r.trend == null || r.inPit || r.ahead.inPit) return;
+  const done = fin && T >= fin.at; if (done) return H.sort((a, b) => b.w - a.w);
+  /* duels : seulement si la pente est nette (> 2 erreurs-types) ; la cause vient du rythme de chacun */
+  s.rows.forEach(r => { if (!r.ahead || r.iv == null || r.trend == null || !r.trendSure || r.inPit || r.ahead.inPit) return;
     if (r.iv < 3 && r.trend < -0.15) { const k = r.iv > 1 ? Math.ceil((r.iv - 1) / -r.trend) : 0;
-      const why = r.self?.word === 'attaque' ? `${c(r)} attaque` : r.ahead.self?.word === 'souffre' ? `${c(r.ahead)} ralentit` : r.ahead.self?.word === 'bloqué' ? `${c(r.ahead)} est bloqué` : '';
-      H.push({ kind: 'duel', w: 70 - r.pos * 2, n: r.n, text: `${c(r)} revient sur ${c(r.ahead)} : ${f(-r.trend)} s/tour`, sub: `${why ? why + ' · ' : ''}Écart ${f(r.iv)} s${k ? ' · sous la seconde dans ~' + k + ' tour' + (k > 1 ? 's' : '') : ' · à portée'}` }); } });
-  const fast = s.rows.filter(r => r.pace != null && !r.inPit).sort((a, b) => a.pace - b.pace)[0];
-  if (fast && fast.pace < -0.3) H.push({ kind: 'fast', w: 40, n: fast.n, text: `${c(fast)} est le plus rapide en piste`, sub: `${f(-fast.pace)} s/tour plus vite que le peloton` });
-  const hurt = s.rows.filter(r => r.self && r.self.word === 'souffre' && r.pos <= 10).sort((a, b) => b.self.v - a.self.v)[0];
-  if (hurt) H.push({ kind: 'hurt', w: 35, n: hurt.n, text: `${c(hurt)} perd ${f(hurt.self.v)} s/tour sur son propre rythme`, sub: `${hurt.tyre ? NAMES[hurt.tyre.c] + ' de ' + hurt.tyre.age + ' tours' : ''}` });
+      const why = r.self?.word === 'plus rapide' ? `${c(r)} plus rapide que prévu` : r.ahead.self?.word === 'plus lent' ? `${c(r.ahead)} plus lent que prévu${r.ahead.self.cause ? ' (' + r.ahead.self.cause + ')' : ''}` : '';
+      H.push({ kind: 'duel', w: 70 - r.pos * 2, n: r.n, text: `${c(r)} reprend ${f(-r.trend)} s/tour à ${c(r.ahead)}`, sub: `${why ? why + ' · ' : ''}écart ${f(r.iv)} s${k ? ' · sous la seconde dans ~' + k + ' tour' + (k > 1 ? 's' : '') : ' · à portée'}` }); } });
+  /* rythme : le plus rapide en piste en ce moment (rythme estimé du tour, pas un seul tour chanceux) */
+  const ready = s.rows.filter(r => r.pace?.ready && !r.inPit).sort((a, b) => a.pace.lapNow - b.pace.lapNow);
+  if (ready.length > 3) { const [a, b] = ready; if (b.pace.lapNow - a.pace.lapNow > 0.2) H.push({ kind: 'fast', w: 40, n: a.n, text: `${c(a)} est le plus rapide en piste`, sub: `rythme ${lapClock(a.pace.lapNow)} · ${f(b.pace.lapNow - a.pace.lapNow)} s/tour de mieux que ${c(b)}` }); }
+  /* plus lent que prévu (top 10), avec la cause probable */
+  const slow = s.rows.filter(r => r.self?.word === 'plus lent' && r.pos <= 10).sort((a, b) => b.self.v - a.self.v)[0];
+  if (slow) H.push({ kind: 'hurt', w: 35, n: slow.n, text: `${c(slow)} plus lent que prévu : +${f(slow.self.v)} s/tour`, sub: `${slow.self.cause ? 'cause probable : ' + slow.self.cause + ' · ' : ''}${slow.tyre ? NAMES[slow.tyre.c] + ' de ' + slow.tyre.age + ' tours' : ''}` });
+  /* décrochage des pneus */
+  const drop = s.rows.filter(r => r.wear?.drop > 0.08 && r.pos <= 10 && !r.inPit).sort((a, b) => b.wear.drop - a.wear.drop)[0];
+  if (drop) H.push({ kind: 'hurt', w: 30, n: drop.n, text: `${c(drop)} : les pneus décrochent`, sub: `perd ${f(drop.wear.recent, 2)} s/tour sur 5 tours (relais : ${f(drop.wear.b, 2)}) · ${drop.tyre ? NAMES[drop.tyre.c] + ' de ' + drop.tyre.age + ' tours' : ''}` });
+  /* undercut possible */
+  const uc = s.rows.filter(r => r.undercut?.margin > 0.3).sort((a, b) => b.undercut.margin - a.undercut.margin)[0];
+  if (uc) H.push({ kind: 'strat', w: 45, n: uc.n, text: `Undercut possible : ${c(uc)} sur ${c(uc.ahead)}`, sub: `écart ${f(uc.iv)} s · un tour en pneus neufs lui ferait gagner ≈${f(uc.undercut.adv)} s (estimation : ${uc.undercut.src})` });
   return H.sort((a, b) => b.w - a.w);
 }
+const lapClock = x => { const m = Math.floor(x / 60), r = x - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1).replace('.', ','); };
 const lapOf = (R, n, t) => { const a = R.L[n] || []; for (let l = 1; l < a.length; l++) if (a[l]?.end != null && a[l].end >= t) return l; return a.length - 1; };
 const NAMES = { S: 'Tendres', M: 'Mediums', H: 'Durs', I: 'Intermédiaires', W: 'Pluie', '?': '?' };
 const nthFr = p => p === 1 ? '1er' : p + 'e';
 const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 
-export const F1 = { build, state, events, headlines, gapAt, paceNow, selfState, measurePitLoss, lapOf, median, NAMES, nthFr, clock };
+export const F1 = { build, state, events, headlines, gapAt, measurePitLoss, lapOf, median, NAMES, nthFr, clock };
 export default F1;
