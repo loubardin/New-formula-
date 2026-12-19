@@ -83,6 +83,9 @@ function build(src, sk) {
 
   return { sk, t0, D, byN, L, N, end, ST, PIT, NEU, neutralAt, lapNeutral, PS, GS, result, grid, radios, MED, medSec, isPitLap,
     rc: rcRaw.map(x => ({ at: S(x.date), lap: x.lap_number, msg: (x.message || '').toUpperCase() })).sort((a, b) => a.at - b.at),
+    /* météo (chaque minute) et dépassements officiels d'OpenF1, s'ils ont été chargés */
+    weather: (src.weather || []).map(w => ({ at: S(w.date), rain: +w.rainfall || 0, track: w.track_temperature, air: w.air_temperature })).sort((a, b) => a.at - b.at),
+    overtakes: (src.overtakes || []).map(o => ({ at: S(o.date), by: o.overtaking_driver_number, on: o.overtaken_driver_number, pos: o.position })).sort((a, b) => a.at - b.at),
     TEND: Math.max(...D.map(d => end(d.n, L[d.n]?.length - 1) || 0)) };
 }
 

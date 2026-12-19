@@ -5,7 +5,7 @@
 import zlib from 'zlib'; import fs from 'fs';
 import F1 from '../js/engine.js'; import { predict } from '../js/predict.js'; import { trends } from '../js/trends.js';
 const file = JSON.parse(zlib.gunzipSync(fs.readFileSync(process.argv[2]))), a = file.api, sk = file.sk, g = k => a[k + '?session_key=' + sk] || [];
-const R = F1.build({ drivers: g('drivers'), laps: g('laps'), intervals: g('intervals'), position: g('position'), stints: g('stints'), pit: g('pit'), race_control: g('race_control'), session_result: g('session_result'), team_radio: [], grid: [] }, sk);
+const R = F1.build({ drivers: g('drivers'), laps: g('laps'), intervals: g('intervals'), position: g('position'), stints: g('stints'), pit: g('pit'), race_control: g('race_control'), session_result: g('session_result'), team_radio: [], grid: [], weather: g('weather'), overtakes: g('overtakes') }, sk);
 const OPT = process.argv[3] ? JSON.parse(process.argv[3]) : {};
 const code = n => R.byN[n]?.code ?? n, fin = {}; Object.values(R.result).forEach(o => { if (o.position) fin[o.driver_number] = o.position; });
 const winner = +Object.keys(fin).find(n => fin[n] === 1);

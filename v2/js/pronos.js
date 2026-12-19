@@ -5,6 +5,7 @@
    Un calcul par tour du leader (au passage de la ligne + 1 s), mis en mémoire ; l'historique se remplit en tâche de fond. */
 import { predict } from './predict.js';
 import { trends } from './trends.js';
+import { NEUTRAL } from './stats.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pc = p => p >= 0.995 ? '> 99 %' : p < 0.005 ? '< 1 %' : Math.round(p * 100) + ' %';
@@ -119,6 +120,7 @@ export function PronosView(box) {
     const P = out.p, F = out.f;
     return `<div class="pr">
       <div class="pr-h"><b>Pronos</b><span>tour ${L} / ${P.N} · mesuré dans la course</span></div>
+      ${(() => { const w = (R.weather || []).filter(x => x.at <= lapEnd(R, L) + 1).pop(); return w ? `<p class="pr-note">Piste ${fr(w.track, 0)} °C · air ${fr(w.air, 0)} °C · ${w.rain > 0 ? '<b>pluie</b>' : 'sec'}</p>` : ''; })()}
       ${alerts(R, P, F)}
       ${winBlock(R, P, L)}
       ${factsBlock(R, F, P.N)}
@@ -127,14 +129,14 @@ export function PronosView(box) {
         <ul><li>Rythme : pente de chaque pneu mesurée sur les relais déjà courus ; écart entre pneus mesuré sur les arrêts (juste avant / juste après) ;
           niveau de chaque pilote sur ses 3 derniers tours propres.</li>
           <li>Arrêts : moment tiré parmi les relais déjà terminés sur le même pneu ; règle des 2 types de pneus ; perte au stand mesurée.</li>
-          <li>Dépassements : fréquence mesurée dans la course (passages / tours à moins d'1 s)${P.pass?.p != null ? ` : ${Math.round(P.pass.p * 100)} % par tour sur ${P.pass.near} tours` : ''}.</li>
+          <li>Dépassements : fréquence mesurée dans la course (dépassements officiels d'OpenF1 / tours à moins d'1 s)${P.pass?.p != null ? ` : ${Math.round(P.pass.p * 100)} % par tour sur ${P.pass.near} tours` : ''}.</li>
           <li>Perte de rythme : 2 ou 3 secteurs de suite plus lents que ses 5 tours précédents (+ usure mesurée), chacun au-delà de la dispersion normale, au total > 0,3 s ; ou le même secteur 2-3 tours de suite ; à moins d'1 s d'une autre voiture, le coût moyen d'une bagarre (mesuré dans la course) est déduit. La perte est gardée jusqu'à l'arrêt.</li>
           <li>Pénalités : lues dans les messages officiels de la direction de course ; à purger = ajoutées au temps final.</li>
-          <li>Pas de voiture de sécurité ni d'abandon dans la simulation : s'il en arrive un, le % repart de la nouvelle situation au tour suivant.</li></ul>
-        <p>Replays testés : Abu Dhabi, Qatar, Las Vegas. Abu Dhabi : % à partir du tour 18 ; meilleur que « l'ordre actuel ne bouge plus »
-          (vainqueur 1,37 contre 1,95 ; place finale 1,3 contre 1,5). Victoire de Verstappen vue à 33-36 % aux tours 18-19, puis ≤ 23 % jusqu'au tour 56 :
-          la perte de rythme de Norris est signalée dès la fin du tour 52 (2 secteurs) ; sur toute la course, 44 % des pertes signalées durent (contre 21 % au hasard).
-          Rattrapages : 70 % des contacts annoncés arrivent, à 1 tour près en médiane.</p>
+          <li>Voitures de sécurité, VSC et abandons : fréquence, durée, lenteur, regroupement du peloton et perte au stand réduite mesurés sur ${NEUTRAL.races} courses OpenF1 (2023-2026) :
+            voiture de sécurité ${fr(NEUTRAL.scPerLap * 100, 1)} % par tour, VSC ${fr(NEUTRAL.vscPerLap * 100, 1)} %, abandon ${fr(NEUTRAL.dnfPerCarLap * 100, 2)} % par voiture et par tour.</li>
+          <li>Pluie (météo OpenF1) : pas de %, les rythmes mesurés sur le sec ne valent plus.</li></ul>
+        <p>Test sur les 23 courses 2026 rejouées : vainqueur 0,38 contre 0,55 pour « l'ordre actuel ne bouge plus », podium 0,049 contre 0,062
+          (meilleur dans 18 courses sur 22) ; place finale 1,5 contre 1,4 (pas meilleur). Les échecs viennent surtout des incidents (abandon du leader, voiture de sécurité au mauvais moment).</p>
       </details></div>`;
   }
   return { draw };
