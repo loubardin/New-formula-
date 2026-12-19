@@ -152,7 +152,7 @@ function fitPace(R, T, cars, P) {
 function stints(R, T, cars) {
   const done = { S: [], M: [], H: [] }, longest = { S: 0, M: 0, H: 0 };
   for (const d of R.D) { const sts = R.ST[d.n] || [], pits = (R.PIT[d.n] || []).filter(p => p.out <= T);
-    sts.forEach((s, i) => { const nx = sts[i + 1]; if (!nx || !DRY.includes(s.c) || !pits.some(p => p.lap === nx.from - 1)) return;
+    sts.forEach((s, i) => { const nx = sts[i + 1]; if (!nx || !DRY.includes(s.c) || !pits.some(p => p.lap === nx.from - 1 || p.lap === nx.from)) return;
       const len = s.age0 + (nx.from - s.from); done[s.c].push(len); longest[s.c] = Math.max(longest[s.c], len); }); }
   cars.forEach(c => { if (DRY.includes(c.c)) longest[c.c] = Math.max(longest[c.c], c.age0 + (c.done - c.from + 1)); });
   return { done, longest };

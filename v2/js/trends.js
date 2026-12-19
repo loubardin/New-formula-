@@ -40,7 +40,7 @@ export function trends(R, T, P = TP) {
   /* ---- 2) arrêts ---- */
   const longest = { S: null, M: null, H: null }; /* plus long relais terminé par un arrêt avant T, par pneu */
   for (const d of R.D) { const sts = R.ST[d.n] || [], pits = (R.PIT[d.n] || []).filter(p => p.out <= T);
-    sts.forEach((s, i) => { const nx = sts[i + 1]; if (!nx || !DRY.includes(s.c) || !pits.some(p => p.lap === nx.from - 1)) return;
+    sts.forEach((s, i) => { const nx = sts[i + 1]; if (!nx || !DRY.includes(s.c) || !pits.some(p => p.lap === nx.from - 1 || p.lap === nx.from)) return;
       const len = s.age0 + (nx.from - s.from); if (!longest[s.c] || len > longest[s.c].len) longest[s.c] = { len, n: d.n, laps: nx.from - s.from }; }); }
   R.pitLoss ??= F1.measurePitLoss(R);
   const nStops = Object.values(R.PIT).flat().filter(p => p.out <= T && !R.lapNeutral?.(0, p.lap)).length;

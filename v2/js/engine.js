@@ -77,7 +77,7 @@ function build(src, sk) {
   const radios = radRaw.map(r => ({ n: r.driver_number, at: S(r.date), url: r.recording_url })).filter(r => r.at > -60);
 
   /* temps de référence par tour (médiane du peloton, tours d'arrêt exclus) */
-  const isPitLap = (n, l) => (PIT[n] || []).some(p => p.lap === l || p.lap + 1 === l);
+  const isPitLap = (n, l) => (PIT[n] || []).some(p => Math.abs(p.lap - l) <= 1); /* le numéro de tour de l'arrêt varie selon les courses dans OpenF1 : tour d'avant, du stand et d'après écartés */
   const MED = []; for (let l = 1; l <= N; l++) MED[l] = median(D.map(d => isPitLap(d.n, l) ? NaN : L[d.n]?.[l]?.dur));
   const medSec = []; for (let l = 1; l <= N; l++) { medSec[l] = [0, 1, 2].map(k => median(D.map(d => isPitLap(d.n, l) ? NaN : L[d.n]?.[l]?.s?.[k]))); }
 
