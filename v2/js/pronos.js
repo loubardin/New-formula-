@@ -93,7 +93,7 @@ export function PronosView(box) {
   /* signalements : décrochages mesurés, pénalités à purger, enquêtes en cours (messages officiels) */
   function alerts(R, P, F) {
     const li = [], drop = P.model?.drop || {}, pen = F?.pen || { time: {}, drive: {}, inv: {} };
-    for (const n in drop) li.push(`<li class="a-drop"><b>${code(R, +n)}</b> décroche<small>+${fr(drop[n].loss, 2)} s sur ses 3 derniers tours, au-delà de l'usure mesurée des ${esc(NAME[drop[n].c] || drop[n].c)} · prolongé dans la simulation jusqu'à son arrêt</small></li>`);
+    for (const n in drop) li.push(`<li class="a-drop"><b>${code(R, +n)}</b> perd du rythme<small>+${fr(drop[n].loss, 2)} s ${drop[n].kind === 'même' ? `dans le secteur ${drop[n].to.slice(-1)} sur ${drop[n].m} tours de suite` : `sur ${drop[n].m} secteurs de suite`} (${drop[n].from} → ${drop[n].to})${drop[n].fights ? ', bagarre déduite' : ''}, au-delà de l'usure mesurée des ${esc(NAME[drop[n].c] || drop[n].c)} · ${fr(drop[n].perLap, 2)} s/tour gardés dans la simulation jusqu'à son arrêt</small></li>`);
     for (const n in pen.time) if (pen.time[n]) li.push(`<li class="a-pen"><b>${code(R, +n)}</b> pénalité de ${pen.time[n]} s à purger<small>ajoutée à son temps final dans la simulation</small></li>`);
     for (const n in pen.drive) if (pen.drive[n]) li.push(`<li class="a-pen"><b>${code(R, +n)}</b> passage par les stands à faire<small>compté comme une perte au stand</small></li>`);
     for (const n in pen.inv) li.push(`<li class="a-inv"><b>${code(R, +n)}</b> ${pen.inv[n].after ? 'enquête après la course' : 'sous enquête'}<small>${esc(pen.inv[n].what.toLowerCase())} · pas compté tant que rien n'est décidé</small></li>`);
@@ -113,12 +113,12 @@ export function PronosView(box) {
           niveau de chaque pilote sur ses 3 derniers tours propres.</li>
           <li>Arrêts : moment tiré parmi les relais déjà terminés sur le même pneu ; règle des 2 types de pneus ; perte au stand mesurée.</li>
           <li>Dépassements : fréquence mesurée dans la course (passages / tours à moins d'1 s)${P.pass?.p != null ? ` : ${Math.round(P.pass.p * 100)} % par tour sur ${P.pass.near} tours` : ''}.</li>
-          <li>Décrochage : 3 derniers tours propres plus lents que ce que l'usure mesurée explique (plus de 2,5 erreurs-types et 0,3 s) ; la perte est prolongée jusqu'à l'arrêt.</li>
+          <li>Perte de rythme : 2 ou 3 secteurs de suite plus lents que ses 5 tours précédents (+ usure mesurée), chacun au-delà de la dispersion normale, au total > 0,3 s ; ou le même secteur 2-3 tours de suite ; à moins d'1 s d'une autre voiture, le coût moyen d'une bagarre (mesuré dans la course) est déduit. La perte est gardée jusqu'à l'arrêt.</li>
           <li>Pénalités : lues dans les messages officiels de la direction de course ; à purger = ajoutées au temps final.</li>
           <li>Pas de voiture de sécurité ni d'abandon dans la simulation : s'il en arrive un, le % repart de la nouvelle situation au tour suivant.</li></ul>
         <p>Replay d'Abu Dhabi (seule course testée) : % disponible à partir du tour 18 ; meilleur que « l'ordre actuel ne bouge plus »
           (vainqueur 1,37 contre 1,95 ; place finale 1,3 contre 1,5). Victoire de Verstappen vue à 33-36 % aux tours 18-19, puis ≤ 23 % jusqu'au tour 56 :
-          l'effondrement des pneus de Norris (tour 52) est signalé au tour 54, après 3 tours de mesure.
+          la perte de rythme de Norris est signalée dès la fin du tour 52 (2 secteurs) ; sur toute la course, 44 % des pertes signalées durent (contre 21 % au hasard).
           Rattrapages : 70 % des contacts annoncés arrivent, à 1 tour près en médiane.</p>
       </details></div>`;
   }

@@ -54,6 +54,56 @@ function snapshot(R, T) {
    - niveau du pilote = ses 3 derniers tours propres, ramenés à pneu neuf.
    temps(tour) = niveau + écart du pneu + pente du pneu × âge */
 const theil = pts => { const sl = []; for (let i = 0; i < pts.length; i++) for (let k = i + 1; k < pts.length; k++) if (pts[k][0] !== pts[i][0]) sl.push((pts[k][1] - pts[i][1]) / (pts[k][0] - pts[i][0])); return med(sl); };
+/* Perte de rythme au secteur près (3 par tour) : chaque secteur est comparé à ce que le pilote faisait sur ses 5 tours propres
+   précédents du même relais (+ l'usure mesurée du pneu). Un secteur raté = erreur ; 2 ou 3 secteurs de suite tous au-dessus de
+   la dispersion normale (σ du secteur, mesurée sur le peloton) et au total > 0,3 s et > 2,5 erreurs-types = perte de rythme.
+   Deux formes : 2-3 secteurs consécutifs, ou le même secteur 2-3 tours de suite (pneu qui lâche dans une zone).
+   À moins d'1 s d'une autre voiture (il attaque ou défend), le secteur est corrigé du coût moyen d'une bagarre mesuré dans la course,
+   avec la dispersion propre aux bagarres. */
+function sectorDrop(R, T, cars, slope) {
+  const cross = (n, l, k) => { const a = R.L[n]?.[l]; if (!a || a.st == null) return null; let t = a.st; for (let i = 0; i <= k; i++) { if (!Number.isFinite(a.s?.[i])) return null; t += a.s[i]; } return t <= T ? t : null; };
+  const lineT = (n, l, k) => k < 0 ? cross(n, l - 1, 2) : cross(n, l, k);
+  /* bagarre = une voiture du même tour à moins d'1 s ; trafic = une voiture d'un autre tour à moins d'1,5 s (on double ou on se fait
+     prendre un tour, drapeaux bleus) : le secteur est alors écarté, ce n'est pas le rythme du pilote */
+  const fight = (n, l, k) => { let f = false; for (const kk of [k - 1, k]) { const t = lineT(n, l, kk); if (t == null) continue; const L = kk < 0 ? l - 1 : l, K = kk < 0 ? 2 : kk;
+      for (const d of R.D) { if (d.n === n) continue; const u = cross(d.n, L, K); if (u != null && Math.abs(u - t) < 1.0) f = true;
+        for (const dl of [-1, 1]) { const w = cross(d.n, L + dl, K); if (w != null && Math.abs(w - t) < 1.5) return 'trafic'; } } } return f; };
+  const clean = (n, l) => { const a = R.L[n]?.[l]; return a && l > 1 && !a.out && !R.isPitLap(n, l) && !R.lapNeutral(n, l); };
+  /* secteurs récents de chaque pilote dans son relais actuel, avec leur référence */
+  const seq = {}, res = [[], [], []];
+  for (const c of cars) { const st = (R.ST[c.n] || []).filter(x => x.from <= c.done + 1).pop(); if (!st || slope[st.c] == null) continue; const out = [];
+    for (let l = Math.max(st.from + 1, c.done - 12); l <= c.done + 1; l++) { if (!clean(c.n, l)) continue;
+      const prev = []; for (let q = l - 1; q > st.from && prev.length < 5; q--) if (clean(c.n, q) && R.L[c.n][q].end <= T) prev.push(q);
+      if (prev.length < 3) continue;
+      const ref = [0, 1, 2].map(k => med(prev.map(q => R.L[c.n][q].s?.[k]))), tot = ref.reduce((a, b) => a + (b || 0), 0), ageRef = med(prev.map(q => st.age0 + q - st.from));
+      for (let k = 0; k < 3; k++) { const v = R.L[c.n][l].s?.[k]; if (!Number.isFinite(v) || !Number.isFinite(ref[k]) || cross(c.n, l, k) == null) continue;
+        const e = v - ref[k] - slope[st.c] * (ref[k] / tot) * (st.age0 + l - st.from - ageRef), f = fight(c.n, l, k);
+        if (f === 'trafic') continue; out.push({ l, k, e, f }); if (!f) res[k].push(e); } }
+    seq[c.n] = { out, c: st.c }; }
+  const disp = v => 1.48 * med(v.map(x => Math.abs(x - med(v))));
+  const sg = res.map(v => v.length >= 20 ? disp(v) : null);
+  /* en bagarre (moins d'1 s) : coût et dispersion mesurés sur les secteurs en bagarre de la course ; trop peu de cas = secteur exclu */
+  const fr = [[], [], []]; for (const n in seq) seq[n].out.forEach(x => { if (x.f) fr[x.k].push(x.e); });
+  const fCost = fr.map((v, k) => v.length >= 15 && sg[k] != null ? med(v) - med(res[k]) : null), fSg = fr.map(v => v.length >= 15 ? disp(v) : null);
+  const adj = x => x.f ? (fCost[x.k] == null ? null : { e: x.e - fCost[x.k], s: fSg[x.k] }) : (sg[x.k] == null ? null : { e: x.e, s: sg[x.k] });
+  const test = w => { const v = w.map(adj); if (v.some(z => !z)) return null; const sum = v.reduce((a, z) => a + z.e, 0), se = Math.sqrt(v.reduce((a, z) => a + z.s ** 2, 0));
+    return v.every(z => z.e > z.s) && sum > 0.3 && sum > 2.5 * se ? sum : null; };
+  const drop = {};
+  for (const n in seq) { const all = seq[n].out, c = seq[n].c; let hit = null;
+   /* une perte constatée reste signalée 2 tours (6 secteurs) : on teste aussi les fenêtres finissant un peu plus tôt */
+   for (let end = all.length; end >= Math.max(2, all.length - 5) && !hit; end--) { const out = all.slice(0, end), last = out[out.length - 1];
+    /* A : 2 ou 3 secteurs consécutifs (le dernier couru inclus) */
+    for (const m of [3, 2]) { const w = out.slice(-m); if (w.length < m || (w[m - 1].l * 3 + w[m - 1].k) - (w[0].l * 3 + w[0].k) !== m - 1) continue;
+      const sum = test(w); if (sum != null) { hit = { sum, m, w, kind: 'suite' }; break; } }
+    /* B : le même secteur sur 2 ou 3 tours de suite (dernier passage inclus) : typique d'un pneu qui lâche dans une zone précise */
+    if (!hit) for (const m of [3, 2]) { const w = out.filter(x => x.k === last.k).slice(-m); if (w.length < m || w[m - 1] !== last || w[m - 1].l - w[0].l !== m - 1) continue;
+      const sum = test(w); if (sum != null) { hit = { sum, m, w, kind: 'même' }; break; } }
+   }
+    if (hit) { const { sum, m, w } = hit; drop[n] = { loss: sum, perLap: hit.kind === 'suite' ? sum * 3 / m : sum / m, c, m, kind: hit.kind, fromLap: w[0].l,
+      from: `T${w[0].l} S${w[0].k + 1}`, to: `T${w[m - 1].l} S${w[m - 1].k + 1}`, fights: w.filter(x => x.f).length }; } }
+  return drop;
+}
+
 function fitPace(R, T, cars, P) {
   const okLap = (n, l) => { const a = R.L[n]?.[l]; return a && l > 1 && Number.isFinite(a.dur) && a.end <= T && !a.out && !R.isPitLap(n, l) && !R.lapNeutral(n, l); };
   const stintOf = (n, l) => (R.ST[n] || []).filter(s => s.from <= l).pop();
@@ -82,25 +132,18 @@ function fitPace(R, T, cars, P) {
   for (let it = 0; it < 3; it++) for (const k in pair) { const [a, b] = k.split(''), v = med(pair[k]), e = se(pair[k]) ?? 0.5;
     if (off[a] != null && off[b] == null) { off[b] = off[a] + v; offSE[b] = Math.hypot(offSE[a], e); } else if (off[b] != null && off[a] == null) { off[a] = off[b] - v; offSE[a] = Math.hypot(offSE[b], e); } }
   /* niveau du pilote : 3 derniers tours propres de son relais actuel, ramenés à pneu neuf de référence */
+  const drop = sig ? sectorDrop(R, T, cars, slope) : {};
   const base = {};
   const approx = {}, baseK = {};
   for (const c of cars) { const sts = (R.ST[c.n] || []).filter(x => x.from <= c.done).reverse();
     /* relais actuel d'abord ; s'il a moins de 2 tours propres (arrêt récent), le relais précédent */
     for (const st of sts) { const to = sts[sts.indexOf(st) - 1]?.from - 1 || c.done, v = [];
       if (slope[st.c] == null || off[st.c] == null) continue;
-      for (let l = Math.min(to, c.done); l >= st.from && v.length < 3; l--) if (okLap(c.n, l)) v.push(R.L[c.n][l].dur - slope[st.c] * (st.age0 + l - st.from) - off[st.c]);
+      for (let l = Math.min(to, c.done, drop[c.n] ? drop[c.n].fromLap - 1 : 1e9); l >= st.from && v.length < 3; l--) if (okLap(c.n, l)) v.push(R.L[c.n][l].dur - slope[st.c] * (st.age0 + l - st.from) - off[st.c]);
       if (v.length >= 2) { base[c.n] = med(v); baseK[c.n] = v.length; if (st !== sts[0]) approx[c.n] = 'niveau pris sur son relais précédent'; break; } }
     /* pneu non mesuré : son rythme récent, gardé constant jusqu'à son arrêt (signalé) */
     if (base[c.n] == null) { const v = []; for (let l = c.done; l > 1 && v.length < 3; l--) if (okLap(c.n, l)) v.push(R.L[c.n][l].dur);
       if (v.length >= 2) { base[c.n] = med(v); baseK[c.n] = v.length; approx[c.n] = 'pneu pas encore mesuré : rythme récent gardé constant'; } } }
-  /* décrochage : ses 3 derniers tours propres perdent plus que la pente mesurée du pneu ne l'explique (comparés aux 5 d'avant) ;
-     retenu si l'écart dépasse 2,5 erreurs-types et 0,3 s. La simulation prolonge alors cette perte supplémentaire jusqu'à son arrêt. */
-  const drop = {};
-  if (sig) for (const c of cars) { const run = runs.filter(r => r.n === c.n).pop(); if (!run || slope[run.c] == null) continue;
-    const pts = run.pts.filter(p => p[2] <= c.done); if (pts.length < 8 || pts[pts.length - 1][2] < c.done - 2) continue;
-    const l3 = pts.slice(-3), p5 = pts.slice(-8, -3), mu = (v, k) => v.reduce((a, p) => a + p[k], 0) / v.length;
-    const d = mu(l3, 1) - mu(p5, 1) - slope[run.c] * (mu(l3, 0) - mu(p5, 0)), e = sig * Math.sqrt(1 / 3 + 1 / 5);
-    if (d > 2.5 * e && d > 0.3) drop[c.n] = { loss: d, perLap: d / Math.max(1, mu(l3, 0) - mu(p5, 0)), c: run.c }; }
   const seen = DRY.filter(c => slope[c] != null && off[c] != null);
   return { base, baseK, approx, drop, off, offSE, slope, slopeSE, sig, seen, nSl, pairs: Object.fromEntries(Object.entries(pair).map(([k, v]) => [k, v.length])) };
 }
@@ -184,7 +227,7 @@ export function predict(R, T, opt = {}) {
         else if (!x.fixNext && wantStop(x, j)) { /* tour déjà presque fini (passage déduit de l'écart en direct) : pas d'arrêt possible */ pit = true; const nc = nextComp(x.used, x.c, N - j + 1); x.c = nc; x.used.add(nc); x.age = -1; }
         x.age += 1;
         let lt = (lapPace(i, j, x.c, x.age, db, dsl, dof) ?? 120) + gauss(r) * M.sig;
-        if (!x.stopped && !pit && M.drop[cars[i].n]) lt += M.drop[cars[i].n].perLap * (x.age - cars[i].age);
+        if (!x.stopped && !pit && M.drop[cars[i].n]) lt += M.drop[cars[i].n].perLap; /* perte mesurée, gardée jusqu'à son arrêt */
         if (x.fixNext) { lt = Math.max(x.fixNext - x.t, T - x.t) + gauss(r) * 0.1; x.fixNext = null; }
         else if (pit) lt += loss;
         if (pit) { x.tg = target(x); x.stopped = true; }

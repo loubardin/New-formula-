@@ -48,6 +48,21 @@ if (err.length) { const e = err.slice().sort((x, y) => x - y);
 /* décrochages détectés et pénalités connues, tour par tour */
 const dr = [];
 for (let L = 20; L < R.N; L++) { const o = predict(R, lapEnd(L) + 1, { NSIM: 20 }); if (!o?.model?.drop) continue;
-  const d = Object.entries(o.model.drop).map(([n, v]) => `${code(+n)} +${v.loss.toFixed(2)} s`); const pen = Object.entries(o.pen?.time || {}).filter(([, v]) => v).map(([n, v]) => `${code(+n)} ${v} s`);
+  const d = Object.entries(o.model.drop).map(([n, v]) => `${code(+n)} +${v.loss.toFixed(2)} s (${v.from}→${v.to})`); const pen = Object.entries(o.pen?.time || {}).filter(([, v]) => v).map(([n, v]) => `${code(+n)} ${v} s`);
   if (d.length || pen.length) dr.push(`T${L} décroche : ${d.join(', ') || '—'} | pénalités en attente : ${pen.join(', ') || '—'}`); }
 console.log('\n' + dr.join('\n'));
+/* les pertes signalées durent-elles ? tours suivants (propres, sans arrêt) comparés aux 5 tours avant la perte */
+const okL = (n, l) => { const x = R.L[n]?.[l]; return x && Number.isFinite(x.dur) && !x.out && !R.isPitLap(n, l) && !R.lapNeutral(n, l); };
+const seenF = new Set(), keep = [];
+for (let L = 15; L < R.N - 2; L++) { const o = predict(R, lapEnd(L) + 1, { NSIM: 5 }); for (const [n0, v] of Object.entries(o?.model?.drop || {})) { const n = +n0, key = n + ':' + v.fromLap; if (seenF.has(key)) continue; seenF.add(key);
+  const before = []; for (let q = v.fromLap - 1; q > 1 && before.length < 5; q--) if (okL(n, q)) before.push(R.L[n][q].dur);
+  const after = []; for (let q = L + 1; q <= Math.min(R.N, L + 3) && after.length < 2; q++) { if (R.isPitLap(n, q)) break; if (okL(n, q)) after.push(R.L[n][q].dur); }
+  if (before.length >= 3 && after.length) keep.push({ who: code(n), L, d: avg(after) - avg(before) }); } }
+console.log(`\nPertes signalées : ${keep.length} ; tours suivants plus lents d'au moins 0,3 s qu'avant la perte : ${keep.filter(k => k.d >= 0.3).length} (${Math.round(keep.filter(k => k.d >= 0.3).length / keep.length * 100)} %)`);
+console.log('  ' + keep.map(k => `${k.who} T${k.L} ${k.d >= 0 ? '+' : ''}${k.d.toFixed(2)}`).join(' · '));
+/* repère : même calcul pour tous les pilotes non signalés */
+let base0 = 0, baseN = 0;
+for (let L = 15; L < R.N - 2; L += 2) for (const d of R.D) { const n = d.n, before = []; for (let q = L; q > 1 && before.length < 5; q--) if (okL(n, q)) before.push(R.L[n][q].dur);
+  const after = []; for (let q = L + 1; q <= Math.min(R.N, L + 3) && after.length < 2; q++) { if (R.isPitLap(n, q)) break; if (okL(n, q)) after.push(R.L[n][q].dur); }
+  if (before.length >= 3 && after.length) { baseN++; if (avg(after) - avg(before) >= 0.3) base0++; } }
+console.log(`  repère (tous pilotes, tous tours) : ${Math.round(base0 / baseN * 100)} % des cas plus lents d'au moins 0,3 s`);
