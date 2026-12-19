@@ -12,7 +12,22 @@ const fr = (x, d = 1) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(d).replace('
 const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 30));
 const NAME = { S: 'tendres', M: 'mediums', H: 'durs', I: 'intermédiaires', W: 'pluie' };
 
+/* export de la course (données OpenF1 brutes) en .f1.json.gz, pour l'analyser ailleurs ; partage natif sur iPhone */
+async function exportRace(R) {
+  const name = document.querySelector('#sess option:checked')?.textContent?.trim() || 'course', api = {};
+  for (const [k, v] of Object.entries(R.raw || {})) api[`${k}?session_key=${R.sk}`] = v;
+  let blob = new Blob([JSON.stringify({ v: 1, sk: R.sk, race: name, saved: new Date().toISOString(), api })], { type: 'application/json' });
+  let fname = `${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}-${R.sk}.f1.json`;
+  if ('CompressionStream' in window) { blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob(); fname += '.gz'; }
+  const file = new File([blob], fname, { type: blob.type });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: fname }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
 export function PronosView(box) {
+  box.addEventListener('click', e => { const b = e.target.closest('[data-act="export"]'); if (!b || !last?.R) return;
+    b.disabled = true; b.textContent = 'Préparation…'; exportRace(last.R).finally(() => { b.disabled = false; b.textContent = 'Exporter cette course pour Claude'; }); });
   let busy = false, shown = '', last = null;
   const lapEnd = (R, l) => { let m = Infinity; for (const d of R.D) { const e = R.L[d.n]?.[l]?.end; if (e != null && e < m) m = e; } return m; };
   const cache = R => (R._pron ??= {});
@@ -33,7 +48,7 @@ export function PronosView(box) {
     if (out.p.over) return put(`<p class="pr-empty">Course terminée : classement dans l'onglet Carte.</p>`, key);
     put(html(R, out, L), key);
   }
-  function put(h, key) { if (key === shown) return; shown = key; box.innerHTML = h; }
+  function put(h, key) { if (key === shown) return; shown = key; box.innerHTML = h + `<div class="pr-exp"><button data-act="export">Exporter cette course pour Claude</button><small>Fichier .f1.json.gz avec les données OpenF1 de la course (tours, secteurs, arrêts, pneus, direction de course, écarts). Envoie-le dans la conversation.</small></div>`; }
   const code = (R, n) => esc(R.byN[n]?.code ?? n);
 
   function winBlock(R, P, L) {

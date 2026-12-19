@@ -12,7 +12,7 @@
 <script>
 /* Mise à jour forcée : à chaque publication, BUILD et version.json changent ensemble.
    Si le serveur annonce une autre version, la page se recharge une fois avec ?v=<version> (jamais deux fois pour la même). */
-const BUILD = '202612190107';
+const BUILD = '202612190125';
 (function () {
   const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !j.v || j.v === BUILD) return; const q = new URLSearchParams(location.search); if (q.get('v') === j.v) return;

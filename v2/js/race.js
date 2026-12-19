@@ -32,6 +32,7 @@ export async function loadRace(sk, say = () => {}) {
   if (first) { say('grille'); const ps = await get(P.gridBefore(sk, first.replace(/\.\d+/, '')), { prio: 3 }).catch(() => []);
     const last = {}; ps.sort((a, b) => a.date < b.date ? -1 : 1).forEach(p => last[p.driver_number] = p); grid = Object.values(last); }
   const R = F1.build({ drivers, laps, intervals, position, stints, pit, race_control, session_result, team_radio, grid }, sk);
+  R.raw = { drivers, laps, intervals, position, stints, pit, race_control, session_result, team_radio }; /* pour l'export */
   R.M = buildModel(R, PARAMS); /* modèle statistique (rythme, duels, usure) */
   R.E = F1.events(R);
   return R;

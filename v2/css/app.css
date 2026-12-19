@@ -138,3 +138,6 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .pr-ty{font-size:12.5px} .pr-ty td{white-space:nowrap} .pr-ty tr.must td:nth-child(5){color:var(--ink)}
 .pr-ty td.warn{color:#b26a00;font-weight:700} .pr-rj{color:#3c434d}
 .pr-al li b{min-width:40px} .pr-al .a-drop b{color:#b26a00} .pr-al .a-pen b{color:var(--red)} .pr-al .a-inv b{color:var(--mute)}
+.pr-exp{padding:8px 14px 28px;display:flex;flex-direction:column;gap:6px}
+.pr-exp button{appearance:none;border:0;background:var(--ink);color:#fff;border-radius:12px;padding:12px;font:600 15px Inter}
+.pr-exp button:disabled{opacity:.6} .pr-exp small{color:var(--mute);font-size:12px}
