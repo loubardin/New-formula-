@@ -45,3 +45,9 @@ console.log(`  contact réel : ${err.length} / ${n} (${Math.round(err.length / n
 if (err.length) { const e = err.slice().sort((x, y) => x - y);
   console.log(`  écart entre tour annoncé et tour réel : médiane ${e[e.length >> 1]} tour(s), 90 % ≤ ${e[Math.floor(e.length * 0.9)]}`);
   console.log(`  tour réel dans la fourchette annoncée : ${Math.round(avg(inRange) * 100)} %`); }
+/* décrochages détectés et pénalités connues, tour par tour */
+const dr = [];
+for (let L = 20; L < R.N; L++) { const o = predict(R, lapEnd(L) + 1, { NSIM: 20 }); if (!o?.model?.drop) continue;
+  const d = Object.entries(o.model.drop).map(([n, v]) => `${code(+n)} +${v.loss.toFixed(2)} s`); const pen = Object.entries(o.pen?.time || {}).filter(([, v]) => v).map(([n, v]) => `${code(+n)} ${v} s`);
+  if (d.length || pen.length) dr.push(`T${L} décroche : ${d.join(', ') || '—'} | pénalités en attente : ${pen.join(', ') || '—'}`); }
+console.log('\n' + dr.join('\n'));

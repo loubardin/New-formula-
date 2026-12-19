@@ -10,6 +10,7 @@
    - perte au stand (arrêts de la course).
    Règle du règlement : 2 types de pneus secs obligatoires. */
 import F1 from './engine.js';
+import { penalties } from './trends.js';
 
 export const PP = { NSIM: 400, NEAR: 1.0, MIN_NEAR: 10, MIN_OBS: 30 };
 
@@ -92,8 +93,16 @@ function fitPace(R, T, cars, P) {
     /* pneu non mesuré : son rythme récent, gardé constant jusqu'à son arrêt (signalé) */
     if (base[c.n] == null) { const v = []; for (let l = c.done; l > 1 && v.length < 3; l--) if (okLap(c.n, l)) v.push(R.L[c.n][l].dur);
       if (v.length >= 2) { base[c.n] = med(v); baseK[c.n] = v.length; approx[c.n] = 'pneu pas encore mesuré : rythme récent gardé constant'; } } }
+  /* décrochage : ses 3 derniers tours propres perdent plus que la pente mesurée du pneu ne l'explique (comparés aux 5 d'avant) ;
+     retenu si l'écart dépasse 2,5 erreurs-types et 0,3 s. La simulation prolonge alors cette perte supplémentaire jusqu'à son arrêt. */
+  const drop = {};
+  if (sig) for (const c of cars) { const run = runs.filter(r => r.n === c.n).pop(); if (!run || slope[run.c] == null) continue;
+    const pts = run.pts.filter(p => p[2] <= c.done); if (pts.length < 8 || pts[pts.length - 1][2] < c.done - 2) continue;
+    const l3 = pts.slice(-3), p5 = pts.slice(-8, -3), mu = (v, k) => v.reduce((a, p) => a + p[k], 0) / v.length;
+    const d = mu(l3, 1) - mu(p5, 1) - slope[run.c] * (mu(l3, 0) - mu(p5, 0)), e = sig * Math.sqrt(1 / 3 + 1 / 5);
+    if (d > 2.5 * e && d > 0.3) drop[c.n] = { loss: d, perLap: d / Math.max(1, mu(l3, 0) - mu(p5, 0)), c: run.c }; }
   const seen = DRY.filter(c => slope[c] != null && off[c] != null);
-  return { base, baseK, approx, off, offSE, slope, slopeSE, sig, seen, nSl, pairs: Object.fromEntries(Object.entries(pair).map(([k, v]) => [k, v.length])) };
+  return { base, baseK, approx, drop, off, offSE, slope, slopeSE, sig, seen, nSl, pairs: Object.fromEntries(Object.entries(pair).map(([k, v]) => [k, v.length])) };
 }
 
 /* relais : durées des relais terminés par un arrêt avant T ; plus long relais vu (terminé ou en cours) */
@@ -141,6 +150,7 @@ export function predict(R, T, opt = {}) {
   const assumed = new Set(cars.filter(c => DRY.includes(c.c) && !ST.done[c.c]?.length).map(c => c.n));
   if (missing.length) return { lap: leadDone, N, missing: [...new Set(missing)], model: M, pass: PS, loss };
 
+  const PEN = penalties(R, T);
   const nC = cars.length, pos = cars.map(() => new Float64Array(nC + 1)), win = new Float64Array(nC);
   const order0 = cars.map((c, i) => i).sort((a, b) => (cars[b].done - cars[a].done) || (cars[a].t - cars[b].t));
   const r = rng((opt.seed ?? 1) * 7919 + leadDone * 104729);
@@ -174,9 +184,10 @@ export function predict(R, T, opt = {}) {
         else if (!x.fixNext && wantStop(x, j)) { /* tour déjà presque fini (passage déduit de l'écart en direct) : pas d'arrêt possible */ pit = true; const nc = nextComp(x.used, x.c, N - j + 1); x.c = nc; x.used.add(nc); x.age = -1; }
         x.age += 1;
         let lt = (lapPace(i, j, x.c, x.age, db, dsl, dof) ?? 120) + gauss(r) * M.sig;
+        if (!x.stopped && !pit && M.drop[cars[i].n]) lt += M.drop[cars[i].n].perLap * (x.age - cars[i].age);
         if (x.fixNext) { lt = Math.max(x.fixNext - x.t, T - x.t) + gauss(r) * 0.1; x.fixNext = null; }
         else if (pit) lt += loss;
-        if (pit) x.tg = target(x);
+        if (pit) { x.tg = target(x); x.stopped = true; }
         tt[i] = lt; x.pitLap = pit; }
       /* dans l'ordre du passage précédent : à moins d'1 s derrière et plus rapide, il passe avec la fréquence mesurée, sinon reste derrière */
       let prev = null;
@@ -185,6 +196,8 @@ export function predict(R, T, opt = {}) {
           if (x.t - a.tPrev <= P.NEAR && !x.pitLap && !a.pitLap && t < a.t && r() >= PS.p) t = a.t + PS.hold; }
         x.tPrev = x.t; x.t = t; x.lap = j; prev = i; }
     }
+    /* pénalités en attente (messages officiels) : secondes ajoutées au temps final ; passage par les stands = perte au stand mesurée */
+    S.forEach((x, i) => { const n = cars[i].n; x.t += (PEN.time[n] || 0) + (PEN.drive[n] || 0) * loss; });
     const fin = S.map((x, i) => i).sort((a, b) => (S[b].lap - S[a].lap) || (S[a].t - S[b].t));
     fin.forEach((i, k) => pos[i][k + 1]++); win[fin[0]]++;
   }
@@ -195,7 +208,7 @@ export function predict(R, T, opt = {}) {
     return { n: c.n, d: c.d, now: order0.indexOf(i) + 1, p, win: p[1], podium: p[1] + p[2] + p[3], median: m, lo, hi, exp }; });
   rows.sort((a, b) => a.exp - b.exp);
   rows.forEach(r => { r.assumed = assumed.has(r.n); r.approx = M.approx[r.n] || (M.base[r.n] == null ? 'aucun tour propre récent' : null); });
-  return { lap: leadDone, N, rows, model: M, pass: PS, loss, stints: ST, nsim: NS, assumed: [...assumed] };
+  return { lap: leadDone, N, rows, model: M, pass: PS, loss, stints: ST, nsim: NS, assumed: [...assumed], pen: PEN };
 }
 
 export default { predict, PP };

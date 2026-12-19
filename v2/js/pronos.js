@@ -90,10 +90,21 @@ export function PronosView(box) {
         En orange : pneu plus vieux que le plus long relais déjà terminé sur ce pneu (terrain inconnu).</p>`;
   }
 
+  /* signalements : décrochages mesurés, pénalités à purger, enquêtes en cours (messages officiels) */
+  function alerts(R, P, F) {
+    const li = [], drop = P.model?.drop || {}, pen = F?.pen || { time: {}, drive: {}, inv: {} };
+    for (const n in drop) li.push(`<li class="a-drop"><b>${code(R, +n)}</b> décroche<small>+${fr(drop[n].loss, 2)} s sur ses 3 derniers tours, au-delà de l'usure mesurée des ${esc(NAME[drop[n].c] || drop[n].c)} · prolongé dans la simulation jusqu'à son arrêt</small></li>`);
+    for (const n in pen.time) if (pen.time[n]) li.push(`<li class="a-pen"><b>${code(R, +n)}</b> pénalité de ${pen.time[n]} s à purger<small>ajoutée à son temps final dans la simulation</small></li>`);
+    for (const n in pen.drive) if (pen.drive[n]) li.push(`<li class="a-pen"><b>${code(R, +n)}</b> passage par les stands à faire<small>compté comme une perte au stand</small></li>`);
+    for (const n in pen.inv) li.push(`<li class="a-inv"><b>${code(R, +n)}</b> ${pen.inv[n].after ? 'enquête après la course' : 'sous enquête'}<small>${esc(pen.inv[n].what.toLowerCase())} · pas compté tant que rien n'est décidé</small></li>`);
+    return li.length ? `<h3>Signalements</h3><ul class="pr-ev pr-al">${li.join('')}</ul>` : '';
+  }
+
   function html(R, out, L) {
     const P = out.p, F = out.f;
     return `<div class="pr">
       <div class="pr-h"><b>Pronos</b><span>tour ${L} / ${P.N} · mesuré dans la course</span></div>
+      ${alerts(R, P, F)}
       ${winBlock(R, P, L)}
       ${factsBlock(R, F, P.N)}
       <details class="pr-how"><summary>Comment c'est calculé · fiabilité</summary>
@@ -102,10 +113,12 @@ export function PronosView(box) {
           niveau de chaque pilote sur ses 3 derniers tours propres.</li>
           <li>Arrêts : moment tiré parmi les relais déjà terminés sur le même pneu ; règle des 2 types de pneus ; perte au stand mesurée.</li>
           <li>Dépassements : fréquence mesurée dans la course (passages / tours à moins d'1 s)${P.pass?.p != null ? ` : ${Math.round(P.pass.p * 100)} % par tour sur ${P.pass.near} tours` : ''}.</li>
+          <li>Décrochage : 3 derniers tours propres plus lents que ce que l'usure mesurée explique (plus de 2,5 erreurs-types et 0,3 s) ; la perte est prolongée jusqu'à l'arrêt.</li>
+          <li>Pénalités : lues dans les messages officiels de la direction de course ; à purger = ajoutées au temps final.</li>
           <li>Pas de voiture de sécurité ni d'abandon dans la simulation : s'il en arrive un, le % repart de la nouvelle situation au tour suivant.</li></ul>
         <p>Replay d'Abu Dhabi (seule course testée) : % disponible à partir du tour 18 ; meilleur que « l'ordre actuel ne bouge plus »
           (vainqueur 1,37 contre 1,95 ; place finale 1,3 contre 1,5). Victoire de Verstappen vue à 33-36 % aux tours 18-19, puis ≤ 23 % jusqu'au tour 56 :
-          l'effondrement des pneus de Norris au tour 51 n'était pas mesurable avant.
+          l'effondrement des pneus de Norris (tour 52) est signalé au tour 54, après 3 tours de mesure.
           Rattrapages : 70 % des contacts annoncés arrivent, à 1 tour près en médiane.</p>
       </details></div>`;
   }

@@ -137,3 +137,4 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .pr-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .pr-ty{font-size:12.5px} .pr-ty td{white-space:nowrap} .pr-ty tr.must td:nth-child(5){color:var(--ink)}
 .pr-ty td.warn{color:#b26a00;font-weight:700} .pr-rj{color:#3c434d}
+.pr-al li b{min-width:40px} .pr-al .a-drop b{color:#b26a00} .pr-al .a-pen b{color:var(--red)} .pr-al .a-inv b{color:var(--mute)}

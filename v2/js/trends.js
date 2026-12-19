@@ -55,7 +55,21 @@ export function trends(R, T, P = TP) {
       run.forEach(o => { if (o.n === c.n || gapNow[o.n] == null) return; if (gapNow[o.n] < t) { p++; if (!ahead || gapNow[o.n] > gapNow[ahead]) ahead = o.n; } else if (!behind || gapNow[o.n] < gapNow[behind]) behind = o.n; });
       row.rejoin = { p, ahead, behind, margin: [ahead != null ? t - gapNow[ahead] : null, behind != null ? gapNow[behind] - t : null] }; }
     return row; }).filter(Boolean);
-  return { lap: lead, N: R.N, over, order: run.map(c => c.n), pairs, tyres, loss, nStops };
+  return { lap: lead, N: R.N, over, order: run.map(c => c.n), pairs, tyres, loss, nStops, pen: penalties(R, T) };
 }
 
-export default { trends, TP };
+/* pénalités et enquêtes annoncées par la direction de course avant T (messages officiels) */
+export function penalties(R, T) {
+  const time = {}, drive = {}, inv = {};
+  for (const m of R.rc || []) { if (m.at > T) break; const car = +(m.msg.match(/FOR CAR (\d+)/)?.[1] || m.msg.match(/CAR (\d+)/)?.[1] || 0); if (!car) continue;
+    if (!/STEWARDS/.test(m.msg)) continue;
+    const sec = +(m.msg.match(/(\d+) SECOND TIME PENALTY/)?.[1] || 0);
+    if (/PENALTY SERVED/.test(m.msg)) { if (sec) time[car] = Math.max(0, (time[car] || 0) - sec); else if (/DRIVE THROUGH|STOP/.test(m.msg)) drive[car] = Math.max(0, (drive[car] || 0) - 1); delete inv[car]; continue; }
+    if (sec) { time[car] = (time[car] || 0) + sec; delete inv[car]; continue; }
+    if (/DRIVE THROUGH PENALTY|STOP\/GO PENALTY|STOP AND GO/.test(m.msg)) { drive[car] = (drive[car] || 0) + 1; delete inv[car]; continue; }
+    if (/NO FURTHER|NO ACTION/.test(m.msg)) { delete inv[car]; continue; }
+    if (/UNDER INVESTIGATION|WILL BE INVESTIGATED|NOTED/.test(m.msg)) inv[car] = { after: /AFTER THE RACE/.test(m.msg), what: m.msg.replace(/^FIA STEWARDS: /, '').replace(/ - /, ' — ').slice(0, 120), lap: m.lap }; }
+  return { time, drive, inv };
+}
+
+export default { trends, penalties, TP };
