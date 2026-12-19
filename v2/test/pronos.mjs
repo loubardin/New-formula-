@@ -16,14 +16,14 @@ const avg = v => v.reduce((s, x) => s + x, 0) / v.length, f = (x, d = 3) => x.to
 const S = { win: [], winBase: [], pod: [], podBase: [], mae: [], maeBase: [] }, lines = [];
 for (let L = 2; L < R.N; L++) { const out = predict(R, lapEnd(L) + 1, OPT); if (!out || out.over) continue;
   if (out.missing) { lines.push(`T${String(L).padStart(2)}  pas de % : ${out.missing.join(' ; ')}`); continue; }
-  const rows = out.rows.filter(r => fin[r.n]), lead = rows.find(r => r.now === 1);
+  const rows = out.rows.filter(r => fin[r.n]), lead = out.rows.find(r => r.now === 1);
   S.win.push(rows.reduce((s, r) => s + (r.win - (r.n === winner ? 1 : 0)) ** 2, 0));
   S.winBase.push(rows.reduce((s, r) => s + ((r === lead ? 1 : 0) - (r.n === winner ? 1 : 0)) ** 2, 0));
   S.pod.push(rows.reduce((s, r) => s + (r.podium - (fin[r.n] <= 3 ? 1 : 0)) ** 2, 0) / rows.length);
   S.podBase.push(rows.reduce((s, r) => s + ((r.now <= 3 ? 1 : 0) - (fin[r.n] <= 3 ? 1 : 0)) ** 2, 0) / rows.length);
   S.mae.push(rows.reduce((s, r) => s + Math.abs(r.median - fin[r.n]), 0) / rows.length);
   S.maeBase.push(rows.reduce((s, r) => s + Math.abs(r.now - fin[r.n]), 0) / rows.length);
-  lines.push(`T${String(L).padStart(2)}  ` + out.rows.slice(0, 4).map(r => `${code(r.n)} ${String(Math.round(r.win * 100)).padStart(3)} %`).join('  ') + `   (en tête : ${code(lead.n)} ; dépassement mesuré ${Math.round(out.pass.p * 100)} %/tour sur ${out.pass.near})`); }
+  lines.push(`T${String(L).padStart(2)}  ` + out.rows.slice(0, 4).map(r => `${code(r.n)} ${String(Math.round(r.win * 100)).padStart(3)} %`).join('  ') + `   (en tête : ${code(lead?.n)} ; dépassement mesuré ${Math.round(out.pass.p * 100)} %/tour sur ${out.pass.near})`); }
 console.log(`Course ${file.race} — vainqueur officiel : ${code(winner)}\n`); lines.forEach(l => console.log('  ' + l));
 if (S.win.length) { console.log(`\n% de victoire (${S.win.length} tours avec %)              pronos   repère « ordre figé »`);
   console.log(`  vainqueur — Brier                                    ${f(avg(S.win))}    ${f(avg(S.winBase))}`);

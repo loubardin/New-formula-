@@ -191,6 +191,9 @@ export function predict(R, T, opt = {}) {
   if (cars.some(c => c.mustStop) && M.seen.length < 2) missing.push('un seul type de pneu couru : rythme du pneu suivant inconnu');
   /* pilote sur un pneu dont aucun relais n'est encore terminé : durée prise parmi les relais terminés tous pneus confondus (signalé) */
   const assumed = new Set(cars.filter(c => DRY.includes(c.c) && !ST.done[c.c]?.length).map(c => c.n));
+  /* pas de % tant que les 5 premiers n'ont pas tous leur niveau mesuré sur leur relais actuel (sinon le 1er tour après les arrêts donne n'importe quoi) */
+  if (M.sig) { const top = cars.slice().sort((a, b) => (b.done - a.done) || (a.t - b.t)).slice(0, 5).filter(c => M.base[c.n] == null || M.approx[c.n]);
+    if (top.length) missing.push(`niveau pas encore mesuré sur leur relais actuel : ${top.map(c => c.d.code).join(', ')} (5 premiers)`); }
   if (missing.length) return { lap: leadDone, N, missing: [...new Set(missing)], model: M, pass: PS, loss };
 
   const PEN = penalties(R, T);

@@ -7,7 +7,7 @@ const API = 'https://api.openf1.org/v1/', EPS = ['drivers', 'laps', 'intervals',
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let last = 0;
 async function get(q) { for (let k = 0; k < 5; k++) { const w = last + 2200 - Date.now(); if (w > 0) await sleep(w); last = Date.now();
-    const r = await fetch(API + q); if (r.ok) return r.json(); if (r.status === 404) return []; console.log(`  ${r.status} sur ${q}, nouvel essai`); await sleep(5000 * (k + 1)); }
+    let r; try { r = await fetch(API + q); if (r.ok) return await r.json(); } catch (e) { console.log(`  coupure réseau sur ${q}, nouvel essai`); await sleep(5000 * (k + 1)); continue; } if (r.status === 404) return []; console.log(`  ${r.status} sur ${q}, nouvel essai`); await sleep(5000 * (k + 1)); }
   throw new Error('échec ' + q); }
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 fs.mkdirSync(dir, { recursive: true });
