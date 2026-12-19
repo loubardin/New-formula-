@@ -2,7 +2,7 @@
    Réseau d'abord (toujours la dernière version publiée), mémoire si le réseau manque.
    Les réponses OpenF1 ont leur propre mémoire (js/api.js), le service worker ne les touche pas. */
 const SHELL = 'shell-' + new URL(location).searchParams.get('b');
-const FILES = ['./', 'index.html', 'css/app.css', 'js/course.js', 'js/engine.js', 'js/model.js', 'js/gaps.js', 'js/predict.js', 'js/pronos.js', 'js/api.js', 'js/race.js', 'js/map.js', 'version.json'];
+const FILES = ['./', 'index.html', 'css/app.css', 'js/course.js', 'js/engine.js', 'js/model.js', 'js/gaps.js', 'js/predict.js', 'js/pronos.js', 'js/trends.js', 'js/api.js', 'js/race.js', 'js/map.js', 'version.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('shell-') && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

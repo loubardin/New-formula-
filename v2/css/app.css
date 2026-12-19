@@ -130,3 +130,10 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .pr-ev li.none{color:var(--mute)}
 .pr-how{margin-top:16px;font-size:13px;color:#3c434d} .pr-how summary{font-weight:600;color:var(--ink);cursor:pointer;padding:6px 0}
 .pr-how ul{padding-left:18px;margin:6px 0} .pr-how li{margin:4px 0}
+.pr-miss{background:#f6f7f9;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:13.5px} .pr-miss ul{margin:6px 0 0;padding-left:18px} .pr-miss li{margin:3px 0;color:#3c434d}
+.pr-note{font-size:12px;color:var(--mute);margin:6px 0 0}
+.pr-d sup{color:var(--mute);font:600 11px Inter;margin-left:2px}
+.pr-ev li{flex-wrap:wrap} .pr-ev li small{flex-basis:100%;text-align:left;margin-top:2px}
+.pr-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pr-ty{font-size:12.5px} .pr-ty td{white-space:nowrap} .pr-ty tr.must td:nth-child(5){color:var(--ink)}
+.pr-ty td.warn{color:#b26a00;font-weight:700} .pr-rj{color:#3c434d}
