@@ -34,6 +34,15 @@ function build(src, sk) {
       arr[l.lap_number] = { st: l.date_start ? S(l.date_start) : null, end: e, dur: l.lap_duration ?? null,
         s: [l.duration_sector_1, l.duration_sector_2, l.duration_sector_3], out: !!l.is_pit_out_lap };
       N = Math.max(N, l.lap_number); });
+    /* tour absent des données : reconstitué entre la fin du précédent et le début du suivant (temps total seulement, secteurs inconnus) */
+    for (let l = 2; l < arr.length; l++) if (!arr[l] && arr[l - 1] && arr[l + 1]?.st != null) { const st = arr[l - 1].end ?? null;
+      arr[l] = { st, end: arr[l + 1].st, dur: st != null ? arr[l + 1].st - st : null, s: [null, null, null], out: false, filled: true }; }
+    /* trous d'OpenF1 (début de tour manquant) : on le déduit du tour suivant (début du tour d'après − sa durée) */
+    for (let l = arr.length - 2; l >= 1; l--) { const a1 = arr[l], b = arr[l + 1], c = arr[l + 2];
+      if (b && b.st == null && c?.st != null && Number.isFinite(b.dur)) b.st = c.st - b.dur;
+      if (a1 && a1.end == null && b?.st != null) a1.end = b.st;
+      if (b && b.end == null && b.st != null && Number.isFinite(b.dur)) b.end = b.st + b.dur; }
+    arr.forEach(x => { if (x && x.dur == null && x.st != null && x.end != null) x.dur = x.end - x.st; });
     L[n] = arr; }
   const end = (n, l) => l <= 0 ? 0 : (L[n]?.[l]?.end ?? null);
 

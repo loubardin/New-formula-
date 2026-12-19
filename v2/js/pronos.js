@@ -131,7 +131,7 @@ export function PronosView(box) {
           <li>Perte de rythme : 2 ou 3 secteurs de suite plus lents que ses 5 tours précédents (+ usure mesurée), chacun au-delà de la dispersion normale, au total > 0,3 s ; ou le même secteur 2-3 tours de suite ; à moins d'1 s d'une autre voiture, le coût moyen d'une bagarre (mesuré dans la course) est déduit. La perte est gardée jusqu'à l'arrêt.</li>
           <li>Pénalités : lues dans les messages officiels de la direction de course ; à purger = ajoutées au temps final.</li>
           <li>Pas de voiture de sécurité ni d'abandon dans la simulation : s'il en arrive un, le % repart de la nouvelle situation au tour suivant.</li></ul>
-        <p>Replay d'Abu Dhabi (seule course testée) : % disponible à partir du tour 18 ; meilleur que « l'ordre actuel ne bouge plus »
+        <p>Replays testés : Abu Dhabi, Qatar, Las Vegas. Abu Dhabi : % à partir du tour 18 ; meilleur que « l'ordre actuel ne bouge plus »
           (vainqueur 1,37 contre 1,95 ; place finale 1,3 contre 1,5). Victoire de Verstappen vue à 33-36 % aux tours 18-19, puis ≤ 23 % jusqu'au tour 56 :
           la perte de rythme de Norris est signalée dès la fin du tour 52 (2 secteurs) ; sur toute la course, 44 % des pertes signalées durent (contre 21 % au hasard).
           Rattrapages : 70 % des contacts annoncés arrivent, à 1 tour près en médiane.</p>

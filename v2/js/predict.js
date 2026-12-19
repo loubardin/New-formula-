@@ -206,11 +206,14 @@ export function predict(R, T, opt = {}) {
      (entre maintenant et l'avant-dernier tour) : pas de durée inventée, seulement l'ignorance déclarée */
   const target = x => { if (!ST.done[x.c]?.length) { const j = x.lap + 1, hi = x.age + Math.max(1, N - j - 1); return x.used.size < 2 ? x.age + 1 + Math.floor(r() * (hi - x.age)) : Infinity; }
     const v = ST.done[x.c]; const later = v.filter(L => L > x.age); const pool = later.length ? later : v; return pool.length ? pool[Math.floor(r() * pool.length)] : Infinity; };
+  /* arrêt non obligatoire : seulement s'il rapporte, avec les mesures de la course : temps regagné d'ici l'arrivée
+     (usure et écart de pneu mesurés) plus grand que la perte au stand mesurée */
+  const pays = (x, j) => { const rem = N - j + 1, nc = nextComp(x.used, x.c, rem); if (nc == null || !M.seen.includes(x.c)) return false; let g = 0;
+    for (let k = 1; k <= rem; k++) g += (M.off[x.c] + M.slope[x.c] * (x.age + k)) - (M.off[nc] + M.slope[nc] * (k - 1));
+    return g > loss; };
   const wantStop = (x, j) => { const rem = N - j + 1; if (rem <= 1) return false; const must = x.used.size < 2;
-    if (x.age + 1 < x.tg) return false;
-    if (must) return nextComp(x.used, x.c, rem) != null;
-    /* pas obligatoire : seulement si son pneu dépasserait le plus long relais déjà vu sur ce pneu avant l'arrivée */
-    if (x.age + rem <= ST.longest[x.c]) return false; return nextComp(x.used, x.c, rem) != null; };
+    if (must) return x.age + 1 >= x.tg && nextComp(x.used, x.c, rem) != null;
+    return pays(x, j); };
 
   for (let s = 0; s < P.NSIM; s++) {
     const S = cars.map(c => ({ lap: c.done, t: c.t, c: c.c, age: c.pitNow ? -1 : c.age, used: new Set(c.used), pitNow: c.pitNow, fixNext: c.fixNext, tg: 0 }));
