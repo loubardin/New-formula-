@@ -91,8 +91,8 @@ function build(src, sk) {
 
 /* coût d'un arrêt, mesuré sur la piste : écart au leader en fin du tour d'avant l'entrée → fin du tour de sortie.
    Arrêts du leader dans l'intervalle exclus. Classé « sous neutralisation » si la VSC/SC couvre l'arrêt. */
-function measurePitLoss(R) { const out = { green: [], neutral: [] };
-  R.D.forEach(d => (R.PIT[d.n] || []).forEach(p => { const tA = R.end(d.n, p.lap - 1), tB = R.end(d.n, p.lap + 1); if (tA == null || tB == null || p.lap < 2) return;
+function measurePitLoss(R, T = Infinity) { const out = { green: [], neutral: [] };
+  R.D.forEach(d => (R.PIT[d.n] || []).forEach(p => { if (!(p.out <= T)) return; const tA = R.end(d.n, p.lap - 1), tB = R.end(d.n, p.lap + 1); if (tA == null || tB == null || p.lap < 2) return;
     const lead = t => { let best = null, bg = Infinity; R.D.forEach(o => { const g = gapAt(R, o.n, t); if (g === 0 || (typeof g === 'number' && g < bg && g < 0.05)) { bg = g; best = o.n; } }); return best; };
     const lA = lead(tA), lB = lead(tB); if (lA == null || lA !== lB || lA === d.n) return;
     if ((R.PIT[lA] || []).some(q => q.out > tA - 30 && q.inn < tB)) return;
@@ -100,7 +100,7 @@ function measurePitLoss(R) { const out = { green: [], neutral: [] };
     const neu = R.NEU.some(z => z.a < p.out + 5 && z.b > p.inn - 5); (neu ? out.neutral : out.green).push(gB - gA); }));
   /* ralentissement sous neutralisation : secteurs entièrement couverts, comparés au même secteur du même pilote sur ses 3 derniers tours normaux */
   const ratios = [];
-  R.NEU.filter(z => z.type !== 'RED').forEach(z => R.D.forEach(d => { const a = R.L[d.n] || [];
+  R.NEU.filter(z => z.type !== 'RED' && z.b <= T).forEach(z => R.D.forEach(d => { const a = R.L[d.n] || [];
     for (let l = 2; l < a.length; l++) { const e = secEnds(R, d.n, l); if (!e) continue; let t = a[l].st;
       for (let k = 0; k < 3; k++) { const x = a[l].s[k], st = t; t = e[k] ?? t; if (!Number.isFinite(x) || st < z.a || e[k] > z.b - 12) continue;
         const base = median([1, 2, 3].map(j => l - j).filter(j => j > 1 && !R.isPitLap(d.n, j) && !R.lapNeutral(d.n, j)).map(j => a[j]?.s?.[k]));
@@ -172,7 +172,7 @@ function state(R, T) {
       else if (p.incidents) cause = 'incident';
       else if (!behind || behind.iv == null || behind.iv > 2) cause = 'ralentit seul'; }
     r.self = { word, v: p.u, prob: word === 'plus rapide' ? p.pFaster : word === 'plus lent' ? p.pSlower : 1 - p.pFaster - p.pSlower, cause }; });
-  const neu = R.neutralAt(T); R.pitLoss ??= measurePitLoss(R);
+  const neu = R.neutralAt(T); R.pitLoss ??= measurePitLoss(R, T);
   const loss = neu && Number.isFinite(R.pitLoss.neutral) ? R.pitLoss.neutral : R.pitLoss.green;
   /* « s'il s'arrêtait maintenant » : place de ressortie */
   rows.forEach(r => { if (r.gapNum == null || r.inPit) return; const g = r.gapNum + loss; let p = 1; rows.forEach(o => { if (o !== r && o.gapNum != null && o.gapNum < g) p++; }); r.rejoin = p; });

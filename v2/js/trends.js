@@ -42,8 +42,8 @@ export function trends(R, T, P = TP) {
   for (const d of R.D) { const sts = R.ST[d.n] || [], pits = (R.PIT[d.n] || []).filter(p => p.out <= T);
     sts.forEach((s, i) => { const nx = sts[i + 1]; if (!nx || !DRY.includes(s.c) || !pits.some(p => p.lap === nx.from - 1 || p.lap === nx.from)) return;
       const len = s.age0 + (nx.from - s.from); if (!longest[s.c] || len > longest[s.c].len) longest[s.c] = { len, n: d.n, laps: nx.from - s.from }; }); }
-  R.pitLoss ??= F1.measurePitLoss(R);
-  const nStops = Object.values(R.PIT).flat().filter(p => p.out <= T && !R.lapNeutral?.(0, p.lap)).length;
+  const nStops = Object.values(R.PIT).flat().filter(p => p.out <= T && !R.lapNeutral?.(0, p.lap)).length, nAll = Object.values(R.PIT).flat().filter(p => p.out <= T).length;
+  if (R._plN !== nAll) { R.pitLoss = F1.measurePitLoss(R, T); R._plN = nAll; }
   const loss = nStops >= 3 && Number.isFinite(R.pitLoss?.green) ? R.pitLoss.green : null;
   const gapNow = {}; run.forEach(c => { const g = F1.gapAt(R, c.n, T); gapNow[c.n] = typeof g === 'number' ? g : null; });
   const tyres = run.map(c => { const pitsDone = (R.PIT[c.n] || []).filter(p => p.inn <= T), lapKnown = pitsDone.some(p => p.lap >= c.done) ? c.done + 1 : c.done;

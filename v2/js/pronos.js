@@ -6,6 +6,9 @@
 import { predict } from './predict.js';
 import { trends } from './trends.js';
 import { NEUTRAL } from './stats.js';
+import { STINTS } from './relais.js';
+import { FRESH } from './bonus.js';
+const STINT_N = STINTS.length.toLocaleString('fr-FR'), FRESH_MED = (v => v.length ? v[v.length >> 1] : 0)(FRESH.map(f => f[1]).sort((a, b) => a - b));
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pc = p => p >= 0.995 ? '> 99 %' : p < 0.005 ? '< 1 %' : Math.round(p * 100) + ' %';
@@ -52,6 +55,7 @@ export function PronosView(box) {
   function put(h, key) { if (key === shown) return; shown = key; box.innerHTML = h + `<div class="pr-exp"><button data-act="export">Exporter cette course pour Claude</button><small>Fichier .f1.json.gz avec les données OpenF1 de la course (tours, secteurs, arrêts, pneus, direction de course, écarts). Envoie-le dans la conversation.</small></div>`; }
   const code = (R, n) => esc(R.byN[n]?.code ?? n);
 
+  const stopCell = r => !r || r.stopP == null ? '' : r.stopP >= 0.5 && r.stopMed ? `T${r.stopMed}${r.stopLo != null && r.stopHi != null && r.stopLo !== r.stopHi ? ` <small>(${r.stopLo}–${r.stopHi})</small>` : ''}` : r.stopP < 0.2 ? 'aucun' : '<small>incertain</small>';
   function winBlock(R, P, L) {
     if (P.missing) return `<div class="pr-miss"><b>Pas encore de % de victoire</b> — il manque des mesures :<ul>${P.missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
     const C = cache(R), laps = Object.keys(C).map(Number).filter(l => l <= L && C[l]?.p?.rows).sort((a, b) => a - b);
@@ -74,13 +78,13 @@ export function PronosView(box) {
         <td class="pr-w${r.win >= 0.05 ? ' b' : ''}">${r.win < 0.005 ? '—' : pc(r.win)}</td>
         <td class="pr-p"><span style="width:${Math.round(r.podium * 100)}%"></span><em>${r.podium < 0.005 ? '—' : pc(r.podium)}</em></td>
         <td class="pr-m">${r.median}<small>${r.lo !== r.hi ? ` (${r.lo}–${r.hi})` : ''}</small>${mv > 0 ? `<b class="up">▲${mv}</b>` : mv < 0 ? `<b class="dn">▼${-mv}</b>` : ''}</td></tr>`; }).join('');
-    const notes = P.rows.filter(r => r.approx || r.assumed).map(r => `${esc(r.d.code)} : ${esc(r.approx || 'aucun relais terminé sur son pneu : moment de l\'arrêt inconnu, tiré au hasard dans la fenêtre permise')}`);
+    const notes = P.rows.filter(r => r.approx || r.assumed).map(r => `${esc(r.d.code)} : ${esc(r.approx || 'aucun relais encore terminé sur son pneu dans cette course : moment de l\'arrêt pris sur les relais des courses passées')}`);
     return `<h3>Chances de victoire au fil des tours</h3>${svg}
       <table class="pr-t"><thead><tr><th>Now</th><th>Pilote</th><th>Victoire</th><th>Podium</th><th>Place prévue</th></tr></thead><tbody>${tr}</tbody></table>
       ${notes.length ? `<p class="pr-note">≈ ${notes.join(' · ')}</p>` : ''}`;
   }
 
-  function factsBlock(R, F, N) {
+  function factsBlock(R, F, N, P) {
     if (!F) return '';
     const catching = F.pairs.filter(p => p.at != null && p.at <= N).sort((a, b) => a.at - b.at);
     const near = F.pairs.filter(p => p.near > 0);
@@ -91,18 +95,20 @@ export function PronosView(box) {
         <small>depuis ${p.near} tour${p.near > 1 ? 's' : ''}${p.rate != null ? ` · rythme : ${p.sure ? (p.rate < 0 ? `${fr(-p.rate, 2)} s/tour plus rapide` : `${fr(p.rate, 2)} s/tour plus lent`) : 'pareil (différence non mesurable)'}` : ''}</small></li>`).join('');
     /* arrêts : tous les pilotes, avec les faits utiles */
     const order = {}; F.order.forEach((n, i) => order[n] = i + 1);
+    const pr = {}; (P?.rows || []).forEach(r => pr[r.n] = r);
     const tyr = F.tyres.slice().sort((a, b) => order[a.n] - order[b.n]).map(t => { const L = t.longest;
       const beyond = L && t.age > L.len;
       const rj = t.rejoin ? `P${t.rejoin.p}${t.rejoin.behind != null ? ` devant ${code(R, t.rejoin.behind)} (${fr(t.rejoin.margin[1])} s)` : ''}${t.rejoin.ahead != null ? `, derrière ${code(R, t.rejoin.ahead)}` : ''}` : '';
       return `<tr${t.must ? ' class="must"' : ''}><td class="pr-now">${order[t.n]}</td><td class="pr-d"><i style="background:${R.byN[t.n].col}"></i>${code(R, t.n)}</td>
         <td>${esc(NAME[t.c] || t.c)} · ${t.age} t${t.inPit ? ' · <b>au stand</b>' : ''}</td>
         <td class="${beyond ? 'warn' : ''}">${L ? `${L.len} t (${code(R, L.n)})` : '—'}</td>
-        <td>${t.must ? '<b>oui</b>' : 'non'}</td><td class="pr-rj">${rj}</td></tr>`; }).join('');
+        <td>${t.must ? '<b>oui</b>' : 'non'}</td><td>${stopCell(pr[t.n])}</td><td class="pr-rj">${rj}</td></tr>`; }).join('');
     return `<h3>Rattrapages en cours</h3><ul class="pr-ev">${cl}</ul>
       ${nl ? `<h3>Au contact (moins d'1 s)</h3><ul class="pr-ev">${nl}</ul>` : ''}
       <h3>Arrêts</h3>
-      <div class="pr-scroll"><table class="pr-t pr-ty"><thead><tr><th></th><th>Pilote</th><th>Pneu · âge</th><th>Plus long relais fini</th><th>Arrêt obligé</th><th>S'il s'arrête maintenant</th></tr></thead><tbody>${tyr}</tbody></table></div>
-      <p class="pr-note">${F.loss != null ? `Perte au stand mesurée : ${fr(F.loss)} s (${F.nStops} arrêts).` : 'Perte au stand : moins de 3 arrêts, pas encore mesurée.'}
+      <div class="pr-scroll"><table class="pr-t pr-ty"><thead><tr><th></th><th>Pilote</th><th>Pneu · âge</th><th>Plus long relais fini</th><th>Arrêt obligé</th><th>Arrêt prévu</th><th>S'il s'arrête maintenant</th></tr></thead><tbody>${tyr}</tbody></table></div>
+      <p class="pr-note">${F.loss != null ? `Perte au stand mesurée : ${fr(F.loss)} s (${F.nStops} arrêts).` : P?.loss != null ? `Perte au stand estimée ≈ ${fr(P.loss)} s (${esc(P.lossSrc || '')}) : moins de 3 arrêts mesurés.` : 'Perte au stand : moins de 3 arrêts, pas encore mesurée.'}
+        Arrêt prévu : tour le plus probable (fourchette 10-90 %), affiché quand la simulation le donne dans plus d'un cas sur deux.
         En orange : pneu plus vieux que le plus long relais déjà terminé sur ce pneu (terrain inconnu).</p>`;
   }
 
@@ -123,20 +129,24 @@ export function PronosView(box) {
       ${(() => { const w = (R.weather || []).filter(x => x.at <= lapEnd(R, L) + 1).pop(); return w ? `<p class="pr-note">Piste ${fr(w.track, 0)} °C · air ${fr(w.air, 0)} °C · ${w.rain > 0 ? '<b>pluie</b>' : 'sec'}</p>` : ''; })()}
       ${alerts(R, P, F)}
       ${winBlock(R, P, L)}
-      ${factsBlock(R, F, P.N)}
+      ${factsBlock(R, F, P.N, P)}
       <details class="pr-how"><summary>Comment c'est calculé · fiabilité</summary>
         <p>Rien n'est inventé : tout vient des tours déjà courus.</p>
         <ul><li>Rythme : pente de chaque pneu mesurée sur les relais déjà courus ; écart entre pneus mesuré sur les arrêts (juste avant / juste après) ;
           niveau de chaque pilote sur ses 3 derniers tours propres.</li>
-          <li>Arrêts : moment tiré parmi les relais déjà terminés sur le même pneu ; règle des 2 types de pneus ; perte au stand mesurée.</li>
+          <li>Arrêts : durée des relais apprise sur ${STINT_N} relais réels (OpenF1 2023-2026) — ceux de cette course d'abord, puis le même circuit les années passées, puis le reste —
+            en tenant compte des relais en cours et de ceux courus jusqu'à l'arrivée ; règle des 2 types de pneus. Arrêt en plus : seulement quand des voitures dans la même situation (âge du pneu, tours restants) s'arrêtaient
+            <i>et</i> que le calcul montre qu'il rapporte plus que la perte au stand. Perte au stand mesurée ; avant 3 arrêts, temps dans la voie des stands du circuit les années passées.</li>
+          <li>Pneus neufs : le rythme juste après un arrêt est en moyenne ${fr(-FRESH_MED, 1)} s/tour meilleur que ce que prévoit l'usure linéaire (mesuré sur les courses précédentes) ; c'est compté.</li>
           <li>Dépassements : fréquence mesurée dans la course (dépassements officiels d'OpenF1 / tours à moins d'1 s)${P.pass?.p != null ? ` : ${Math.round(P.pass.p * 100)} % par tour sur ${P.pass.near} tours` : ''}.</li>
           <li>Perte de rythme : 2 ou 3 secteurs de suite plus lents que ses 5 tours précédents (+ usure mesurée), chacun au-delà de la dispersion normale, au total > 0,3 s ; ou le même secteur 2-3 tours de suite ; à moins d'1 s d'une autre voiture, le coût moyen d'une bagarre (mesuré dans la course) est déduit. La perte est gardée jusqu'à l'arrêt.</li>
           <li>Pénalités : lues dans les messages officiels de la direction de course ; à purger = ajoutées au temps final.</li>
           <li>Voitures de sécurité, VSC et abandons : fréquence, durée, lenteur, regroupement du peloton et perte au stand réduite mesurés sur ${NEUTRAL.races} courses OpenF1 (2023-2026) :
             voiture de sécurité ${fr(NEUTRAL.scPerLap * 100, 1)} % par tour, VSC ${fr(NEUTRAL.vscPerLap * 100, 1)} %, abandon ${fr(NEUTRAL.dnfPerCarLap * 100, 2)} % par voiture et par tour.</li>
           <li>Pluie (météo OpenF1) : pas de %, les rythmes mesurés sur le sec ne valent plus.</li></ul>
-        <p>Test sur les 23 courses 2026 rejouées : vainqueur 0,38 contre 0,55 pour « l'ordre actuel ne bouge plus », podium 0,049 contre 0,062
-          (meilleur dans 18 courses sur 22) ; place finale 1,5 contre 1,4 (pas meilleur). Les échecs viennent surtout des incidents (abandon du leader, voiture de sécurité au mauvais moment).</p>
+        <p>Test sur les 23 courses 2026 rejouées tous les 2 tours, chaque course prédite avec les seules données d'avant (score de Brier, plus bas = mieux) :
+          vainqueur 0,42 contre 0,61 pour « l'ordre actuel ne bouge plus », podium 0,055 contre 0,074 (meilleur dans 19 courses sur 23) ; place finale : 1,7 place d'erreur contre 1,65 (pas meilleur).
+          Arrêt prévu : a lieu dans 87 % des cas, tombe dans la fourchette 88 % du temps. % affiché sur 71 % des tours. Les échecs viennent surtout des incidents (abandon du leader, voiture de sécurité au mauvais moment).</p>
       </details></div>`;
   }
   return { draw };

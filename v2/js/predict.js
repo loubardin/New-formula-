@@ -12,6 +12,8 @@
 import F1 from './engine.js';
 import { penalties } from './trends.js';
 import { NEUTRAL as NS0 } from './stats.js';
+import { STINTS, CIRCUITS, CIRCUIT_OF, LANES } from './relais.js';
+import { FRESH } from './bonus.js';
 
 export const PP = { NSIM: 400, NEAR: 1.0, MIN_NEAR: 10, MIN_OBS: 30, NEUTRAL: true };
 
@@ -21,6 +23,7 @@ const gauss = r => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); r
 const DRY = ['S', 'M', 'H'], NAME = { S: 'tendres', M: 'mediums', H: 'durs' };
 
 /* résolution d'un petit système linéaire (Gauss avec pivot) */
+const OPT_CACHE = {};
 function solve(A, b) { const n = b.length; for (let i = 0; i < n; i++) { let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k;
     [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]]; const d = A[i][i] || 1e-9;
     for (let k = i + 1; k < n; k++) { const f = A[k][i] / d; if (!f) continue; for (let j = i; j < n; j++) A[k][j] -= f * A[i][j]; b[k] -= f * b[i]; } }
@@ -179,9 +182,14 @@ export function predict(R, T, opt = {}) {
   const leadDone = Math.max(...cars.map(c => c.done)); if (leadDone >= N) return { over: true, lap: leadDone };
   cars.forEach(c => c.age = c.age0 + (c.done - c.from)); /* âge au dernier tour bouclé */
   const M = fitPace(R, T, cars, P), ST = stints(R, T, cars), PS = passing(R, T, P);
-  R.pitLoss ??= F1.measurePitLoss(R);
   const nStops = Object.values(R.PIT).flat().filter(p => p.out <= T).length;
-  const loss = nStops >= 3 && Number.isFinite(R.pitLoss?.green) ? R.pitLoss.green : null;
+  /* perte au stand mesurée sur les arrêts déjà faits (recalculée à chaque nouvel arrêt) */
+  if (R._plN !== nStops) { R.pitLoss = F1.measurePitLoss(R, T); R._plN = nStops; }
+  let loss = nStops >= 3 && Number.isFinite(R.pitLoss?.green) ? R.pitLoss.green : null, lossSrc = loss == null ? null : 'mesurée';
+  /* moins de 3 arrêts : temps dans la voie des stands de ce circuit les années passées × rapport perte / voie mesuré sur les courses précédentes */
+  if (loss == null && P.LOSSHIST !== false) { const ci = CIRCUITS.indexOf(CIRCUIT_OF[R.sk] ?? ''), prior = LANES.filter(l => l[0] < R.sk);
+    const ln = med(prior.filter(l => l[1] === ci).map(l => l[2])), k = med(prior.filter(l => l[3] != null).map(l => l[3] / l[2]));
+    if (ln != null && k != null) { loss = ln * k; lossSrc = 'voie des stands des années passées'; } else if (NS0.lossGreen) { loss = NS0.lossGreen; lossSrc = 'moyenne des courses passées'; } }
   /* ce qui manque pour simuler honnêtement */
   const missing = [];
   if (!M.sig) missing.push('pas assez de tours propres pour mesurer les rythmes');
@@ -194,28 +202,63 @@ export function predict(R, T, opt = {}) {
   if (wx.some(w => w.rain > 0)) missing.push('pluie sur le circuit : les rythmes mesurés sur piste sèche ne valent plus');
   const known = c => M.seen.includes(c) && ST.done[c].length > 0; /* pneu mesuré : rythme + au moins un relais terminé */
   const allDone = DRY.flatMap(c => ST.done[c]);
-  if (!allDone.length) missing.push('aucun relais terminé : on ne sait pas encore quand ils s\'arrêtent');
+  if (P.STOPS === 'old' && !allDone.length) missing.push('aucun relais terminé : on ne sait pas encore quand ils s\'arrêtent');
   if (cars.some(c => c.mustStop) && M.seen.length < 2) missing.push('un seul type de pneu couru : rythme du pneu suivant inconnu');
   /* pilote sur un pneu dont aucun relais n'est encore terminé : durée prise parmi les relais terminés tous pneus confondus (signalé) */
   const assumed = new Set(cars.filter(c => DRY.includes(c.c) && !ST.done[c.c]?.length).map(c => c.n));
   /* pas de % tant que les 5 premiers n'ont pas tous leur niveau mesuré sur leur relais actuel (sinon le 1er tour après les arrêts donne n'importe quoi) */
-  if (M.sig) { const top = cars.slice().sort((a, b) => (b.done - a.done) || (a.t - b.t)).slice(0, 5).filter(c => M.base[c.n] == null || /^niveau pris/.test(M.approx[c.n] || '')); /* pneu non mesuré mais rythme récent connu : accepté (signalé ≈) */
+  if (M.sig && P.TOP5 === true) { const top = cars.slice().sort((a, b) => (b.done - a.done) || (a.t - b.t)).slice(0, 5).filter(c => M.base[c.n] == null || /^niveau pris/.test(M.approx[c.n] || '')); /* pneu non mesuré mais rythme récent connu : accepté (signalé ≈) */
     if (top.length) missing.push(`niveau pas encore mesuré sur leur relais actuel : ${top.map(c => c.d.code).join(', ')} (5 premiers)`); }
-  if (missing.length) return { lap: leadDone, N, missing: [...new Set(missing)], model: M, pass: PS, loss };
+  if (missing.length) return { lap: leadDone, N, missing: [...new Set(missing)], model: M, pass: PS, loss, lossSrc };
 
-  const PEN = penalties(R, T);
+  const PEN = penalties(R, T), nxt = [];
   const nC = cars.length, pos = cars.map(() => new Float64Array(nC + 1)), win = new Float64Array(nC);
   const order0 = cars.map((c, i) => i).sort((a, b) => (cars[b].done - cars[a].done) || (cars[a].t - cars[b].t));
   const r = rng((opt.seed ?? 1) * 7919 + leadDone * 104729);
-  const lapPace = (i, j, c, age, db, dsl, dof) => { const b = M.base[cars[i].n]; if (b == null) return null; return M.seen.includes(c) ? b + db[i] + M.off[c] + dof[c] + (M.slope[c] + dsl[c]) * age : b + db[i]; };
+  /* persistance des écarts de rythme : part des écarts mesurés entre pilotes qu'on garde jusqu'à l'arrivée (1 = tout, mesurée sur les courses passées) */
+  const bMed = med(Object.values(M.base)), K = P.PACEK ?? 1;
+  /* gain des pneus neufs que le modèle linéaire ne voit pas : médiane des courses antérieures (pondérée par le nombre de tours), appliquée aux relais qui commencent dans la simulation */
+  const fresh = P.FRESH ?? (() => { const v = FRESH.filter(f => f[0] < R.sk); if (!v.length) return 0; const w = v.flatMap(f => Array(Math.ceil(f[2] / 20)).fill(f[1])).sort((a, b) => a - b); return w[w.length >> 1]; })();
+  const lapPace = (i, j, c, age, db, dsl, dof) => { const b0 = M.base[cars[i].n], b = b0 == null ? null : bMed + K * (b0 - bMed); if (b == null) return null; return M.seen.includes(c) ? b + db[i] + M.off[c] + dof[c] + (M.slope[c] + dsl[c]) * age : b + db[i]; };
   /* pneu suivant : parmi les pneus dont le rythme est mesuré, le plus tendre dont on a déjà vu un relais assez long pour finir ; type différent si obligatoire */
   const nextComp = (used, cur, rem) => { const cand = DRY.filter(c => M.seen.includes(c) && (used.size >= 2 || c !== cur)); if (!cand.length) return null;
     return cand.find(c => ST.longest[c] >= rem) || cand.reduce((a, b) => ST.longest[b] > ST.longest[a] ? b : a); };
   /* âge visé pour l'arrêt : tiré parmi les relais terminés sur ce pneu (au-delà de l'âge actuel si possible) */
   /* pneu sans relais terminé : aucune durée mesurée → arrêt tiré uniformément dans la fenêtre permise par le règlement
      (entre maintenant et l'avant-dernier tour) : pas de durée inventée, seulement l'ignorance déclarée */
-  const target = x => { if (!ST.done[x.c]?.length) { const j = x.lap + 1, hi = x.age + Math.max(1, N - j - 1); return x.used.size < 2 ? x.age + 1 + Math.floor(r() * (hi - x.age)) : Infinity; }
+  /* Modèle d'arrêts appris sur les relais réels (Kaplan-Meier pondéré) : pour chaque pneu, probabilité qu'un relais s'arrête à chaque âge,
+     d'après (poids) les relais déjà finis dans cette course (3), ceux des voitures encore en piste (3, « au moins aussi long »),
+     ceux du même circuit les années passées (1), ceux de la saison en cours ailleurs (0,5) et le reste (0,15) ; longueurs ramenées à la distance de course.
+     Les relais courus jusqu'à l'arrivée comptent comme « au moins aussi long » (censure). Seules les courses ANTÉRIEURES servent. */
+  const circ = CIRCUITS.indexOf(CIRCUIT_OF[R.sk] ?? ''), KM = {};
+  const km = c => { if (KM[c]) return KM[c]; const ev = new Map(), add = (len, end, w) => { const L = Math.max(1, Math.round(len)); const e = ev.get(L) || [0, 0]; e[0] += w * end; e[1] += w; ev.set(L, e); };
+    for (const [sk, ci, cc, len, end, Nr] of STINTS) { if (cc !== c || sk >= R.sk) continue; const w = ci === circ ? 1 : sk >= 11234 ? 0.5 : 0.15; add(len * N / Nr, end, w); }
+    (ST.done[c] || []).forEach(L => add(L, 1, 3)); cars.forEach(x => { if (x.c === c) add(x.age, 0, 3); });
+    const ages = [...ev.keys()].sort((a, b) => a - b); let atRisk = [...ev.values()].reduce((s, e) => s + e[1], 0), S = 1; const surv = [[0, 1]];
+    for (const t of ages) { const [d, n] = ev.get(t); if (atRisk > 0 && d > 0) { S *= 1 - d / atRisk; surv.push([t, S]); } atRisk -= n; }
+    return KM[c] = surv; };
+  /* âge d'arrêt tiré sachant que le pneu a déjà tenu « age » tours ; Infinity = pas d'arrêt avant l'arrivée selon le modèle */
+  const drawStop = (c, age, maxAge) => { const sv = km(c); let Sa = 1; for (const [t, v] of sv) if (t <= age) Sa = v; if (Sa <= 0) return age + 1;
+    const u = r(), lim = maxAge != null ? (() => { let Sm = Sa; for (const [t, v] of sv) if (t <= maxAge) Sm = v; return Sm; })() : 0;
+    const target = Sa - u * (Sa - lim); /* inverse : premier âge où la survie passe sous la cible */
+    for (const [t, v] of sv) if (t > age && v <= target + 1e-12) return t; return maxAge != null ? maxAge : Infinity; };
+  /* Arrêt facultatif (deux pneus déjà utilisés) : probabilité par tour apprise sur les relais passés dans la même situation,
+     régression logistique sur l'âge du pneu et les tours restants (en fraction de la course), courses antérieures seulement. */
+  const optHaz = (() => { if (OPT_CACHE.k === R.sk && OPT_CACHE.N === N) return OPT_CACHE.f;
+    const X = [], Y = [], W = [];
+    for (const [sk, ci, cc, len, end, Nr, from, done, to] of STINTS) { if (!done || sk >= R.sk || from == null || to == null) continue; const w = ci === circ ? 1 : sk >= 11234 ? 0.5 : 0.25, a0 = len - (to - from + 1);
+      for (let l = from; l <= to; l++) { const a = (a0 + l - from + 1) / Nr, rm = (Nr - l) / Nr; if (Nr - l < 2) break; X.push([1, a, rm, a * rm, a * a]); Y.push(end && l === to ? 1 : 0); W.push(w); } }
+    let b = [ -4, 0, 0, 0, 0 ];
+    for (let it = 0; it < 12 && X.length; it++) { const H = b.map(() => b.map(() => 0)), g = b.map(() => 0);
+      X.forEach((x, k) => { const z = x.reduce((s, v, q) => s + v * b[q], 0), p = 1 / (1 + Math.exp(-z)), w = W[k] * p * (1 - p);
+        x.forEach((v, q) => { g[q] += W[k] * (Y[k] - p) * v; x.forEach((u, t) => H[q][t] += w * v * u); }); });
+      H.forEach((h, q) => h[q] += 1e-3); const d = solve(H, g); if (!d) break; b = b.map((v, q) => v + d[q]); }
+    const f = (age, rem) => { if (rem < 2) return 0; const a = age / N, rm = rem / N; return 1 / (1 + Math.exp(-(b[0] + b[1] * a + b[2] * rm + b[3] * a * rm + b[4] * a * a))); };
+    Object.assign(OPT_CACHE, { k: R.sk, N, f }); return f; })();
+  const targetOld = x => { if (!ST.done[x.c]?.length) { const j = x.lap + 1, hi = x.age + Math.max(1, N - j - 1); return x.used.size < 2 ? x.age + 1 + Math.floor(r() * (hi - x.age)) : Infinity; }
     const v = ST.done[x.c]; const later = v.filter(L => L > x.age); const pool = later.length ? later : v; return pool.length ? pool[Math.floor(r() * pool.length)] : Infinity; };
+  /* arrêt obligatoire restant : l'âge est tiré parmi les arrêts possibles avant l'avant-dernier tour */
+  const target = x => P.STOPS === 'old' ? targetOld(x) : drawStop(x.c, Math.max(0, x.age), x.used.size < 2 ? Math.max(x.age + 1, x.age + (N - x.lap) - 1) : null);
   /* arrêt non obligatoire : seulement s'il rapporte, avec les mesures de la course : temps regagné d'ici l'arrivée
      (usure et écart de pneu mesurés) plus grand que la perte au stand mesurée */
   const pays = (x, j) => { const rem = N - j + 1, nc = nextComp(x.used, x.c, rem); if (nc == null || !M.seen.includes(x.c)) return false; let g = 0;
@@ -231,6 +274,8 @@ export function predict(R, T, opt = {}) {
     if (x.used.size < 2) { const nc = nextComp(x.used, x.c, rem); return nc != null && (ST.longest[nc] || 0) >= rem; }
     return paysN(x, j); };
   const wantStop = (x, j) => { const rem = N - j + 1; if (rem <= 1) return false; const must = x.used.size < 2;
+    if (P.STOPS === 'km') return x.age + 1 >= x.tg && nextComp(x.used, x.c, rem) != null;
+    if (!must && P.STOPS !== 'mix') return r() < optHaz(x.age + 1, rem) && nextComp(x.used, x.c, rem) != null && (P.STOPS === 'haz' || pays(x, j));
     if (must) return x.age + 1 >= x.tg && nextComp(x.used, x.c, rem) != null;
     return pays(x, j); };
 
@@ -242,8 +287,8 @@ export function predict(R, T, opt = {}) {
       neu = { type: neuNow.type, left: pool.length ? pool[Math.floor(r() * pool.length)] - done0 : 1 }; }
     S.forEach(x => x.tg = target(x));
     /* incertitude des mesures (pas inventée : erreur-type de chaque mesure) : niveau sur k tours, pentes et écarts de pneus */
-    const db = cars.map(c => M.baseK[c.n] ? gauss(r) * 1.25 * M.sig / Math.sqrt(M.baseK[c.n]) : 0);
-    const dsl = {}, dof = {}; M.seen.forEach(c => { dsl[c] = gauss(r) * (M.slopeSE[c] || 0); dof[c] = gauss(r) * (M.offSE[c] || 0); });
+    const U = P.NOUNC ? 0 : 1, db = cars.map(c => M.baseK[c.n] ? U * gauss(r) * 1.25 * M.sig / Math.sqrt(M.baseK[c.n]) : 0);
+    const dsl = {}, dof = {}; M.seen.forEach(c => { dsl[c] = U * gauss(r) * (M.slopeSE[c] || 0); dof[c] = U * gauss(r) * (M.offSE[c] || 0); });
     for (let j = Math.min(...S.map(x => x.lap)) + 1; j <= N; j++) {
       const act = []; S.forEach((x, i) => { if (x.lap === j - 1) act.push(i); }); if (!act.length) continue;
       act.sort((a, b) => S[a].t - S[b].t);
@@ -253,14 +298,15 @@ export function predict(R, T, opt = {}) {
       for (const i of act) { const x = S[i]; let pit = false;
         if (!x.out && P.NEUTRAL && j > leadDone && r() < NS0.dnfPerCarLap) x.out = true; /* abandon : fréquence mesurée sur les saisons passées */
         if (x.out) { tt[i] = 0; continue; }
-        if (x.pitNow) { pit = true; x.pitNow = false; }
-        else if (!x.out && !x.fixNext && (neu ? neuStop(x, j) : wantStop(x, j))) { /* tour déjà presque fini (passage déduit de l'écart en direct) : pas d'arrêt possible */ pit = true; const nc = nextComp(x.used, x.c, N - j + 1); x.c = nc; x.used.add(nc); x.age = -1; }
+        if (x.pitNow) { pit = true; x.pitNow = false; x.wasNow0 = true; }
+        else if (!P.NOSTOP && !x.out && !x.fixNext && (neu ? neuStop(x, j) : wantStop(x, j))) { /* tour déjà presque fini (passage déduit de l'écart en direct) : pas d'arrêt possible */ pit = true; const nc = nextComp(x.used, x.c, N - j + 1); x.c = nc; x.used.add(nc); x.age = -1; }
         x.age += 1;
         let lt = (lapPace(i, j, x.c, x.age, db, dsl, dof) ?? 120) + gauss(r) * M.sig;
         if (!x.stopped && !pit && M.drop[cars[i].n]) lt += M.drop[cars[i].n].perLap; /* perte mesurée, gardée jusqu'à son arrêt */
+        if (x.stopped || pit) lt += fresh; /* nouveau relais commencé dans la simulation */
         if (x.fixNext) { lt = Math.max(x.fixNext - x.t, T - x.t) + gauss(r) * 0.1; x.fixNext = null; }
         else { if (neu) lt *= neu.type === 'SC' ? NS0.scLapRatio : NS0.vscLapRatio; if (pit) lt += neu ? lossN : loss; }
-        if (pit) { x.tg = target(x); x.stopped = true; }
+        if (pit) { x.tg = target(x); x.stopped = true; if (x.first == null && !x.wasNow0) x.first = j; }
         tt[i] = lt; x.pitLap = pit; }
       /* dans l'ordre du passage précédent : à moins d'1 s derrière et plus rapide, il passe avec la fréquence mesurée, sinon reste derrière */
       let prev = null;
@@ -274,6 +320,7 @@ export function predict(R, T, opt = {}) {
     }
     /* pénalités en attente (messages officiels) : secondes ajoutées au temps final ; passage par les stands = perte au stand mesurée */
     S.forEach((x, i) => { const n = cars[i].n; x.t += (PEN.time[n] || 0) + (PEN.drive[n] || 0) * loss; });
+    S.forEach((x, i) => { (nxt[i] ??= []).push(x.first ?? 0); });
     const fin = S.map((x, i) => i).sort((a, b) => (S[a].out - S[b].out) || (S[b].lap - S[a].lap) || (S[a].t - S[b].t));
     fin.forEach((i, k) => { if (S[i].out) pos[i][0]++; else pos[i][k + 1]++; }); if (!S[fin[0]].out) win[fin[0]]++;
   }
@@ -281,10 +328,11 @@ export function predict(R, T, opt = {}) {
   const rows = cars.map((c, i) => { const p = Array.from(pos[i], v => v / NS); let acc = 0, m = null, lo = null, hi = null;
     for (let k = 1; k <= nC; k++) { acc += p[k]; if (lo == null && acc >= 0.1) lo = k; if (m == null && acc >= 0.5) m = k; if (hi == null && acc >= 0.9) hi = k; }
     const exp = p.reduce((s2, v, k) => s2 + v * k, 0);
-    return { n: c.n, d: c.d, now: order0.indexOf(i) + 1, p, win: p[1], podium: p[1] + p[2] + p[3], median: m, lo, hi, exp }; });
+    const ns = (nxt[i] || []).slice().sort((a, b) => a - b), stopP = ns.filter(v => v > 0).length / (ns.length || 1), stopMed = med(ns.filter(v => v > 0));
+    return { n: c.n, d: c.d, now: order0.indexOf(i) + 1, p, stopP, stopMed, stopLo: ns.filter(v => v > 0)[Math.floor(ns.filter(v => v > 0).length * 0.1)] ?? null, stopHi: ns.filter(v => v > 0)[Math.floor(ns.filter(v => v > 0).length * 0.9)] ?? null, win: p[1], podium: p[1] + p[2] + p[3], median: m, lo, hi, exp }; });
   rows.sort((a, b) => a.exp - b.exp);
   rows.forEach(r => { r.assumed = assumed.has(r.n); r.approx = M.approx[r.n] || (M.base[r.n] == null ? 'aucun tour propre récent' : null); });
-  return { lap: leadDone, N, rows, model: M, pass: PS, loss, stints: ST, nsim: NS, assumed: [...assumed], pen: PEN, wx: wx[wx.length - 1] || null };
+  return { lap: leadDone, N, rows, model: M, pass: PS, loss, lossSrc, stints: ST, nsim: NS, assumed: [...assumed], pen: PEN, wx: wx[wx.length - 1] || null };
 }
 
 export default { predict, PP };
